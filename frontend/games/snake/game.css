@@ -1,0 +1,84 @@
+:root {
+  --snake-board: #eeefdf;
+  --snake-grid: #dfe3d0;
+  --snake-body: #65836a;
+  --snake-head: #2f5945;
+  --snake-food: #b66837;
+  --snake-food-leaf: #537254;
+  --snake-overlay: rgb(245 241 232 / 90%);
+  --snake-eyes: #fffdf7;
+}
+.snake-shell { max-width: 1060px; }
+.snake-heading { padding: 24px 0 22px; }
+.snake-heading p { margin: 0; }
+.snake-heading .arcade-title { font-size: clamp(2rem, 4.6vw, 3.2rem); margin: 8px 0 10px; }
+.snake-layout { display: grid; grid-template-columns: minmax(0, 580px) minmax(250px, 1fr); gap: clamp(28px, 5vw, 64px); align-items: start; }
+.snake-play { min-width: 0; }
+.snake-scorebar { display: flex; align-items: center; gap: 32px; padding-bottom: 16px; }
+.snake-scorebar .arcade-stat { font-size: .85rem; color: var(--arcade-muted); }
+.snake-scorebar strong { color: var(--arcade-ink); font-size: 2.1rem; line-height: 1.2; }
+.snake-badge { margin: 0 0 0 auto; font-size: .85rem; color: var(--arcade-accent); }
+.snake-board-wrap { position: relative; border: 2px solid var(--arcade-accent); border-radius: 6px; padding: 6px; background: var(--snake-board); }
+.snake-board-wrap[data-mode="wrap"] { border-style: dashed; }
+#board { display: block; width: 100%; height: auto; aspect-ratio: 1; outline-offset: 8px; touch-action: none; user-select: none; -webkit-user-select: none; background-color: var(--snake-board); background-image: linear-gradient(to right, var(--snake-grid) 1px, transparent 1px), linear-gradient(to bottom, var(--snake-grid) 1px, transparent 1px); background-size: 5% 5%; }
+.snake-overlay { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; pointer-events: none; padding: 18px; }
+.snake-overlay > div { max-width: 100%; padding: 17px 24px; border: 1px solid var(--arcade-line); background: var(--snake-overlay); border-radius: 6px; }
+.snake-overlay h2 { font-size: clamp(1.2rem, 3vw, 1.65rem); margin: 0 0 6px; font-weight: 400; }
+.snake-overlay p { color: var(--arcade-muted); margin: 0; font-size: .9rem; }
+.snake-underboard { display: flex; justify-content: space-between; gap: 12px; font-size: .8rem; color: var(--arcade-muted); padding-top: 10px; }
+.snake-food-key { display: inline-block; width: 9px; height: 9px; background: var(--snake-food); border-radius: 50%; margin-right: 8px; }
+.snake-status { min-height: 3.2em; font-size: .95rem; margin: 14px 0 0; }
+.snake-controls { padding-top: 4px; }
+.snake-actions { display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px; margin-bottom: 24px; }
+.snake-actions button { padding-inline: 8px; white-space: nowrap; }
+.snake-settings { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.snake-settings label { font-size: .9rem; }
+.snake-settings select { display: block; width: 100%; min-height: 44px; margin-top: 7px; border: 1px solid var(--arcade-line); background: var(--arcade-surface); color: var(--arcade-ink); border-radius: 6px; padding: 7px; }
+.snake-settings select:hover:not(:disabled) { border-color: var(--arcade-accent); }
+.snake-settings select:active:not(:disabled) { background: var(--arcade-accent-soft); }
+.snake-settings select:disabled { opacity: .65; cursor: not-allowed; }
+.snake-setting-note { font-size: .78rem; margin: 10px 0 18px; }
+.snake-dpad { display: grid; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 44px); gap: 5px; justify-content: center; margin: 18px auto; }
+.snake-dpad button { font-size: 1.5rem; padding: 0; touch-action: none; user-select: none; }
+.snake-up { grid-column: 2; grid-row: 1; }
+.snake-left { grid-column: 1; grid-row: 2; }
+.snake-right { grid-column: 3; grid-row: 2; }
+.snake-down { grid-column: 2; grid-row: 3; }
+.snake-dpad-center { grid-column: 2; grid-row: 2; display: grid; place-items: center; color: var(--arcade-line); }
+.snake-swipe { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; font-size: .85rem; cursor: pointer; }
+.snake-swipe input { accent-color: var(--arcade-accent); width: 18px; height: 18px; margin: 0; cursor: pointer; }
+.snake-swipe:hover { color: var(--arcade-accent); }
+.snake-swipe:active { opacity: .75; }
+.snake-rules { border-top: 1px solid var(--arcade-line); margin-top: 20px; padding-top: 18px; font-size: .88rem; color: var(--arcade-muted); }
+.snake-rules h2 { font-weight: 400; color: var(--arcade-ink); font-size: 1.1rem; margin: 0 0 10px; }
+.snake-rules p { margin: 8px 0; }
+.snake-rules kbd { font: inherit; color: var(--arcade-ink); padding: 0 3px; }
+.snake-storage { margin: 16px 0 0; font-size: .78rem; }
+.snake-back { font-size: .9rem; border-radius: 4px; }
+.snake-back:hover, .arcade-brand:hover { color: var(--arcade-accent); }
+.snake-back:active, .arcade-brand:active { opacity: .7; }
+@media (max-width: 760px) {
+  .snake-shell { max-width: 570px; }
+  .snake-heading { padding: 18px 0; }
+  .snake-layout { display: flex; flex-direction: column; gap: 12px; }
+  .snake-play, .snake-controls { width: 100%; }
+  .snake-scorebar { gap: 26px; padding-bottom: 10px; }
+  .snake-scorebar strong { font-size: 1.7rem; }
+  .snake-status { margin: 8px 0 0; min-height: 1.6em; font-size: .85rem; }
+  .snake-controls { display: grid; grid-template-columns: minmax(0, 1fr) 166px; gap: 0 16px; }
+  .snake-actions { grid-column: 1 / -1; margin-bottom: 16px; }
+  .snake-settings { grid-column: 1; grid-row: 2; grid-template-columns: 1fr; gap: 8px; }
+  .snake-settings label { display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+  .snake-settings select { margin: 0; min-width: 0; }
+  .snake-dpad { grid-column: 2; grid-row: 2 / 4; margin: 0; }
+  .snake-setting-note { grid-column: 1; font-size: .72rem; margin: 6px 0; }
+  .snake-swipe, .snake-rules, .snake-storage { grid-column: 1 / -1; }
+  .snake-swipe { margin-top: 8px; }
+  .snake-rules { margin-top: 12px; padding-top: 12px; }
+}
+@media (max-width: 370px) {
+  .snake-controls { grid-template-columns: minmax(0, 1fr) 142px; gap: 0 10px; }
+  .snake-dpad { grid-template-columns: repeat(3, 44px); }
+  .snake-settings label { font-size: .8rem; gap: 4px; }
+  .snake-badge { font-size: .78rem; }
+}

@@ -287,6 +287,7 @@ const NAV_ITEMS = [
   { href: "/library", label: "资源库", icon: "📚" },
   { href: "/vocab", label: "不背单词", icon: "📖" },
   { href: "/herb", label: "中药识别", icon: "🌿" },
+  { href: "/lab", label: "实验室", icon: "" },
 ];
 
 function renderMainNav() {

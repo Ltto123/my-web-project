@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <script src="../../appearance-bootstrap.js?v=20261023s5"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="纸上弹球：四个短关卡，接住道具，控制反弹角度。无需登录，即刻开玩。">
+  <title>纸上弹球 · Ltto 小游戏实验室</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../arcade.css?v=20261027">
+  <link rel="stylesheet" href="game.css">
+  <link rel="stylesheet" href="../../seasons.css?v=20261023s5">
+  <link rel="stylesheet" href="../../arcade-theme.css?v=20261028s1">
+  <script src="../../arcade-theme.js?v=20261028s1" defer></script>
+</head>
+<body class="arcade-game utopia-site" data-game="breakout">
+  <main class="arcade-shell breakout-shell">
+    <header class="arcade-topbar">
+      <a class="arcade-brand" href="../../lab">← 返回实验室</a>
+      <span class="edition">NO. 05 / BREAKOUT</span>
+    </header>
+    <div class="breakout-layout">
+      <section class="game-intro" aria-labelledby="game-title">
+        <p class="arcade-kicker">小 游 戏 实 验 室 · 反 应 练 习</p>
+        <h1 id="game-title" class="arcade-title">纸上弹球<span>BREAK / OUT</span></h1>
+        <p class="arcade-description">找准落点，让每一次反弹<br>都有一点自己的方向。</p>
+        <dl class="scoreboard" aria-label="游戏数据">
+          <div><dt>本局得分</dt><dd id="score">0</dd></div>
+          <div><dt>个人最佳</dt><dd id="best">0</dd></div>
+          <div><dt>当前关卡</dt><dd><span id="level">01</span><small> / 04</small></dd></div>
+          <div><dt>剩余生命</dt><dd id="lives">3</dd></div>
+        </dl>
+        <div class="controls" aria-label="游戏控制">
+          <button id="pause" class="arcade-button" type="button">暂停</button>
+          <button id="restart" class="arcade-button" type="button">重新开始</button>
+          <button id="mute" class="arcade-button" type="button" aria-pressed="true">声音：关</button>
+        </div>
+        <p id="status" class="game-status" role="status" aria-live="polite">准备发球 · 共四关，三次机会</p>
+        <p id="storage-note" class="storage-note">最佳纪录仅保存在此浏览器；刷新页面会重新开始。</p>
+        <div class="desktop-help">
+          <h2>接住一点好运</h2>
+          <ul class="power-guide">
+            <li><b class="power-wide">宽</b><span>加宽挡板 <small>10 秒</small></span></li>
+            <li><b class="power-multi">多</b><span>多球分身 <small>最多 3 球，直到掉落或过关</small></span></li>
+            <li><b class="power-slow">缓</b><span>慢速时刻 <small>8 秒</small></span></li>
+          </ul>
+          <p class="arcade-help">接住相同道具会刷新时长；掉落全部球才消耗一条生命。每块砖 10 分，过关另奖 100 分。</p>
+        </div>
+      </section>
+      <section class="play-column" aria-label="打砖块游戏区域">
+        <div class="board-caption"><span id="level-name">01 — 初次回响</span><span id="remaining">24 块砖</span></div>
+        <div class="board-wrap">
+          <canvas id="board" width="480" height="640" tabindex="0" aria-label="打砖块画布。左右方向键移动挡板，空格发球，P 暂停。也可用鼠标移动或手指拖动。">你的浏览器不支持 Canvas，请使用较新的浏览器。</canvas>
+          <div id="overlay" class="board-overlay">
+            <p id="overlay-kicker">四个短关卡 / 三次机会</p>
+            <h2 id="overlay-title">从一次反弹开始</h2>
+            <p id="overlay-description">移动挡板，接住落下的小球。<br>击中挡板两侧，可以改变球的方向。</p>
+            <button id="action" class="arcade-button arcade-button--primary" type="button">发球 · 开始</button>
+          </div>
+        </div>
+        <div class="effect-bar" aria-label="当前道具效果">
+          <span id="wide-effect">宽 —</span><span id="multi-effect">球 1 / 3</span><span id="slow-effect">缓 —</span>
+        </div>
+        <p class="input-help">电脑：← → / 鼠标移动 · 空格发球 · P 暂停<br>手机：在球场内拖动挡板 · 切到后台自动暂停</p>
+        <details class="mobile-help"><summary>玩法与道具说明</summary><p>击中砖块得 10 分，过关奖励 100 分。打完四关即获胜。用挡板边缘接球改变反弹方向。全部球掉落才扣一条生命。</p><p>「宽」加宽 10 秒；「缓」减速 8 秒；「多」最多 3 球，持续到球掉落或关卡结束。相同道具刷新时长，暂停时倒计时停止。</p></details>
+      </section>
+    </div>
+    <footer class="game-footer">一方小球场，一段轻松时间。<span>本地游玩 · 无需登录</span></footer>
+  </main>
+  <script src="../../arcade.js?v=20261027"></script>
+  <script src="core.js"></script>
+  <script src="storage.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

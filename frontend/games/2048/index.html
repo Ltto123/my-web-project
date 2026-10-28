@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <script src="../../appearance-bootstrap.js?v=20261023s5"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f0e7">
+  <meta name="description" content="Ltto 的 2048：用方向键或滑动合并数字，支持撤销一步与自动保存残局。">
+  <title>2048 · Ltto 小游戏实验室</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../arcade.css?v=20261027">
+  <link rel="stylesheet" href="game.css?v=20261027">
+  <script src="../../arcade.js?v=20261027" defer></script>
+  <script src="core.js?v=20261027" defer></script>
+  <script src="game.js?v=20261027" defer></script>
+  <link rel="stylesheet" href="../../seasons.css?v=20261023s5">
+  <link rel="stylesheet" href="../../arcade-theme.css?v=20261028s1">
+  <script src="../../arcade-theme.js?v=20261028s1" defer></script>
+</head>
+<body class="arcade-game utopia-site" data-game="2048">
+  <main class="arcade-shell game-shell">
+    <nav class="arcade-topbar" aria-label="页面导航">
+      <a class="arcade-brand" href="../../lab">← 返回实验室</a>
+      <span class="edition">NO. 03 / NUMBER PLAY</span>
+    </nav>
+    <div class="game-layout">
+      <header class="game-intro">
+        <p class="arcade-kicker">数字之间，留一点余地</p>
+        <h1 class="arcade-title game-title">2048<span class="title-dot" aria-hidden="true">.</span></h1>
+        <p class="game-subtitle">合成一格，再想一步。</p>
+        <p class="arcade-description">相同数字相遇，就成为更大的数字。<br>从两个小方块开始，慢慢靠近 2048。</p>
+        <section class="game-rules arcade-help" aria-labelledby="rules-title">
+          <h2 id="rules-title">怎么玩</h2>
+          <p>用 <strong>方向键 / WASD</strong>，或在棋盘上<strong>滑动</strong>。相同数字碰到一起就会合并，每块每回合只合并一次。</p>
+          <p>有效移动后出现一个 2 或 4；合并出的数字计入得分。达到 <strong>2048</strong> 即获胜，也可以继续挑战。</p>
+          <p>还想想上一步？按 <kbd>U</kbd> 撤销一次；按 <kbd>P</kbd> 暂停。没有可移动的格子时，本局结束。</p>
+        </section>
+        <p class="quiet-note">没有倒计时。按自己的节奏来。</p>
+      </header>
+      <section class="play-area" aria-label="2048 游戏">
+        <div class="scoreboard">
+          <div class="score-item arcade-stat"><span>本局得分</span><strong id="score">0</strong></div>
+          <div class="score-item arcade-stat"><span>个人最佳</span><strong id="best">0</strong></div>
+          <div class="score-item score-goal"><span>目标</span><strong>2048</strong></div>
+        </div>
+        <div class="board-frame">
+          <div id="board" class="board" role="grid" aria-label="2048 棋盘，方向键移动" aria-describedby="game-status" tabindex="0"></div>
+          <section id="overlay" class="board-overlay" aria-labelledby="overlay-title" hidden>
+            <p class="overlay-mark" id="overlay-mark" aria-hidden="true">Ⅱ</p>
+            <h2 id="overlay-title">已暂停</h2>
+            <p id="overlay-description">下一步，等你回来。</p>
+            <button id="resume-button" class="arcade-button arcade-button--primary" type="button">继续游戏</button>
+            <button id="continue-button" class="arcade-button arcade-button--primary" type="button" hidden>继续挑战</button>
+          </section>
+        </div>
+        <p id="game-status" class="game-status" role="status" aria-live="polite" aria-atomic="true">方向键或滑动，开始合并。</p>
+        <div class="game-controls" aria-label="游戏控制">
+          <button id="undo-button" class="arcade-button" type="button" disabled>撤销一步</button>
+          <button id="pause-button" class="arcade-button" type="button" aria-pressed="false">暂停</button>
+          <button id="restart-button" class="arcade-button arcade-button--primary" type="button">重新开始</button>
+        </div>
+        <div class="direction-controls" role="group" aria-label="点按方向移动">
+          <button class="arcade-button direction-button" data-direction="left" aria-label="向左移动" type="button">←</button>
+          <button class="arcade-button direction-button" data-direction="up" aria-label="向上移动" type="button">↑</button>
+          <button class="arcade-button direction-button" data-direction="down" aria-label="向下移动" type="button">↓</button>
+          <button class="arcade-button direction-button" data-direction="right" aria-label="向右移动" type="button">→</button>
+        </div>
+        <p id="storage-status" class="storage-status">残局与最佳分数仅保存在当前浏览器。</p>
+      </section>
+    </div>
+    <footer class="game-footer"><span>LTTO / 小游戏实验室</span><span>4 × 4 · 一点耐心，一点运气</span></footer>
+  </main>
+  <dialog id="restart-dialog" class="restart-dialog" aria-labelledby="restart-title">
+    <h2 id="restart-title">重新开始这一局？</h2>
+    <p>当前棋盘将清空，个人最佳会保留。</p>
+    <div class="dialog-actions">
+      <button id="cancel-restart" class="arcade-button" type="button" autofocus>保留这一局</button>
+      <button id="confirm-restart" class="arcade-button arcade-button--primary" type="button">重新开始</button>
+    </div>
+  </dialog>
+  <noscript><p class="no-script">请启用 JavaScript 后游玩 2048。</p></noscript>
+</body>
+</html>

@@ -1109,6 +1109,11 @@ def serve_vocab():
     return FileResponse(FRONTEND_DIR / "VOCAB.html")
 
 
+@app.get("/lab")
+def serve_lab():
+    return FileResponse(FRONTEND_DIR / "LAB.html")
+
+
 class UploadStaticFiles(StaticFiles):
     """上传文件始终作为不可信文档展示，直接打开也不能执行同源脚本。"""
 

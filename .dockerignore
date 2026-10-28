@@ -51,3 +51,25 @@ project.tar.gz
 # 杂项
 clip*
 save-clip.ps1
+
+# 此区块同时由增量和全量部署读取，仅排除小游戏开发验证产物。
+# BEGIN ARCADE_QA_EXCLUDES
+frontend/games/**/tests
+frontend/games/**/tests/**
+frontend/games/**/qa
+frontend/games/**/qa/**
+frontend/games/**/node_modules
+frontend/games/**/node_modules/**
+frontend/games/**/*.test.*
+frontend/games/**/test-*.mjs
+frontend/games/**/run-browser-tests.cjs
+frontend/games/**/desktop.png
+frontend/games/**/mobile.png
+frontend/games/**/tower.png
+frontend/games/**/preview-desktop.png
+frontend/games/**/preview-mobile.png
+frontend/games/**/*-results.json
+frontend/games/**/validation.json
+frontend/games/**/DELIVERY.md
+frontend/games/**/HANDOFF.md
+# END ARCADE_QA_EXCLUDES

@@ -1,7 +1,9 @@
 """阿里云首次部署工具。仅在主动运行本脚本时连接服务器。"""
 import getpass
+import fnmatch
 import os
 from pathlib import Path
+import re
 import shlex
 import tarfile
 import tempfile
@@ -15,6 +17,8 @@ PROJECT_DIR = "/opt/blog"
 VENV_DIR = f"{PROJECT_DIR}/.venv"
 SSH_KEY = os.path.expanduser("~/.ssh/id_ed25519")
 DEPLOY_ITEMS = ("backend", "frontend", "requirements.txt")
+ARCADE_QA_BEGIN = "# BEGIN ARCADE_QA_EXCLUDES"
+ARCADE_QA_END = "# END ARCADE_QA_EXCLUDES"
 
 # 这段代码在服务器生成随机值，命令与日志都不包含生成后的密钥。
 ENV_UPDATE_SCRIPT = r'''
@@ -86,13 +90,39 @@ def upload_file(client, local_path, remote_path):
     print(f"已上传运行时代码包：{remote_path}")
 
 
-def archive_filter(member):
+def load_arcade_qa_patterns(local_project):
+    """仅加载 Docker 文件中有界的小游戏规则，不应用其他全局规则或 ! 例外。"""
+    try:
+        lines = [line.strip() for line in (Path(local_project) / ".dockerignore").read_text(encoding="utf-8").splitlines()]
+    except OSError as error:
+        raise ValueError("无法读取 .dockerignore 中的小游戏 QA 规则") from error
+    if lines.count(ARCADE_QA_BEGIN) != 1 or lines.count(ARCADE_QA_END) != 1:
+        raise ValueError("小游戏 QA 规则区块缺失或重复")
+    start, end = lines.index(ARCADE_QA_BEGIN), lines.index(ARCADE_QA_END)
+    if start >= end:
+        raise ValueError("小游戏 QA 规则区块顺序无效")
+    patterns = []
+    for line in lines[start + 1:end]:
+        if not line or line.startswith("#"):
+            continue
+        if (not re.fullmatch(r"frontend/games/[A-Za-z0-9_./*?-]+", line)
+                or any(part in ("", ".", "..") for part in line.split("/"))):
+            raise ValueError(f"小游戏 QA 规则越界或格式无效：{line}")
+        patterns.append(line)
+    if not patterns:
+        raise ValueError("小游戏 QA 规则区块为空")
+    return tuple(patterns)
+
+
+def archive_filter(member, arcade_patterns=()):
     """部署包只含运行时代码，递归剔除隐藏文件、缓存、链接和数据库。"""
     parts = Path(member.name).parts
     if any(part.startswith(".") or part == "__pycache__" for part in parts):
         return None
     if member.issym() or member.islnk():
         raise ValueError(f"不打包符号链接：{member.name}")
+    if any(fnmatch.fnmatchcase(member.name, pattern) for pattern in arcade_patterns):
+        return None
     if member.name.endswith((".pyc", ".pyo", ".db", ".db-wal", ".db-shm",
                              ".sqlite", ".sqlite3", ".sqlite-wal", ".sqlite-shm",
                              ".sqlite3-wal", ".sqlite3-shm")):
@@ -102,18 +132,20 @@ def archive_filter(member):
 
 def build_archive(local_project, archive_path):
     """白名单避免将本地 .env、blog.db、uploads 或测试数据覆盖到服务器。"""
+    arcade_patterns = load_arcade_qa_patterns(local_project)
     with tarfile.open(archive_path, "w:gz") as archive:
         for name in DEPLOY_ITEMS:
             source = local_project / name
             if not source.exists():
                 raise FileNotFoundError(f"缺少部署文件：{name}")
-            archive.add(source, arcname=name, filter=archive_filter)
+            archive.add(source, arcname=name, filter=lambda member: archive_filter(member, arcade_patterns))
 
 
 def deploy(client):
     project = shlex.quote(PROJECT_DIR)
     venv = shlex.quote(VENV_DIR)
     local_project = Path(__file__).resolve().parent
+    load_arcade_qa_patterns(local_project)
 
     run_cmd(client, "apt-get update -qq", "更新软件源")
     run_cmd(client, "apt-get install -y -qq python3 python3-pip python3-venv curl", "安装基础依赖")
@@ -156,6 +188,8 @@ WantedBy=multi-user.target
 
 
 def main():
+    # 在连接服务器前验证本地发布规则；直接调用 deploy 时也会先检查。
+    load_arcade_qa_patterns(Path(__file__).resolve().parent)
     client = ssh_connect()
     try:
         deploy(client)

@@ -1,0 +1,203 @@
+/* 实验室的四季：共享博客色彩与风景，保留游戏自己的形状。 */
+body.utopia-site.lab-page {
+  --arcade-bg: var(--c-bg);
+  --arcade-surface: var(--c-surface);
+  --arcade-ink: var(--c-text);
+  --arcade-muted: var(--c-text-2);
+  --arcade-line: var(--c-border);
+  --arcade-accent: var(--c-primary);
+  --arcade-accent-soft: var(--c-primary-light);
+  --arcade-warm: var(--season-gold, #d8b27d);
+  --arcade-danger: var(--c-danger);
+  --lab-sea: color-mix(in srgb, var(--c-primary-light) 80%, var(--c-bg));
+  --lab-sand: color-mix(in srgb, var(--arcade-warm) 26%, var(--c-surface));
+  --lab-peach: color-mix(in srgb, var(--season-petal, #b8ba89) 22%, var(--c-surface));
+  --lab-lilac: color-mix(in srgb, var(--c-primary) 10%, var(--c-surface));
+  --lab-tile: color-mix(in srgb, var(--c-primary) 45%, var(--c-surface));
+  --lab-ochre: var(--c-primary);
+  --lab-light-ink: var(--c-on-primary);
+  --lab-tile-ink: #293e35;
+  font-family: var(--font);
+  color-scheme: inherit;
+}
+.lab-page :is(h1,h2,h3) { font-family: var(--font-heading); }
+.lab-page .lab-header {
+  display: flex; width: 100%; height: auto; min-height: 92px; padding: 16px 5%;
+  margin: 0; gap: 26px; border-bottom: 1px solid var(--c-border);
+  background: var(--c-bg); box-shadow: none; flex-wrap: nowrap;
+}
+.lab-page .lab-brand { font-family: var(--font-heading); font-size: 46px; letter-spacing: -.06em; flex-shrink: 0; }
+.lab-page .lab-brand span { font-family: var(--font); font-size: 10px; letter-spacing: .08em; }
+.lab-page .lab-nav { margin-left: auto; gap: clamp(14px,1.8vw,28px); }
+.lab-page .lab-nav .nav-link { padding: 10px 0; font-size: 13px; border-radius: 0; background: none; }
+.lab-page .lab-actions { margin-left: 14px; gap: 8px; flex-shrink: 0; }
+.lab-page .lab-actions :is(.toggle-btn,.motion-toggle) { font: 12px/1.5 var(--font); min-height: 42px; min-width: 44px; background: transparent; color: var(--c-text); padding: 8px 12px; }
+.lab-page .lab-actions .lab-theme { margin: 0; width: auto; height: auto; border-radius: 100px; border: 1px solid var(--c-border); }
+.lab-page .lab-actions button:hover { background: var(--c-primary-light); }
+.lab-page .lab-main { width: 100%; max-width: none; margin: 0; }
+.lab-page .lab-directory { width: min(1320px,88%); margin: 0 auto; padding-top: 44px; scroll-margin-top: 28px; }
+.lab-page .lab-directory:focus { outline: none; }
+.lab-page .lab-intro {
+  display: grid; grid-template-columns: 1fr 1.1fr; grid-template-rows: auto auto 1fr auto;
+  position: relative; isolation: isolate; min-height: 720px; height: auto; width: min(1600px,100%);
+  margin: 0 auto; gap: 0 5%; padding: 30px 6% 0; overflow: hidden; background: transparent;
+}
+.lab-intro-top { grid-column: 1/-1; display: flex; justify-content: space-between; gap: 20px; font: 11px/1.8 var(--font); letter-spacing: .12em; color: var(--c-text-3); }
+.lab-display { position: relative; z-index: 2; grid-column: 1; grid-row: 2; padding-top: 24px; font: 400 clamp(120px,15vw,240px)/.95 'Garden Display',serif; letter-spacing: -.06em; color: var(--c-primary); }
+.lab-display > span { color: var(--arcade-warm); }
+.lab-intro-copy { grid-column: 1; grid-row: 3; padding: 26px 0 32px; align-self: center; z-index: 2; }
+.lab-page .lab-intro h1 { font: 400 clamp(34px,3.5vw,56px)/1.42 var(--font-heading); margin: 20px 0; letter-spacing: .01em; }
+.lab-page .lab-intro h1 span { color: var(--c-primary); }
+.lab-intro-description { font: 14px/2 var(--font); color: var(--c-text-2); margin: 0 0 18px; }
+.lab-play-orbit { grid-column: 2; grid-row: 2/4; position: relative; align-self: center; width: 100%; aspect-ratio: 1; margin: 0; }
+.lab-play-orbit::before { content: ''; position: absolute; inset: -5% -1%; border: 1px solid var(--c-border); border-radius: 50%; transform: rotate(-28deg) scaleY(.82); }
+.lab-play-orbit img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50% 46% 35% 48%; }
+.lab-orbit-label { position: absolute; top: 8%; right: 0; color: var(--c-text-2); font-size: 10px; line-height: 1.8; letter-spacing: .15em; transform: translateY(-100%); }
+.lab-orbit-number { position: absolute; bottom: 1%; right: -1%; display: grid; place-items: center; width: 110px; height: 110px; font: 48px/1 'Garden Display',serif; border: 1px solid var(--c-primary); color: var(--c-primary); border-radius: 18px 5px 18px 5px; background: var(--c-bg); transform: rotate(12deg); }
+.lab-page .lab-intro-note { display: none; }
+.lab-intro-bottom { grid-column: 1/-1; display: flex; justify-content: space-between; gap: 20px; border-top: 1px solid var(--c-border); padding: 26px 0; margin-top: 38px; color: var(--c-text-3); font-size: 11px; letter-spacing: .07em; }
+html[data-appearance]:not([data-appearance="art"]) .lab-page .lab-intro { display: none; }
+.lab-page .season-hero { width: 100%; }
+.lab-page .season-hero .summer-destination-title { font: inherit; color: var(--c-text-3); }
+.lab-page .season-hero .summer-destination-title[aria-pressed="true"] { color: var(--c-primary); }
+.lab-page .lab-recent { padding: 20px 0; border-top: 0; }
+.lab-page .lab-recent-heading h2 { font: 20px/1.4 var(--font-heading); }
+.lab-page .lab-recent-links a { border-radius: 100px; padding: 9px 18px; }
+.lab-page .lab-collection { margin-top: 65px; }
+.lab-page .lab-collection-heading { margin-bottom: 36px; align-items: center; }
+.lab-page .lab-collection-heading h2 { font-size: clamp(28px,3vw,44px); margin-top: 12px; }
+.lab-page .lab-eyebrow { color: var(--c-text-3); font: 11px/1.8 var(--font); letter-spacing: .13em; }
+.lab-page .lab-filters { gap: 12px; }
+.lab-page .lab-filters button { min-height: 44px; border-radius: 0; padding: 8px 3px; border: 0; border-bottom: 1px solid transparent; color: var(--c-text-2); background: none; }
+.lab-page .lab-filters button[aria-pressed="true"] { color: var(--c-primary); border-bottom-color: var(--c-primary); background: none; }
+.lab-page .lab-filters button:hover { color: var(--c-primary); border-bottom-color: var(--c-border); }
+.lab-page .lab-games { gap: 48px 36px; align-items: start; }
+.lab-page .lab-game { border: 0; border-radius: 0; background: transparent; overflow: visible; }
+.lab-page .lab-game-copy { padding: 28px 0 10px; background: transparent; }
+.lab-page .lab-game h3 { font: 400 clamp(26px,2.7vw,40px)/1.4 var(--font-heading); margin: 10px 0; }
+.lab-page .lab-game-description { color: var(--c-text-2); font-size: 14px; }
+.lab-page .lab-game-bottom { color: var(--c-text-2); font-size: 12px; }
+.lab-page .lab-game-title > span { color: var(--c-primary); transition: transform .25s; }
+.lab-page .lab-game:hover .lab-game-title > span { transform: translate(4px,-4px); }
+.lab-page .lab-art { height: 260px; border-radius: 5px; transition: transform .4s var(--ease-garden); }
+.lab-page .lab-game:hover .lab-art { transform: translateY(-4px); }
+.lab-page .lab-art .art-annotation { display: block; top: auto; left: auto; right: 20px; bottom: 15px; width: auto; text-align: right; color: var(--c-text-2); font: 11px/1.8 var(--font); letter-spacing: .08em; }
+.lab-page .mini-merge i:is(:nth-child(5),:nth-child(8)) { color: var(--lab-tile-ink); }
+.lab-page .lab-game--featured { grid-template-columns: 1fr 1.3fr; gap: 6%; padding: 0 0 40px; border-bottom: 1px solid var(--c-border); }
+.lab-page .lab-game--featured .lab-game-copy { padding: 30px 0 20px; }
+.lab-page .lab-game--featured h3 { font-size: clamp(36px,4vw,62px); }
+.lab-page .lab-game--featured .lab-art { height: 100%; min-height: 360px; }
+.lab-page .lab-play { color: var(--c-on-primary); border-radius: 100px; padding: 13px 24px; }
+.lab-page .lab-tags span { border: 0; padding: 0; border-radius: 0; font-size: 12px; color: var(--c-text-2); }
+.lab-page .lab-tags span + span::before { content: ' / '; margin-right: 8px; color: var(--c-text-3); }
+.lab-page .lab-game--wide { gap: 6%; border-top: 1px solid var(--c-border); padding-top: 40px; }
+.lab-page .lab-game--wide .lab-game-copy { padding: 20px 0; }
+.lab-page .lab-game--wide .lab-art { min-height: 300px; height: 100%; }
+.lab-page .lab-footnote { margin: 70px 0 35px; }
+.lab-page .lab-footer { width: 100%; max-width: none; grid-template-columns: 1fr 1fr; margin: 0; padding: 50px 6% 90px; border-top: 1px solid var(--c-border); background: transparent; }
+.lab-page .lab-footer .lab-brand { font-size: 80px; }
+.lab-page .lab-footer nav { display: flex; }
+.lab-page .lab-footer nav a { font-size: 13px; }
+.lab-page .lab-footer .lab-copyright { font: 11px/1.8 var(--font); letter-spacing: .12em; }
+.lab-page .appearance-done { color: var(--c-on-primary); }
+.lab-page .appearance-choice { color: var(--c-text); }
+
+/* 春：不对称的花园小径，圆润边缘把游戏放进花圃。 */
+html[data-appearance="spring"] .lab-page .lab-games { grid-template-columns: 1.1fr 1fr; column-gap: 6%; }
+html[data-appearance="spring"] .lab-page .lab-game:not(.lab-game--featured):not(.lab-game--wide):nth-child(odd) { margin-top: 52px; }
+html[data-appearance="spring"] .lab-page .lab-art { border-radius: 45% 45% 7px 7px / 30% 30% 7px 7px; }
+html[data-appearance="spring"] .lab-page .lab-game:nth-child(2n) .lab-art { border-radius: 7px 60px 7px 60px; }
+html[data-appearance="spring"] .lab-page .lab-game--featured .lab-art { border-radius: 52% 7px 7px 7px; }
+
+/* 夏：展开的旅行册。冰淇淋与凉风拥有各自的位置。 */
+html[data-appearance="summer"] .lab-page .lab-game--featured { grid-template-columns: 1fr 1.6fr; }
+html[data-appearance="summer"] .lab-page .lab-game--featured .lab-art { border-radius: 120px 4px 4px 4px; }
+html[data-appearance="summer"] .lab-page .lab-art { border-bottom: 5px solid var(--season-sky); }
+html[data-appearance="summer"] .lab-page .summer-gelato { width: 100%; max-width: none; margin: 60px auto 70px; padding: 30px 0; gap: 4%; }
+html[data-appearance="summer"] .lab-page .summer-gelato-cone { max-height: 340px; }
+html[data-appearance="summer"] .lab-page .summer-gelato-cone img { max-height: 320px; object-fit: contain; }
+html[data-appearance="summer"] .lab-page .summer-gelato h2 { font-size: clamp(28px,3.5vw,48px); }
+
+/* 秋：一行一件的收藏册，细线与页码取代重复方框。 */
+html[data-appearance="autumn"] .lab-page .lab-games { grid-template-columns: 1fr; gap: 0; }
+html[data-appearance="autumn"] .lab-page .lab-game { display: grid; grid-template-columns: .7fr 1fr; column-gap: 7%; padding: 36px 0; border-bottom: 1px solid var(--c-border); align-items: center; }
+html[data-appearance="autumn"] .lab-page .lab-game-copy { grid-column: 2; grid-row: 1; padding: 0; }
+html[data-appearance="autumn"] .lab-page .lab-art { grid-column: 1; grid-row: 1; height: 230px; min-height: 230px; border-radius: 3px 42px 3px 3px; }
+html[data-appearance="autumn"] .lab-page .lab-game--featured h3 { font-size: 40px; }
+html[data-appearance="autumn"] .lab-page .lab-game--featured .lab-art { min-height: 330px; }
+html[data-appearance="autumn"] .lab-page .lab-game--wide { border-top: 0; }
+html[data-appearance="autumn"] .lab-page .lab-index { color: var(--c-primary); }
+
+/* 冬：柔软的游戏角，暖色顺着留白流过，文字不压在照片上。 */
+html[data-appearance="winter"] .lab-page .lab-art { border-radius: 28px; }
+html[data-appearance="winter"] .lab-page .lab-game--featured .lab-art { border-radius: 100px 28px 28px 28px; }
+html[data-appearance="winter"] .lab-page .lab-directory { width: min(1160px,88%); }
+html[data-appearance="winter"] .lab-page .lab-games { column-gap: 44px; }
+html[data-appearance="winter"] .lab-page .lab-game { text-shadow: 0 1px 14px var(--c-bg); }
+html[data-appearance="winter"] .lab-page .lab-art { text-shadow: none; }
+
+@media (max-width: 1100px) {
+  .lab-page .lab-header { flex-wrap: wrap; gap: 12px 24px; padding: 18px 5%; }
+  .lab-page .lab-actions { margin-left: auto; }
+  .lab-page .lab-nav { order: 3; flex-basis: 100%; margin: 0; justify-content: space-between; }
+  .lab-page .lab-intro { min-height: 650px; }
+}
+@media (max-width: 760px) {
+  .lab-page .lab-directory, html[data-appearance="winter"] .lab-page .lab-directory { width: calc(100% - 40px); }
+  .lab-page .lab-header { padding-inline: 20px; }
+  .lab-page .lab-header .lab-brand { font-size: 36px; }
+  .lab-page .lab-brand span { font-size: 9px; }
+  .lab-page .lab-actions { gap: 3px; }
+  .lab-page .lab-actions :is(.toggle-btn,.motion-toggle) { padding: 6px 10px; }
+  .lab-page .lab-nav { gap: 0 16px; flex-wrap: nowrap; overflow-x: auto; }
+  .lab-page .lab-nav .nav-link { flex-shrink: 0; font-size: 12px; }
+  .lab-page .lab-intro { padding: 22px 20px 0; min-height: 0; column-gap: 20px; }
+  .lab-intro-top { font-size: 9px; letter-spacing: .06em; }
+  .lab-intro-top span:nth-child(2) { display: none; }
+  .lab-display { grid-column: 1/-1; font-size: clamp(110px,26vw,180px); padding: 22px 0; }
+  .lab-intro-copy { grid-column: 1/-1; padding: 24px 0 0; }
+  .lab-page .lab-intro h1 { font-size: clamp(32px,6.8vw,48px); }
+  .lab-play-orbit { grid-column: 2; grid-row: 2; width: 100%; min-width: 130px; align-self: end; margin-bottom: -90px; z-index: -1; opacity: .7; }
+  .lab-orbit-label { display: none; }
+  .lab-orbit-number { width: 58px; height: 58px; font-size: 30px; right: 0; }
+  .lab-intro-bottom { margin-top: 28px; font-size: 10px; }
+  .lab-intro-bottom > span:nth-child(2) { display: none; }
+  .lab-page .lab-collection { margin-top: 38px; }
+  .lab-page .lab-collection-heading { align-items: start; flex-direction: column; gap: 20px; }
+  .lab-page .lab-filter-wrap { width: 100%; }
+  .lab-page .lab-filters { justify-content: start; }
+  .lab-page .lab-game--featured, html[data-appearance="summer"] .lab-page .lab-game--featured { grid-template-columns: 1fr; gap: 0; }
+  .lab-page .lab-game--featured .lab-art { grid-row: 1; height: 300px; min-height: 300px; }
+  .lab-page .lab-game--featured .lab-game-copy { padding: 28px 0 0; }
+  .lab-page .lab-game--featured h3 { font-size: 40px; }
+  .lab-page .lab-games { gap: 34px 22px; }
+  .lab-page .lab-footer { padding: 35px 20px 90px; grid-template-columns: 1fr; }
+  .lab-page .lab-footer .lab-brand { font-size: 64px; }
+  .lab-page .lab-footer nav { justify-content: start; }
+  html[data-appearance="autumn"] .lab-page .lab-game { grid-template-columns: .8fr 1fr; gap: 20px; }
+  html[data-appearance="autumn"] .lab-page .lab-art { height: 220px; min-height: 220px; }
+  html[data-appearance="autumn"] .lab-page .lab-game--featured { grid-template-columns: 1fr; }
+  html[data-appearance="autumn"] .lab-page .lab-game--featured .lab-game-copy { grid-column: 1; grid-row: 2; }
+  html[data-appearance="summer"] .lab-page .summer-gelato { margin: 35px 0; }
+}
+@media (max-width: 540px) {
+  .lab-page .lab-header .lab-brand span { display: none; }
+  .lab-page .lab-actions .motion-toggle { gap: 4px; }
+  .lab-page .lab-games, html[data-appearance="spring"] .lab-page .lab-games { grid-template-columns: minmax(0,1fr); }
+  html[data-appearance="spring"] .lab-page .lab-game:not(.lab-game--featured):not(.lab-game--wide):nth-child(odd) { margin-top: 0; }
+  .lab-page .lab-game--wide { grid-template-columns: 1fr; gap: 10px; }
+  .lab-page .lab-game--wide .lab-art { min-height: 260px; }
+  html[data-appearance="autumn"] .lab-page .lab-game { grid-template-columns: 1fr; gap: 22px; }
+  html[data-appearance="autumn"] .lab-page .lab-game-copy { grid-column: 1; grid-row: 2; }
+  html[data-appearance="autumn"] .lab-page .lab-art { grid-column: 1; grid-row: 1; height: 240px; }
+  .lab-page .lab-filter-wrap { display: block; text-align: left; }
+  .lab-page .lab-filter-status { margin-top: 10px; }
+  .lab-page .lab-intro .lab-eyebrow { font-size: 10px; }
+  .lab-page .lab-footnote { gap: 14px; margin-top: 45px; }
+  .lab-page .lab-footnote p { font-size: 13px; }
+  .lab-page .lab-footnote p span { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-page .lab-art { transition: none; }
+}
+.lab-page.garden-motion-off .lab-art { transition: none; }

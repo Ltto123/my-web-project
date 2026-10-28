@@ -1,0 +1,66 @@
+/* 四季共用博客色板，游戏棋盘保留自己的功能色；这里不加载任何装饰动效。 */
+body.arcade-game.utopia-site {
+  --c-bg: #efefe6; --c-surface: #f8f8f0; --c-text: #222d20;
+  --c-text-2: #48533f; --c-text-3: #5d6954; --c-border: #ced1be;
+  --c-primary: #40542b; --c-primary-hover: #243a14; --c-on-primary: #f6f8e8;
+  --c-primary-light: #e2e6ce; --c-parchment: #e4e6d7; --c-danger: #a4493c;
+  --arcade-bg: var(--c-bg); --arcade-surface: var(--c-surface);
+  --arcade-ink: var(--c-text); --arcade-muted: var(--c-text-2);
+  --arcade-line: var(--c-border); --arcade-accent: var(--c-primary);
+  --arcade-accent-soft: var(--c-primary-light); --arcade-danger: var(--c-danger);
+  --arcade-board-ink: #293e35; --arcade-board-paper: #f5f1e8;
+  --g-overlay: var(--c-surface);
+  --snake-overlay: var(--c-surface);
+  --breakout-overlay: var(--c-surface);
+  /* 原海岸变量在 :root 解析；在此重新绑定，才能继承 body 的四季色。 */
+  --coast-paper: var(--c-bg); --coast-card: var(--c-surface);
+  --coast-ink: var(--c-text); --coast-muted: var(--c-text-2);
+  --coast-line: var(--c-border); --coast-mint: var(--c-primary);
+  --coast-danger: var(--c-danger); --coast-glass: var(--c-surface);
+  background-color: var(--c-bg);
+  color: var(--c-text);
+  color-scheme: light;
+}
+html[data-appearance="art"][data-tone="dark"] body.arcade-game.utopia-site {
+  --c-bg: #141c16; --c-surface: #1c271e; --c-text: #eff0dc;
+  --c-text-2: #c7ceba; --c-text-3: #a4b198; --c-border: #354131;
+  --c-primary: #dbf58a; --c-primary-hover: #ebffb7; --c-on-primary: #1b2617;
+  --c-primary-light: #293822; --c-parchment: #1f2b20; --c-danger: #ffb2a8;
+}
+html[data-tone="dark"] body.arcade-game.utopia-site { color-scheme: dark; }
+.arcade-game :is(.arcade-topbar, .coast-topbar) { flex-wrap: wrap; }
+.arcade-game .arcade-season-link {
+  display: inline-flex; align-items: center; min-height: 44px;
+  padding: 6px 0; color: var(--c-text-2); font-size: 12px;
+  text-decoration: none; white-space: nowrap; letter-spacing: .04em;
+}
+.arcade-game .arcade-season-link::before {
+  content: ''; width: 6px; height: 6px; margin-right: 9px;
+  border-radius: 50%; background: var(--c-primary); flex: none;
+}
+.arcade-game .arcade-season-link:hover { color: var(--c-primary-hover); text-decoration: underline; text-underline-offset: 5px; }
+.arcade-game .arcade-season-link:active { transform: translateY(1px); }
+.arcade-game .arcade-season-link:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 4px; }
+/* 同时指定主按钮的前景与底色，避免浅色强调色配白字。 */
+body.arcade-game .arcade-button--primary,
+body.arcade-game .ms-shell :is(.ms-control[aria-pressed="true"], #resume) {
+  background: var(--c-primary); color: var(--c-on-primary); border-color: var(--c-primary);
+}
+body.arcade-game .arcade-button--primary:hover:not(:disabled),
+body.arcade-game .ms-shell :is(.ms-control[aria-pressed="true"], #resume):hover:not(:disabled) {
+  background: var(--c-primary-hover); color: var(--c-on-primary);
+}
+/* 旗子与数字属于棋盘信息，不能变成深色主题里的浅色字。 */
+body.arcade-game .ms-shell .ms-cell.is-flagged { color: var(--ms-accent); }
+body.arcade-game .stack-overlay { background: var(--c-surface); padding-block: 14px; }
+body.arcade-game .stack-scoreboard { color: var(--arcade-board-ink); }
+body.arcade-game .stack-scoreboard .stack-label { color: var(--arcade-board-ink); }
+body.arcade-game .stack-field-footer { color: var(--arcade-board-ink); }
+body.arcade-game .power-guide b { color: var(--arcade-board-paper); }
+body.arcade-game .power-guide .power-multi { color: var(--arcade-board-ink); }
+@media (max-width: 600px) {
+  .arcade-game .arcade-season-link { font-size: 11px; min-height: 36px; }
+  .arcade-game .arcade-topbar { gap: 4px 18px; }
+  .arcade-game .coast-topbar { gap: 4px 14px; }
+  .arcade-game .coast-topbar > span:nth-of-type(2) { display: none; }
+}

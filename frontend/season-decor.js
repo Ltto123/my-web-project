@@ -3,6 +3,7 @@
   'use strict';
   if (!document.body.classList.contains('utopia-site')) return;
   const root = document.documentElement;
+  const isLab = document.body.dataset.page === 'lab';
   const seasons = new Set(['spring','summer','autumn','winter']);
   const SVG = (viewBox, content) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" fill="none" aria-hidden="true" focusable="false">${content}</svg>`;
   const petal = `<path d="M0 0C-12-18-25-10-18 1C-31 6-21 22-9 15C-4 29 12 23 10 11C26 11 24-8 11-8C11-23-4-23 0 0Z" fill="var(--season-petal)"/><circle cx="0" cy="4" r="3" fill="var(--season-gold)"/>`;
@@ -43,7 +44,7 @@
     return node;
   }
   function placeNearReading(node) {
-    const journal = document.querySelector('#journal');
+    const journal = document.querySelector(isLab ? '.lab-collection' : '#journal');
     const intro = document.querySelector('.inner-intro');
     if (journal) journal.before(node);
     else if (intro) intro.after(node);
@@ -53,7 +54,7 @@
     document.querySelector('.blog-header')?.append(makeArt('willow', 'spring-canopy'));
     const garden = element('section', 'season-moment spring-garden');
     garden.setAttribute('aria-label', '樱花小径');
-    garden.append(makeArt('blossom', 'spring-blossom-branch'), copy('春天的另一页', '花开的时候，慢一点。', '樱花在这里停留。风翻过几页，阳光就落进字里。'));
+    garden.append(makeArt('blossom', 'spring-blossom-branch'), copy('春天的另一页', '花开的时候，慢一点。', isLab ? '玩累了就歇一会儿。春风经过，樱花还在这里等你。' : '樱花在这里停留。风翻过几页，阳光就落进字里。'));
     const petals = makeArt('', 'spring-petal-trail');
     petals.innerHTML = SVG('0 0 900 100', Array.from({length:13}, (_,i)=>`<g class="season-petal" transform="translate(${25+i*67} ${18+(i%3)*24}) scale(${.2+(i%4)*.06})">${petal}</g>`).join(''));
     garden.append(petals); footer?.before(garden);
@@ -61,7 +62,7 @@
   function summer(footer) {
     const treat = element('section', 'season-moment summer-gelato');
     treat.setAttribute('aria-label', '夏日冰淇淋');
-    treat.append(copy('一口，慢下来的夏天', '先吃冰淇淋，\n再读下一篇。', '开心果的清香，香草的柔软。把最热的午后，留给一点冰凉。'));
+    treat.append(copy('一口，慢下来的夏天', isLab ? '先吃冰淇淋，\n再来下一局。' : '先吃冰淇淋，\n再读下一篇。', '开心果的清香，香草的柔软。把最热的午后，留给一点冰凉。'));
     const cone = element('figure', 'summer-gelato-cone');
     cone.append(picture('icecream-v3', '真实质感的开心果与香草双球冰淇淋，配酥脆的华夫甜筒', 1024,1536));
     cone.append(element('figcaption', '', 'PISTACHIO / VANILLA'));
@@ -84,7 +85,7 @@
   function winter(footer) {
     const nook = element('section', 'season-moment winter-reading-nook');
     nook.setAttribute('aria-label', '冬日阅读角');
-    nook.append(copy('今晚，就窝在这里', '书还没读完，\n冬天也还很长。', '靠进柔软的沙发，脚边是毛茸茸的地毯。热饮捧在手心，炉火慢慢燃着。'));
+    nook.append(copy('今晚，就窝在这里', isLab ? '再玩一小会儿，\n冬天还很长。' : '书还没读完，\n冬天也还很长。', '靠进柔软的沙发，脚边是毛茸茸的地毯。热饮捧在手心，炉火慢慢燃着。'));
     const hem = element('span', 'winter-blanket-hem'); hem.setAttribute('aria-hidden','true'); nook.append(hem);
     footer?.before(nook);
   }

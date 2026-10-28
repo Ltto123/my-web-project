@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <script src="../../appearance-bootstrap.js?v=20261023s5"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="在纸色棋盘上玩一局贪吃蛇。经典撞墙、轻松穿墙，支持键盘与手机触控。">
+  <title>贪吃蛇 · Ltto 实验室</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../arcade.css?v=20261027">
+  <link rel="stylesheet" href="game.css">
+  <link rel="stylesheet" href="../../seasons.css?v=20261023s5">
+  <link rel="stylesheet" href="../../arcade-theme.css?v=20261028s1">
+  <script src="../../arcade-theme.js?v=20261028s1" defer></script>
+</head>
+<body class="arcade-game utopia-site" data-game="snake">
+  <main class="arcade-shell snake-shell">
+    <nav class="arcade-topbar" aria-label="游戏导航">
+      <a class="arcade-brand" href="../../lab">LTTO / 实验室</a>
+      <a class="snake-back" href="../../lab">← 返回实验室</a>
+    </nav>
+    <header class="snake-heading">
+      <p class="arcade-kicker">SNAKE</p>
+      <h1 class="arcade-title">贪吃蛇</h1>
+      <p class="arcade-description">一格一格向前，给自己留条退路。</p>
+    </header>
+
+    <div class="snake-layout">
+      <section class="snake-play" aria-label="贪吃蛇棋盘">
+        <div class="snake-scorebar">
+          <div class="arcade-stat"><span>本局食物</span><strong id="score">0</strong></div>
+          <div class="arcade-stat"><span>此模式最佳</span><strong id="best">0</strong></div>
+          <p id="mode-badge" class="snake-badge">经典 · 标准</p>
+        </div>
+        <div class="snake-board-wrap">
+          <canvas id="board" width="540" height="540" tabindex="0" role="img" aria-label="20乘20格贪吃蛇棋盘" aria-describedby="controls-help status">你的浏览器需要支持 Canvas 才能显示棋盘。</canvas>
+          <div class="snake-overlay" id="overlay">
+            <div><h2 id="overlay-title">准备好拐弯了吗？</h2><p id="overlay-note">按「开始游戏」出发</p></div>
+          </div>
+        </div>
+        <div class="snake-underboard"><span><i class="snake-food-key" aria-hidden="true"></i>吃一颗，长一格</span><span id="length">长度 3 / 400</span></div>
+        <p class="snake-status" id="status" role="status" aria-live="polite">选好模式与速度，开始这一局。</p>
+      </section>
+
+      <aside class="snake-controls" aria-label="玩法与控制">
+        <div class="snake-actions">
+          <button id="toggle" class="arcade-button arcade-button--primary" type="button">开始游戏</button>
+          <button id="restart" class="arcade-button" type="button">重新开始</button>
+        </div>
+        <div class="snake-settings">
+          <label for="mode">玩法<select id="mode"><option value="classic">经典撞墙</option><option value="wrap">轻松穿墙</option></select></label>
+          <label for="speed">速度<select id="speed"><option value="slow">慢速 · 从容</option><option value="normal" selected>标准 · 刚好</option><option value="fast">快速 · 挑战</option></select></label>
+        </div>
+        <p class="arcade-help snake-setting-note">暂停后可修改选项，修改会开始新一局。</p>
+
+        <div class="snake-dpad" role="group" aria-label="方向控制">
+          <button class="arcade-button snake-up" type="button" data-direction="up" aria-label="向上" disabled>↑</button>
+          <button class="arcade-button snake-left" type="button" data-direction="left" aria-label="向左" disabled>←</button>
+          <span class="snake-dpad-center" aria-hidden="true">✚</span>
+          <button class="arcade-button snake-right" type="button" data-direction="right" aria-label="向右" disabled>→</button>
+          <button class="arcade-button snake-down" type="button" data-direction="down" aria-label="向下" disabled>↓</button>
+        </div>
+        <label class="snake-swipe"><input id="swipe" type="checkbox" checked>允许在棋盘上滑动转向</label>
+
+        <div class="snake-rules" id="controls-help">
+          <h2>给下一步留点余地</h2>
+          <p>方向键或 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 转向，<kbd>空格</kbd> / <kbd>P</kbd> 暂停或继续。</p>
+          <p id="mode-help">经典模式中，碰到边缘或自己的身体就结束。吃满棋盘即获胜。</p>
+          <p>不能直接掉头。快速连按的两个转向会依次执行。</p>
+        </div>
+        <p class="arcade-help snake-storage" id="storage-note">进度与最佳纪录保存在此浏览器；切到其他页面会自动暂停。</p>
+      </aside>
+    </div>
+    <noscript><p>请启用 JavaScript 后开始游戏。</p></noscript>
+  </main>
+  <script src="../../arcade.js?v=20261027"></script>
+  <script src="core.js"></script>
+  <script src="storage.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

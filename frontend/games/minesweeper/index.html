@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <script src="../../appearance-bootstrap.js?v=20261023s5"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f0e7">
+  <meta name="description" content="一张棋盘，一点推理。支持三档难度、手机插旗与本地残局的轻量扫雷。">
+  <title>扫雷 · Ltto 小游戏实验室</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../arcade.css?v=20261027">
+  <link rel="stylesheet" href="game.css?v=20261027">
+  <script src="../../arcade.js?v=20261027" defer></script>
+  <script src="core.js?v=20261027" defer></script>
+  <script src="game.js?v=20261027" defer></script>
+  <link rel="stylesheet" href="../../seasons.css?v=20261023s5">
+  <link rel="stylesheet" href="../../arcade-theme.css?v=20261028s1">
+  <script src="../../arcade-theme.js?v=20261028s1" defer></script>
+</head>
+<body class="arcade-game utopia-site" data-game="minesweeper">
+  <main class="arcade-shell ms-shell">
+    <nav class="arcade-topbar ms-topbar" aria-label="游戏导航">
+      <a class="arcade-brand" href="../../lab">← 返回实验室</a>
+      <span class="ms-wordmark" lang="en">MINESWEEPER</span>
+    </nav>
+    <header class="ms-heading">
+      <div>
+        <p class="arcade-kicker">逻辑 · 经典棋盘</p>
+        <h1 class="arcade-title">扫雷<span class="ms-title-dot" aria-hidden="true">.</span></h1>
+      </div>
+      <p class="arcade-description">从一片空白开始，<br>用数字找出安全的下一步。</p>
+    </header>
+
+    <section class="arcade-panel ms-panel" aria-label="扫雷游戏">
+      <div class="ms-toolbar">
+        <label class="ms-difficulty" for="difficulty">棋盘难度
+          <select id="difficulty">
+            <option value="easy">初级 · 9 × 9 · 10 雷</option>
+            <option value="medium">中级 · 16 × 16 · 40 雷</option>
+            <option value="hard">高级 · 30 × 16 · 99 雷</option>
+          </select>
+        </label>
+        <div class="ms-actions">
+          <button class="arcade-button ms-control" id="pause" type="button" disabled>暂停</button>
+          <button class="arcade-button ms-control" id="restart" type="button">重新开始</button>
+        </div>
+      </div>
+
+      <dl class="ms-stats">
+        <div><dt>待标记雷数</dt><dd id="remaining">10</dd></div>
+        <div><dt>本局用时</dt><dd><span id="elapsed">00:00</span></dd></div>
+        <div><dt>本档最佳</dt><dd id="best">—</dd></div>
+      </dl>
+
+      <div class="ms-playbar">
+        <p id="status" role="status" aria-live="polite">点开任意格子开始，第一步和周围一圈都安全。</p>
+        <button class="arcade-button ms-control ms-flag-mode" id="flag-mode" type="button" aria-pressed="false">插旗模式：关</button>
+      </div>
+
+      <div class="ms-board-stage" id="stage">
+        <div class="ms-board-scroll" id="board-scroll" tabindex="-1">
+          <div class="ms-board" id="board" role="group" aria-label="初级扫雷棋盘" aria-describedby="keyboard-help"></div>
+        </div>
+        <div class="ms-pause-cover" id="pause-cover" hidden>
+          <p class="ms-pause-title" id="pause-title">休息一下</p>
+          <p id="pause-description">计时已停止，棋盘为你保留。</p>
+          <button class="arcade-button arcade-button--primary ms-control" id="resume" type="button">继续游戏</button>
+        </div>
+      </div>
+      <div class="ms-board-footer">
+        <span id="progress">已打开 0 / 71 个安全格</span>
+        <span id="scroll-hint" hidden>棋盘可左右、上下滑动</span>
+      </div>
+    </section>
+
+    <section class="ms-guide arcade-help" aria-labelledby="rules-title">
+      <h2 id="rules-title">读懂线索，再落下一步。</h2>
+      <div class="ms-guide-columns">
+        <p><strong>数字是线索</strong>数字表示周围八格中的雷数。打开所有安全格即获胜，旗子只作标记。</p>
+        <p><strong>标旗与快速展开</strong>右键插旗；手机先打开“插旗模式”。关闭插旗模式后，点击数字，若周围旗数相符便展开余下格子。错旗也会踩雷。</p>
+        <p id="keyboard-help"><strong>也可以只用键盘</strong>Tab 进入棋盘，方向键移动；Enter / 空格执行当前模式，F 插旗，P 暂停。切到后台会自动暂停，回来后手动继续。</p>
+      </div>
+    </section>
+    <footer class="ms-footer">
+      <span id="storage-status">残局与纪录保存在当前浏览器。关闭后可继续。</span>
+      <span>安静游玩 · 无音效</span>
+    </footer>
+    <noscript><p>扫雷需要启用 JavaScript 才能开始。</p></noscript>
+  </main>
+</body>
+</html>
