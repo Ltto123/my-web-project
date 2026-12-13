@@ -1,4 +1,4 @@
-// 卡片的全部内容在 URL 片段中。只接受短文本、预设编号和数字文章 ID。
+// 分享使用本站短码。旧的长链接只读兼容，打开和编辑均不自动保存到服务器。
 (() => {
   'use strict';
   const images = ['utopia/botanical','seasons/spring-v5','seasons/sea','seasons/autumn-v2','seasons/winter-v2'];
@@ -7,11 +7,14 @@
   const effects = ['吹散','落沙','雨滴','萤火'];
   const W = 1080, H = 648;
   const font = getComputedStyle(document.documentElement).getPropertyValue('--paper-body').trim() || '"Times New Roman",SimSun,serif';
-  const plain = text => Array.from(String(text).replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ')).slice(0,60).join('');
+  const plain = text => Array.from(String(text).replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,' ')).slice(0,60).join('');
   const validId = n => Number.isSafeInteger(n) && n > 0;
-  function read(raw) {
+  function read(data) {
     try {
-      const pack = JSON.parse(decodeURIComponent(raw));
+      const card = data.postcard;
+      const pack = data.shortCode
+        ? [1,card.text,card.effect,card.scene,card.sound,card.post_id]
+        : JSON.parse(decodeURIComponent(data.shared));
       if (!Array.isArray(pack) || pack.length !== 6) return;
       const [v,text,e,s,a,id] = pack;
       if (v !== 1 || typeof text !== 'string' || !text.trim() || plain(text) !== text || (id !== 0 && !validId(id))) return;
@@ -84,8 +87,8 @@
     for (let i=0; i<3; i++) ctx.strokeRect(W-245+i*64,H-82,43,34);
   }
   function open(data) {
-    const shared = data.shared !== undefined ? read(data.shared) : null;
-    if (data.shared !== undefined && !shared) { LttoPlay.notify('明信片链接不完整，请重新复制。'); data.onClose(); return; }
+    const shared = data.cardHash ? read(data) : null;
+    if (data.cardHash && !shared) { LttoPlay.notify('明信片链接不完整，请重新复制。'); data.onClose(); return; }
     const scene = Math.max(0,['art','spring','summer','autumn','winter'].indexOf(document.documentElement.dataset.appearance));
     const state = shared || {text:plain(data.text || '有空一起去看海吧。'),e:0,s:scene,a:[4,2,3,1,5][scene],id:validId(data.postId) ? data.postId : 0};
     const panel = LttoPlay.dialog('文字特效与明信片','card',
@@ -102,8 +105,15 @@
     const input = $('#pc-text'), listen = $('#pc-listen'), status = $('.play-hint'), link = $('#pc-link');
     const reduced = matchMedia('(prefers-reduced-motion:reduce)');
     const events = new AbortController();
-    let dots = [], engine, image, raf = 0, start = 0, last = 0, pointer = null, dirty = false;
-    const hint = '在卡片上划一下试试。链接包含文字、动画和声音，图片只保留画面。';
+    let dots = [], engine, image, raf = 0, start = 0, last = 0, pointer = null;
+    const share = $('#pc-share');
+    const serialize = () => JSON.stringify({
+      text:state.text, effect:state.e, scene:state.s, sound:state.a, post_id:state.id
+    });
+    const shortUrl = path => new URL(path,location.origin).href;
+    let saved = data.shortCode ? {body:serialize(),url:shortUrl('/c/'+data.shortCode)} : null;
+    let saving;
+    const hint = '在卡片上划一下试试。复制链接时，本站会保存这张卡片。拿到链接的人都能打开。';
     status.textContent = hint;
     input.value = state.text;
     if (state.id) {
@@ -179,7 +189,12 @@
       };
       next.src = 'assets/'+images[state.s]+'.webp';
     }
-    function edited() { dirty = true; link.hidden = true; status.textContent = hint; }
+    function edited() {
+      saving?.abort(); saving = null;
+      link.hidden = true; link.value = ''; status.textContent = hint;
+      share.disabled = !state.text.trim();
+      share.textContent = '复制卡片链接';
+    }
     function refresh() {
       state.text = plain(input.value);
       if (input.value !== state.text) input.value = state.text;
@@ -234,15 +249,42 @@
       engine.setMix({master:55,tracks:{[sounds[state.a]]:82}});
       engine.play();
     };
-    $('#pc-share').onclick = async () => {
-      const pack = [1,state.text,state.e,state.s,state.a,state.id];
-      const url = new URL('/#card='+encodeURIComponent(JSON.stringify(pack)),location.origin).href;
-      link.value = url; dirty = false;
+    share.onclick = async () => {
+      if (saving || !state.text.trim()) return;
+      const job = saving = new AbortController();
+      const current = () => saving === job && panel.open && !job.signal.aborted;
+      const body = serialize();
+      share.disabled = true;
+      link.hidden = true;
       try {
-        await navigator.clipboard.writeText(url);
-        if (!dirty) status.textContent = '已复制，发给朋友就能打开这张卡片。';
-      } catch {
-        if (!dirty) { link.hidden = false; link.select(); status.textContent = '选中链接后，手动复制即可。'; }
+        if (saved?.body !== body) {
+          share.textContent = '生成链接中…';
+          const {data:record} = await requestJson(API_BASE+'/api/v1/postcards',{
+            method:'POST', headers:{'Content-Type':'application/json'}, body,
+            signal:job.signal, timeout:10000
+          });
+          if (!current()) return;
+          if (!/^\/c\/[A-Za-z0-9_-]{12}$/.test(record?.path) || record.path !== '/c/'+record.code) {
+            throw new Error('无效的短链接');
+          }
+          saved = {body,url:shortUrl(record.path)};
+        }
+        link.value = saved.url;
+        try {
+          await navigator.clipboard.writeText(saved.url);
+          if (current()) status.textContent = '短链接已复制，可以发给朋友了。';
+        } catch {
+          if (!current()) return;
+          link.hidden = false; link.focus(); link.select();
+          status.textContent = '短链接已生成，请手动复制。';
+        }
+      } catch (error) {
+        if (current()) status.textContent = error.message.includes('频繁')
+          ? '分享太频繁了，请稍后重试。' : '短链接生成失败，请重试。也可以先保存图片。';
+      } finally {
+        if (current()) {
+          saving = null; share.disabled = !state.text.trim(); share.textContent = '复制卡片链接';
+        }
       }
     };
     $('#pc-save').onclick = async () => {
@@ -265,8 +307,8 @@
       pause(); panel.close(); panel.remove();
     },{signal:events.signal});
     panel.addEventListener('close',() => {
-      events.abort(); cancelAnimationFrame(raf); engine?.destroy(); image.onload = null;
-      if (shared && location.hash === '#card='+data.shared) history.replaceState(history.state,'',location.pathname+location.search);
+      events.abort(); saving?.abort(); cancelAnimationFrame(raf); engine?.destroy(); image.onload = null;
+      if (shared && location.hash === data.cardHash) history.replaceState(history.state,'',location.pathname+location.search);
       data.onClose();
     },{once:true});
     refresh(); changeScene(); prepare();

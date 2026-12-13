@@ -12,13 +12,27 @@ async function run() {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || path.join(os.homedir(),'AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe'),
     args:['--disable-background-networking','--no-proxy-server']});
   try {
-    const page = await browser.newPage({viewport:{width:1366,height:850}});
     const errors = [], audio = [], loaded = [];
-    page.setDefaultTimeout(5500);
-    page.on('pageerror',err => errors.push(String(err)));
-    await page.route('**/*',route=>{
-      const url = new URL(route.request().url());
+    const cards = new Map(), reads = [];
+    let writes = 0, offline = false;
+    const handle = route=>{
+      const request = route.request();
+      const url = new URL(request.url());
       if(url.origin!==origin) return route.abort();
+      if(url.pathname==='/api/v1/postcards' && request.method()==='POST'){
+        writes++;
+        if(offline) return route.abort('internetdisconnected');
+        const code = 'card_-'+String(writes).padStart(6,'0');
+        cards.set(code,request.postDataJSON());
+        return route.fulfill({json:{code:0,data:{code,path:'/c/'+code}}});
+      }
+      const lookup = url.pathname.match(/^\/api\/v1\/postcards\/([A-Za-z0-9_-]{12})$/);
+      if(lookup && request.method()==='GET'){
+        const code = lookup[1];
+        reads.push(code);
+        if(!cards.has(code)) return route.fulfill({status:404,json:{detail:'明信片不存在。'}});
+        return route.fulfill({json:{code:0,data:cards.get(code)}});
+      }
       if(url.pathname.startsWith('/api/')){
         let data = [];
         if(url.pathname.endsWith('/site-config')) data = {};
@@ -31,11 +45,32 @@ async function run() {
       if(file.endsWith('.mp3')) audio.push(url.pathname);
       if(url.pathname.startsWith('/playground/')) loaded.push(path.basename(file));
       return route.fulfill({path:file});
-    });
+    };
+    // 每个接收方都有独立的浏览器存储，只有接口里的明信片共享。
+    const newPage = async ()=>{
+      const target = await browser.newPage({viewport:{width:1366,height:850}});
+      target.setDefaultTimeout(5500);
+      target.on('pageerror',err => errors.push(String(err)));
+      await target.route('**/*',handle);
+      return target;
+    };
+    const page = await newPage();
     await page.addInitScript(()=>{
       Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{throw Error('blocked');}}});
     });
     const click = selector=>page.locator(selector).click();
+    const shortCode = url=>{
+      assert.equal(new URL(url).origin,origin);
+      assert.match(url.slice(origin.length),/^\/c\/[A-Za-z0-9_-]{12}$/);
+      return url.slice(-12);
+    };
+    // Playwright 的路由拦截不覆盖 302 后续请求。直接模拟服务端的最终地址，保持完全离线。
+    const openShort = (target,url)=>target.goto(origin+'/#c='+shortCode(url));
+    const share = async ()=>{
+      await click('#pc-share');
+      await page.locator('#pc-link:visible').waitFor();
+      return page.inputValue('#pc-link');
+    };
     const shot = async name => {
       if(process.env.PLAY_SHOTS) await page.screenshot({path:path.join(os.tmpdir(),'ltto-play-'+name+'.png')});
     };
@@ -67,7 +102,8 @@ async function run() {
     const msg = '夏天的风。🌊 <img src=x> '+ '夕'.repeat(55);
     await page.fill('#pc-text',msg);
     assert.equal(Array.from(await page.inputValue('#pc-text')).length,60);
-    await page.fill('#pc-text','周末去看海吧。🌊 <img src=x>');
+    await page.fill('#pc-text','周末去看海吧。🌊\u0085<img src=x>');
+    assert.equal(await page.inputValue('#pc-text'),'周末去看海吧。🌊 <img src=x>');
     await page.selectOption('#pc-audio',{index:3});
     for (const id of [1,2,3,0]) {
       await click('[data-fx="'+id+'"]');
@@ -83,24 +119,74 @@ async function run() {
     const png = await download;
     assert.ok(png.suggestedFilename().endsWith('.png'));
     assert.ok(fs.statSync(await png.path()).size>10000);
+    assert.equal(writes,0,'编辑、试听和下载图片均不保存卡片到服务器');
+    const url = await share();
+    const original = cards.get(shortCode(url));
+    assert.deepEqual(original,{text:'周末去看海吧。🌊 <img src=x>',scene:3,sound:3,effect:0,post_id:0});
+    assert.equal(await share(),url);
+    assert.equal(writes,1,'重复复制沿用已生成的短链接');
+    await page.fill('#pc-text','修改后的明信片');
+    offline = true;
+    const previousHint = await page.textContent('.play-card .play-hint');
     await click('#pc-share');
-    await page.locator('#pc-link:visible').waitFor();
-    const url = await page.inputValue('#pc-link');
-    assert.ok(url.startsWith(origin+'/#card='));
+    await page.waitForFunction(before=>!document.querySelector('#pc-share').disabled &&
+      document.querySelector('.play-card .play-hint').textContent!==before,previousHint);
+    assert.equal(await page.isVisible('#pc-link'),false,'保存失败时不显示旧链接或包含原文的长链接');
+    assert.equal(writes,2);
+    offline = false;
+    const changed = await share();
+    assert.notEqual(changed,url);
+    assert.equal(cards.get(shortCode(changed)).text,'修改后的明信片');
+    assert.equal(writes,3);
     await page.keyboard.press('Escape');
     await page.locator('.play-card').waitFor({state:'detached'});
-    await page.goto(url);
-    await page.locator('.play-card').waitFor();
-    assert.equal(await page.inputValue('#pc-text'),'周末去看海吧。🌊 <img src=x>');
-    assert.equal(await page.inputValue('#pc-audio'),'海浪');
-    assert.equal(await page.inputValue('#pc-scene'),'秋天');
-    assert.equal(await page.locator('.play-card img').count(),0);
+    const recipient = await newPage();
+    await recipient.addInitScript(()=>{
+      Object.defineProperty(navigator,'clipboard',{value:{writeText:async value=>{window.copied=value;}}});
+    });
+    // 短码查询未完成时点“做明信片”，不能用一张空白新卡覆盖正在打开的卡片。
+    let releaseLookup;
+    const gate = new Promise(resolve=>{ releaseLookup=resolve; });
+    const lookupPath = origin+'/api/v1/postcards/'+shortCode(url);
+    await recipient.route(lookupPath,async route=>{await gate; await route.fallback();},{times:1});
+    const loading = recipient.waitForRequest(lookupPath);
+    await openShort(recipient,url);
+    await loading;
+    await recipient.click('.play-quick [data-play=card]');
+    assert.equal(await recipient.locator('.play-card').count(),0);
+    releaseLookup();
+    await recipient.locator('.play-card').waitFor();
+    assert.deepEqual(reads,[shortCode(url)]);
+    assert.equal(await recipient.inputValue('#pc-text'),original.text);
+    assert.equal(await recipient.inputValue('#pc-audio'),'海浪');
+    assert.equal(await recipient.inputValue('#pc-scene'),'秋天');
+    assert.equal(await recipient.getAttribute('[data-fx="0"]','aria-pressed'),'true');
+    assert.equal(await recipient.locator('.play-card img').count(),0);
     assert.equal(audio.length,1);
-    const next = origin+'/#card='+encodeURIComponent(JSON.stringify([1,'另一张明信片',2,4,3,0]));
+    await recipient.click('#pc-share');
+    await recipient.waitForFunction(expected=>window.copied===expected,url);
+    assert.equal(writes,3,'接收方转发未修改的卡片也无需重新保存');
+    await recipient.keyboard.press('Escape');
+    await recipient.waitForFunction(()=>location.href===location.origin+'/');
+    await openShort(page,changed);
+    await page.locator('.play-card').waitFor();
+    assert.equal(await page.inputValue('#pc-text'),'修改后的明信片');
+    const next = origin+'/#card='+encodeURIComponent(JSON.stringify([1,'另一张明信片',3,4,4,0]));
     await page.goto(next);
     await page.waitForFunction(()=>document.querySelector('.play-card[open] #pc-text')?.value==='另一张明信片');
+    assert.equal(writes,3,'兼容旧链接，只有点击分享才可提交文字');
+    const converted = await share();
+    assert.equal(writes,4);
+    assert.deepEqual(cards.get(shortCode(converted)),{text:'另一张明信片',effect:3,scene:4,sound:4,post_id:0});
     await click('.play-card .play-close');
     await page.waitForFunction(()=>!location.hash);
+    await openShort(page,origin+'/c/notfound_-00');
+    await page.locator('.play-note:visible').waitFor();
+    assert.equal(reads.at(-1),'notfound_-00');
+    assert.equal(await page.locator('.play-card').count(),0);
+    await page.goto(origin+'/?check=bad#c=bad');
+    await page.locator('.play-note:visible').waitFor();
+    assert.equal(await page.locator('.play-card').count(),0);
     await page.goto(origin+'/#card='+encodeURIComponent(JSON.stringify([1,'bad',0,1,3,'//other'])));
     await page.locator('.play-note:visible').waitFor();
     assert.equal(await page.locator('.play-card').count(),0);
@@ -109,6 +195,13 @@ async function run() {
     await page.locator('#pc-text').waitFor();
     assert.equal(await page.inputValue('#pc-text'),'下周六去海边。');
     assert.equal(await page.getAttribute('#pc-source','href'),'/?post=3');
+    const quote = await share();
+    assert.equal(cards.get(shortCode(quote)).post_id,3);
+    await openShort(recipient,quote);
+    assert.equal(await recipient.getAttribute('#pc-source','href'),'/?post=3');
+    await recipient.click('#pc-source');
+    await recipient.locator('[data-blog-detail="3"]').waitFor();
+    await recipient.close();
     await page.keyboard.press('Escape');
     await page.locator('.play-card').waitFor({state:'detached'});
     assert.equal(await page.locator('[data-blog-detail]').count(),1);
@@ -189,7 +282,7 @@ async function run() {
       }
     }
     assert.deepEqual(errors,[]);
-    console.log('Playground passed: lazy assets, postcard, single audio, export, share, reader, tools, six pages, phone.');
+    console.log('Playground passed: lazy assets, postcard, single audio, export, short links, legacy links, offline retry, reader, tools, six pages, phone.');
   } finally {await browser.close();}
 }
 run().catch(error=>{console.error(error); process.exitCode = 1;});

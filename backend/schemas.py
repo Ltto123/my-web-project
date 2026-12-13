@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from typing import Any, List, Optional
 
 
@@ -6,6 +6,28 @@ class HttpResponseSchema(BaseModel):
     code: int
     msg: str
     data: Optional[Any] = None
+
+
+class PostcardSchema(BaseModel):
+    """与明信片第一版预设顺序一致，0 表示没有关联文章。"""
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    text: str = Field(min_length=1, max_length=60)
+    effect: int = Field(ge=0, le=3)
+    scene: int = Field(ge=0, le=4)
+    sound: int = Field(ge=0, le=8)
+    post_id: int = Field(ge=0, le=9007199254740991)
+
+    @field_validator("text")
+    @classmethod
+    def validate_text(cls, value: str) -> str:
+        if not value.replace("\ufeff", "").strip() or any(
+            ord(c) < 32 or 127 <= ord(c) <= 159
+            or "\u202a" <= c <= "\u202e" or "\u2066" <= c <= "\u2069"
+            for c in value
+        ):
+            raise ValueError("请输入一行有效的文字")
+        return value
 
 
 class PasswordInputSchema(BaseModel):

@@ -61,6 +61,16 @@ class PostModel(Base):
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=True)
 
 
+class PostcardModel(Base):
+    """仅保留分享时的文字和预设编号，不复制背景图、录音或用户信息。"""
+    __tablename__ = "postcards"
+
+    code = Column(String(12), primary_key=True)
+    fingerprint = Column(String(64), unique=True, nullable=False)
+    payload = Column(Text, nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True, nullable=False)
+
+
 class LikeModel(Base):
     __tablename__ = "likes"
 

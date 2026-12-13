@@ -88,6 +88,104 @@ class BackendRegressions(unittest.TestCase):
         self.assertEqual(response.json()["code"], 0)
         self.assertEqual(self.db.query(models.PostModel).one().author, "alice")
 
+    postcard = {
+        "text": "从冬日的小院寄来问候。下次见面，一起听风铃、看萤火吧～",
+        "effect": 3, "scene": 4, "sound": 4, "post_id": 0,
+    }
+
+    def share_postcard(self, card):
+        response = self.client.post("/api/v1/postcards", json=card)
+        self.assertEqual(response.status_code, 200)
+        result = response.json()
+        self.assertEqual(result["code"], 0)
+        code = result["data"]["code"]
+        self.assertRegex(code, r"^[A-Za-z0-9_-]{12}$")
+        self.assertEqual(result["data"], {"code": code, "path": f"/c/{code}"})
+        return code
+
+    def test_postcard_anonymous_round_trip(self):
+        # 沿用旧版明信片的冬景、萤火和风铃。分享地址与跳转地址都只含短码。
+        code = self.share_postcard(self.postcard)
+        with TestClient(main.app) as recipient:
+            link = recipient.get(f"/c/{code}", follow_redirects=False)
+            self.assertEqual(link.status_code, 302)
+            self.assertEqual(link.headers["location"], f"/#c={code}")
+            self.assertEqual(link.headers["referrer-policy"], "no-referrer")
+            response = recipient.get(f"/api/v1/postcards/{code}")
+            self.assertIn("no-store", response.headers["cache-control"])
+            result = response.json()
+            self.assertEqual(result["code"], 0)
+            self.assertEqual(result["data"], self.postcard)
+
+    def test_postcard_unique_snapshots_and_unicode_limits(self):
+        code = self.share_postcard(self.postcard)
+        variants = [
+            {"text": "🌊"}, {"text": "🌊" * 60}, {"effect": 0}, {"scene": 0},
+            {"sound": 0}, {"sound": 8}, {"post_id": 2**53 - 1},
+        ]
+        codes = {code}
+        for change in variants:
+            with self.subTest(change=change):
+                card = {**self.postcard, **change}
+                new_code = self.share_postcard(card)
+                self.assertNotIn(new_code, codes)
+                codes.add(new_code)
+                self.assertEqual(self.client.get(f"/api/v1/postcards/{new_code}").json()["data"], card)
+        self.assertEqual(self.client.get(f"/api/v1/postcards/{code}").json()["data"], self.postcard)
+
+    def test_postcard_rejects_invalid_payloads(self):
+        invalid = {
+            "text": ["", " \u3000", "\ufeff", "海" * 61, "🌊" * 61, "a\nb", "a\x00b", "a\x7fb", "a\u0085b", "a\u202eb", 42, None],
+            "effect": [-1, 4, "3", True], "scene": [-1, 5, 2.0], "sound": [-1, 9, False],
+            "post_id": [-1, 2**53, True, "1"], "extra": ["unexpected"],
+        }
+        for key, values in invalid.items():
+            for value in values:
+                with self.subTest(key=key, value=value):
+                    response = self.client.post("/api/v1/postcards", json={**self.postcard, key: value})
+                    self.assertEqual(response.status_code, 422)
+        self.assertEqual(self.db.query(models.PostcardModel).count(), 0)
+
+    def test_postcard_chunked_body_is_bounded(self):
+        # 先发送合法 JSON，再以空白填充，确保校验的是请求体总大小。
+        chunks = iter([b'{"text":"ok","effect":0,"scene":0,"sound":0,"post_id":0}', b" " * 2048])
+        response = self.client.post("/api/v1/postcards", content=chunks, headers={"Content-Type": "application/json"})
+        self.assertEqual(response.status_code, 413)
+        self.assertEqual(self.db.query(models.PostcardModel).count(), 0)
+
+    def test_postcard_missing_or_malformed_code(self):
+        for code in ("abcdefgh1234", "tiny", "a" * 13, "invalid.1234"):
+            with self.subTest(code=code):
+                response = self.client.get(f"/api/v1/postcards/{code}")
+                self.assertEqual(response.status_code, 404)
+
+    def test_postcard_parallel_shares_reuse_one_record(self):
+        responses = self.parallel_requests([("/api/v1/postcards", self.postcard)] * 5,
+                                           models.PostcardModel.__tablename__)
+        code = self.share_postcard(dict(reversed(self.postcard.items())))
+        for response in responses:
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json()["data"]["code"], code)
+        self.assertEqual(self.db.query(models.PostcardModel).count(), 1)
+
+    def test_postcard_limit_only_applies_to_new_cards(self):
+        with patch("backend.postcard_routes.MAX_NEW_PER_MINUTE", 1):
+            code = self.share_postcard(self.postcard)
+            blocked = self.client.post("/api/v1/postcards", json={**self.postcard, "scene": 2})
+            self.assertEqual(blocked.status_code, 429)
+            self.assertEqual(self.share_postcard(self.postcard), code)
+            self.assertEqual(self.client.get(f"/api/v1/postcards/{code}").json()["data"], self.postcard)
+            self.assertEqual(self.db.query(models.PostcardModel).count(), 1)
+
+    def test_postcard_code_collision_does_not_overwrite(self):
+        code = self.share_postcard(self.postcard)
+        other = {**self.postcard, "sound": 1}
+        with patch("backend.postcard_routes.secrets.token_urlsafe", side_effect=[code, "new_1234-XYZ"]):
+            other_code = self.share_postcard(other)
+        self.assertNotEqual(code, other_code)
+        self.assertEqual(self.client.get(f"/api/v1/postcards/{code}").json()["data"], self.postcard)
+        self.assertEqual(self.client.get(f"/api/v1/postcards/{other_code}").json()["data"], other)
+
     def test_password_over_bcrypt_byte_limit_is_validation_error(self):
         for path, username in [("register", "longpassword"), ("login", "alice")]:
             for password in ["x" * 73, "密" * 25]:

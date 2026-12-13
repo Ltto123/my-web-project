@@ -3,7 +3,7 @@
   'use strict';
   const $ = selector => document.querySelector(selector);
   const page = document.body.dataset.page;
-  const version = '?v=20261213b';
+  const version = '?v=20261213c';
   const resources = new Map();
   function load(path) {
     if (resources.has(path)) return resources.get(path);
@@ -68,7 +68,7 @@
     card:'<rect x="9" y="8" width="73" height="46" rx="3"/><path d="M9 43l17-16 10 9 10-12 12 13M58 8v46m7-18h10m-10 7h10M65 15h10v12H65z"/><circle cx="24" cy="19" r="4"/>'
   };
   function menu() {
-    if (busy || $('dialog[open]') || document.body.matches('.dialog-open,.vocab-focus-mode')) return;
+    if (busy || lookup || $('dialog[open]') || document.body.matches('.dialog-open,.vocab-focus-mode')) return;
     const captions = ['拖动栏目，试试失重和倒放','换季节，听雨声，调光线','写一句话，做成有声卡片'];
     const top = Object.keys(icons).map((id,i) => '<button data-play="'+id+'"><svg aria-hidden="true" viewBox="0 0 92 64">'+icons[id]+'</svg><span><b>'+names[id]+'</b><small>'+captions[i]+'</small></span></button>').join('');
     const more = ['fog','cat','pixel','trail','history','inspect','terminal'].map(id =>
@@ -93,14 +93,14 @@
       place(); document.addEventListener('copy-changed',place);
     }
   }
-  let busy = false, pendingShare = false;
+  let busy = false, pendingShare = false, lookup;
   const actions = {
     physics:['physics','LttoPhysics'], weather:['weather','LttoWeather'], card:['card','LttoCard'],
     fog:['extras','LttoExtras'], pixel:['companions','LttoCompanions'], cat:['companions','LttoCompanions'],
     inspect:['extras','LttoExtras'], terminal:['extras','LttoExtras'], trail:['trail','LttoTrail'], history:['trail','LttoTrail']
   };
   async function open(id, data = {}) {
-    if (busy || !Object.hasOwn(actions,id) || document.body.classList.contains('vocab-focus-mode')) return;
+    if (busy || lookup || !Object.hasOwn(actions,id) || document.body.classList.contains('vocab-focus-mode')) return;
     busy = true;
     const [file, moduleName] = actions[id];
     const trigger = document.activeElement;
@@ -118,7 +118,7 @@
       fab.setAttribute('aria-busy','true');
       await Promise.all(['js','css'].map(ext => load('playground/'+file+'.'+ext)));
       if (reader && !reader.isConnected) return;
-      if (data.shared !== undefined && location.hash !== '#card='+data.shared) return;
+      if (data.cardHash && location.hash !== data.cardHash) return;
       if (document.body.classList.contains('vocab-focus-mode') || (!reader && document.body.classList.contains('dialog-open'))) return;
       if (id === 'weather' || id === 'physics' || id === 'fog' || id === 'inspect') fab.hidden = true;
       window[moduleName].open({...data,id,onClose:restore});
@@ -140,14 +140,42 @@
     e.preventDefault();
     if (id === 'menu') menu(); else open(id);
   });
-  function shared() {
-    if (location.hash === '#play') {
+  async function shared() {
+    lookup?.abort();
+    lookup = null;
+    const hash = location.hash;
+    if (hash === '#play') {
       history.replaceState(history.state,'',location.pathname+location.search);
       menu(); return;
     }
-    if (!location.hash.startsWith('#card=') || location.hash.length >= 2500) return;
+    if (!hash.startsWith('#card=') && !hash.startsWith('#c=')) return;
     if (busy) { pendingShare = true; return; }
-    if (!$('dialog[open]')) open('card',{shared:location.hash.slice(6)});
+    if ($('dialog[open]')) return;
+    if (hash.startsWith('#card=')) {
+      // 旧卡片仍在本地解码，打开旧链接不会把原文发送到服务器。
+      if (hash.length >= 2500) return notify('明信片链接不完整，请重新复制。');
+      return open('card',{shared:hash.slice(6),cardHash:hash});
+    }
+    const code = hash.slice(3);
+    if (!/^[A-Za-z0-9_-]{12}$/.test(code)) return notify('明信片链接不完整，请重新复制。');
+    const controller = lookup = new AbortController();
+    const showPending = setTimeout(() => notify('正在打开明信片…'),350);
+    try {
+      const result = await requestJson(API_BASE+'/api/v1/postcards/'+code,{
+        signal:controller.signal, timeout:10000, cache:'no-store'
+      });
+      if (controller.signal.aborted || location.hash !== hash || $('dialog[open]')) return;
+      lookup = null;
+      return open('card',{shortCode:code,cardHash:hash,postcard:result.data});
+    } catch {
+      if (!controller.signal.aborted && location.hash === hash) {
+        notify('没能打开明信片，请检查链接或刷新重试。');
+      }
+    } finally {
+      clearTimeout(showPending);
+      if (note.textContent === '正在打开明信片…') note.hidden = true;
+      if (lookup === controller) lookup = null;
+    }
   }
   addEventListener('hashchange',shared); shared();
   if (page === 'vocab') {
