@@ -3,7 +3,7 @@
 html[data-appearance]:not([data-appearance="art"]) .utopia-home :is(.utopia-hero,.garden-ribbon,.garden-statement) { display:none; }
 .season-hero { position:relative; isolation:isolate; display:grid; max-width:1800px; margin:auto; padding:30px 6% 0; column-gap:5%; color:var(--c-text); }
 .season-hero-top { grid-column:1/-1; display:flex; justify-content:space-between; gap:20px; font:11px/1.7 var(--font); letter-spacing:1.8px; color:var(--c-text-3); }
-.season-hero-display { font:400 clamp(110px,15vw,230px)/.95 'Garden Display',serif; letter-spacing:-.055em; color:var(--c-primary); }
+.season-hero-display { font:400 clamp(110px,15vw,230px)/.95 var(--paper-heading); letter-spacing:-.055em; color:var(--c-primary); }
 .season-hero-display i { font-style:normal; color:var(--season-petal); }
 .season-hero-kicker { font:12px/1.8 var(--font); letter-spacing:2px; color:var(--c-primary); }
 .season-hero-copy { min-width:0; }

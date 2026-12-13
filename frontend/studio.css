@@ -56,7 +56,7 @@
 .utopia-site .auth-modal-content { position:relative; width:min(900px,100%); max-width:900px; display:grid; grid-template-columns:.85fr 1fr; padding:0; border-radius:4px; overflow:auto; max-height:calc(100dvh - 48px); animation:studio-rise .4s var(--ease-garden); }
 .studio-auth-art { padding:38px; display:flex; flex-direction:column; min-height:560px; background:linear-gradient(180deg,color-mix(in srgb,var(--garden-ink) 85%,transparent),color-mix(in srgb,var(--garden-ink) 75%,transparent) 50%,var(--garden-ink)),url('assets/utopia/botanical.webp') center/cover var(--garden-ink); color:var(--garden-cream); }
 .studio-auth-art .studio-eyebrow { color:var(--garden-muted); font-size:8px; }
-.studio-auth-word { font:400 66px/.95 'Garden Display',serif; margin-top:65px; letter-spacing:-2px; }
+.studio-auth-word { font:400 66px/.95 var(--paper-heading); margin-top:65px; letter-spacing:-2px; }
 .studio-auth-word em { font-weight:400; }
 .studio-auth-note { margin-top:auto; font-size:11px; line-height:2; letter-spacing:1px; }
 .studio-auth-form { padding:50px 45px 40px; }
@@ -102,7 +102,7 @@
 .utopia-site .toast { border:1px solid var(--c-border); border-radius:3px; background:var(--c-surface); color:var(--c-text); box-shadow:0 12px 55px #0003; padding:18px 26px; font-size:13px; }
 .utopia-site .empty-posts { background:transparent; border:1px solid var(--c-border); border-radius:0; padding:65px 24px; font:15px/2 var(--font); color:var(--c-text-3); grid-column:1/-1; }
 .studio-empty { grid-column:1/-1; padding:65px 30px; text-align:center; border-top:1px solid var(--c-border); border-bottom:1px solid var(--c-border); }
-.studio-empty-mark { display:block; font:400 72px/1 'Garden Display',serif; color:var(--c-primary); margin-bottom:24px; }
+.studio-empty-mark { display:block; font:400 72px/1 var(--paper-heading); color:var(--c-primary); margin-bottom:24px; }
 .studio-empty h3 { font:400 30px/1.5 var(--font-heading); margin-bottom:12px; }
 .studio-empty p { color:var(--c-text-3); font-size:13px; line-height:1.9; }
 .studio-empty button { margin-top:25px; }
@@ -130,7 +130,7 @@
 .utopia-site #resource-list .blog-card { min-width:0; border:1px solid var(--c-border); border-radius:2px; padding:28px; background:var(--c-surface); box-shadow:none; }
 .utopia-site #resource-list .card-title { font:400 28px/1.5 var(--font-heading); margin:25px 0 16px; }
 .utopia-site #resource-list .card-content { font-size:13px; line-height:1.9; }
-.resource-type { display:block; font:400 50px/1 'Garden Display',serif; color:var(--c-primary); letter-spacing:-2px; }
+.resource-type { display:block; font:400 50px/1 var(--paper-heading); color:var(--c-primary); letter-spacing:-2px; }
 .utopia-site .category-badge { color:var(--c-text-3); background:transparent; border:0; padding:12px 0; font-size:10px; }
 .utopia-site .preview-btn { background:transparent; color:var(--c-text); border:0; border-bottom:1px solid var(--c-border); padding:10px 0; border-radius:0; }
 .utopia-site .preview-overlay { padding:20px; }

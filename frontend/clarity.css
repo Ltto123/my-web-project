@@ -3,8 +3,8 @@ body.utopia-site {
   --reading-width: min(91.5%, 1280px);
   --ui-rule: color-mix(in srgb, var(--c-primary) 65%, var(--c-bg));
   --ui-tint: color-mix(in srgb, var(--c-primary) 10%, var(--c-bg));
-  --ui-type: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
-  --ui-display: "Times New Roman", "Songti SC", SimSun, serif;
+  --ui-type: var(--paper-body);
+  --ui-display: var(--paper-heading);
   --ui-radius: 9px;
   font-size: 18px;
 }

@@ -43,7 +43,7 @@ body.utopia-site.lab-page {
   margin: 0 auto; gap: 0 5%; padding: 30px 6% 0; overflow: hidden; background: transparent;
 }
 .lab-intro-top { grid-column: 1/-1; display: flex; justify-content: space-between; gap: 20px; font: 11px/1.8 var(--font); letter-spacing: .12em; color: var(--c-text-3); }
-.lab-display { position: relative; z-index: 2; grid-column: 1; grid-row: 2; padding-top: 24px; font: 400 clamp(120px,15vw,240px)/.95 'Garden Display',serif; letter-spacing: -.06em; color: var(--c-primary); }
+.lab-display { position: relative; z-index: 2; grid-column: 1; grid-row: 2; padding-top: 24px; font: 400 clamp(120px,15vw,240px)/.95 var(--paper-heading); letter-spacing: -.06em; color: var(--c-primary); }
 .lab-display > span { color: var(--arcade-warm); }
 .lab-intro-copy { grid-column: 1; grid-row: 3; padding: 26px 0 32px; align-self: center; z-index: 2; }
 .lab-page .lab-intro h1 { font: 400 clamp(34px,3.5vw,56px)/1.42 var(--font-heading); margin: 20px 0; letter-spacing: .01em; }
@@ -53,7 +53,7 @@ body.utopia-site.lab-page {
 .lab-play-orbit::before { content: ''; position: absolute; inset: -5% -1%; border: 1px solid var(--c-border); border-radius: 50%; transform: rotate(-28deg) scaleY(.82); }
 .lab-play-orbit img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50% 46% 35% 48%; }
 .lab-orbit-label { position: absolute; top: 8%; right: 0; color: var(--c-text-2); font-size: 10px; line-height: 1.8; letter-spacing: .15em; transform: translateY(-100%); }
-.lab-orbit-number { position: absolute; bottom: 1%; right: -1%; display: grid; place-items: center; width: 110px; height: 110px; font: 48px/1 'Garden Display',serif; border: 1px solid var(--c-primary); color: var(--c-primary); border-radius: 18px 5px 18px 5px; background: var(--c-bg); transform: rotate(12deg); }
+.lab-orbit-number { position: absolute; bottom: 1%; right: -1%; display: grid; place-items: center; width: 110px; height: 110px; font: 48px/1 var(--paper-heading); border: 1px solid var(--c-primary); color: var(--c-primary); border-radius: 18px 5px 18px 5px; background: var(--c-bg); transform: rotate(12deg); }
 .lab-page .lab-intro-note { display: none; }
 .lab-intro-bottom { grid-column: 1/-1; display: flex; justify-content: space-between; gap: 20px; border-top: 1px solid var(--c-border); padding: 26px 0; margin-top: 38px; color: var(--c-text-3); font-size: 11px; letter-spacing: .07em; }
 html[data-appearance]:not([data-appearance="art"]) .lab-page .lab-intro { display: none; }
@@ -263,7 +263,7 @@ html[data-appearance="winter"] .lab-page .lab-art { text-shadow: none; }
 /* 实话版的玩法目录。缩小现有插画，玩法和入口在同一行。 */
 html[data-copy="plain"] .lab-page .lab-direct-title {
   display: block;
-  font: 500 clamp(2rem, 4vw, 3.5rem)/1.35 var(--font-heading);
+  font: 700 clamp(2rem, 4vw, 3.5rem)/1.35 var(--font-heading);
   margin: 0 0 .4em;
 }
 html[data-copy="plain"] .lab-page .lab-directory :is(.lab-recent-subtitle, .lab-eyebrow, .lab-tags, .art-annotation, .coast-caption, .lab-game-bottom > span:first-child) { display: none; }
@@ -298,7 +298,7 @@ html[data-copy="plain"] .lab-page .lab-directory .lab-game .lab-game-copy {
 }
 html[data-copy="plain"] .lab-page .lab-directory .lab-game h3 {
   font-size: clamp(1.5rem, 2.3vw, 2rem);
-  font-weight: 500;
+  font-weight: 700;
   margin: 0;
 }
 html[data-copy="plain"] .lab-page .lab-directory .lab-game :is(.lab-game-description, .lab-record, .lab-game-bottom) { margin: 0; border: 0; padding: 0; }

@@ -1,0 +1,37 @@
+/* 论文常用字形。先排西文与数字，汉字由其后的本地字体提供。 */
+:root {
+  --paper-body: "Times New Roman","Liberation Serif","Nimbus Roman",SimSun,"宋体","Songti SC",STSong,"Noto Serif CJK SC","Source Han Serif SC","Noto Serif SC",serif;
+  --paper-heading: "Times New Roman","Liberation Serif","Nimbus Roman",SimHei,"黑体","Heiti SC","PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+}
+body,button,input,select,textarea,option {font-family:var(--paper-body)}
+h1,h2,h3,h4,h5,h6 {font-family:var(--paper-heading);font-weight:700;letter-spacing:normal}
+body.utopia-site :is(h1,h2,h3,h4,h5,h6,.card-title,.modal-title,.lab-direct-title,.vocab-word-big,.play-feature b,.tool-inspect strong) {
+  font-family:var(--paper-heading);
+  letter-spacing:normal;
+  font-weight:700;
+}
+body.utopia-site :is(.plain-cover h1,.reader-overlay .modal-title,.reading-heading h1,#journal-title,.explore-heading h2) {
+  font-weight:700;letter-spacing:normal;
+}
+body.utopia-site .reader-overlay :is(.reader-hint,.reader-related a) {font-family:var(--paper-body)}
+body.utopia-site .reader-overlay .modal-body.markdown-body {
+  font:400 clamp(18px,1.45vw,20px)/1.85 var(--paper-body);
+  letter-spacing:normal;
+}
+body.utopia-site .reader-overlay .modal-body.markdown-body :is(p,li) {font-size:1em;line-height:inherit}
+body.utopia-site .reader-overlay .modal-body.markdown-body :is(h1,h2,h3,h4) {line-height:1.5}
+body.utopia-site .plain-cover h1 em {font-style:normal}
+body.utopia-site .blog-header .logo .brand-name {letter-spacing:-.025em}
+body.utopia-site :is(.footer-wordmark,.season-hero-display,.lab-display,.type-sculpture,.vocab-empty-art,.inner-display) {
+  letter-spacing:-.025em;
+  font-weight:600;
+}
+body.utopia-site :is(.play-heading h2,.trail-map h3,.tool-inspect header) {font-family:var(--paper-heading);letter-spacing:normal}
+body.utopia-site :is(.reader-tools,.play-dialog,.play-quick,.play-float) button {font-family:var(--paper-body)}
+/* 首屏的大字也给末尾标点留出空间。 */
+body.utopia-site h1.hero-wordmark {font-size:min(29vw,440px);letter-spacing:-.025em}
+@media(max-width:350px) {
+  body.utopia-site header.blog-header :is(.brand-name,.lab-brand) {font-size:28px}
+  body.utopia-site header.blog-header .header-actions button:is(#appearance-btn,#login-open-btn,#logout-btn,#copy-toggle),
+  body.utopia-site header.blog-header button#section-toggle {padding-inline:4px}
+}

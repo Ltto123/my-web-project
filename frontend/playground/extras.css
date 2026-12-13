@@ -1,0 +1,42 @@
+/* 命令行 */
+#tool-log {height:clamp(135px,33dvh,360px);overflow:auto;background:var(--c-surface);border:1px solid var(--ui-rule);padding:15px;border-radius:var(--ui-radius);overscroll-behavior:contain}
+#tool-log p {white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 .6em;font:17px/1.7 var(--play-font);color:var(--c-text)}
+#tool-prompt,.tool-samples,.tool-actions,.fog-tools,.fog-tools label,.tool-inspect header {display:flex;align-items:center;gap:8px}
+#tool-prompt {font-size:26px;color:var(--c-primary);margin-top:12px}
+#tool-prompt input {flex:1}
+.tool-samples {flex-wrap:wrap;margin-top:12px}
+/* 实时测量 */
+.tool-inspect,.fog-tools {
+  position:fixed;z-index:1500;background:var(--c-bg);color:var(--c-text);box-shadow:0 6px 36px var(--play-shadow);
+  border:1px solid var(--c-border);padding:16px;border-radius:var(--ui-radius);font:17px/1.5 var(--play-font);
+}
+.tool-inspect {width:min(350px,94vw);right:3vw;bottom:max(3vh,env(safe-area-inset-bottom));max-height:90dvh;overflow:auto;box-sizing:border-box}
+body.dialog-open .tool-inspect,body:has(dialog[open]) .tool-inspect,body:has(.tool-inspect) #back-to-top {visibility:hidden}
+.tool-inspect header {justify-content:space-between;font-size:20px}
+.tool-inspect .tool-exit {border-radius:50%;width:42px;padding:0;font-size:24px}
+.tool-metrics {display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--c-text-2);margin:10px 0}
+.tool-metrics b {display:block;font-size:23px;color:var(--c-primary)}
+#tool-target {padding:8px 10px;background:var(--ui-tint);overflow-wrap:anywhere;margin-bottom:14px;font-size:16px}
+.tool-actions button {flex:1}
+.play-inspecting :is(main,footer,.blog-header) * {outline:1px dotted color-mix(in srgb,var(--c-primary) 58%,transparent);outline-offset:-1px}
+.play-inspecting [data-play-picked] {outline:2px solid var(--c-primary)!important;outline-offset:-2px;background-color:var(--ui-tint)}
+/* 玻璃上的凝结水珠不使用动画，擦拭时仅更新缩小的透明遮罩。 */
+body .play-fog {position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;border:0;background:transparent;border-radius:0;box-shadow:none;overflow:hidden}
+.play-fog::backdrop {background:transparent;backdrop-filter:none}
+.play-fog .play-heading {position:absolute;z-index:1;top:max(12px,env(safe-area-inset-top));right:4vw;left:4vw;pointer-events:none}
+.play-fog .play-heading h2 {font-size:20px;background:var(--c-bg);border-radius:var(--ui-radius);padding:10px 13px}
+.play-fog .play-heading button {pointer-events:auto;background:var(--c-bg)}
+#fog-pane {
+  position:absolute;inset:0;mask-size:100% 100%;touch-action:none;cursor:crosshair;user-select:none;
+  backdrop-filter:blur(13px) saturate(.68);background-color:rgba(205,228,231,.35);
+}
+.fog-tools {bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;flex-wrap:wrap;justify-content:center;gap:12px}
+.fog-tools label {white-space:nowrap}
+.fog-tools input {accent-color:var(--c-primary);max-width:28vw}
+@media(max-width:690px){
+  .fog-tools {gap:6px;padding:12px;font-size:15px}
+  .fog-tools label {font-size:15px}
+  .fog-tools button {padding:5px 8px}
+  .tool-samples {gap:6px}
+  .tool-samples button {padding:6px 9px}
+}

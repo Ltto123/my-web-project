@@ -1,0 +1,36 @@
+.ltto-companion {
+  position:fixed; inset:0; z-index:44; pointer-events:none; overflow:hidden;
+  font:16px/1.4 var(--play-font,"Times New Roman",SimSun,serif);
+}
+.ltto-companion canvas {
+  position:absolute; left:0; top:0; width:96px; height:72px;
+  image-rendering:pixelated; pointer-events:none; transform-origin:center;
+  filter:drop-shadow(0 1px 0 var(--c-surface)) drop-shadow(0 2px 3px var(--play-shadow));
+}
+.ltto-companion .companion-tools {
+  display:flex; align-items:center; gap:3px; pointer-events:auto;
+  position:absolute; left:max(16px,env(safe-area-inset-left)); bottom:calc(20px + env(safe-area-inset-bottom));
+  padding:4px; background:var(--c-bg); border:1px solid var(--ui-rule);
+  border-radius:var(--ui-radius,9px); box-shadow:0 4px 15px var(--play-shadow);
+}
+.ltto-companion .companion-tools :is(button,a) {
+  display:inline-flex; justify-content:center; align-items:center; min-height:40px;
+  border:1px solid transparent; background:transparent; color:var(--c-text);
+  padding:5px 12px; cursor:pointer; border-radius:6px; text-decoration:none; font:inherit;
+}
+.ltto-companion .companion-tools :is(button:first-child,a) { background:var(--ui-tint); color:var(--c-primary); }
+.ltto-companion .companion-tools :is(button:enabled,a):hover { border-color:var(--c-primary); }
+.ltto-companion .companion-tools :is(button:enabled,a):active { transform:scale(.97); }
+.ltto-companion .companion-tools :is(button,a):focus-visible { outline:2px solid var(--c-primary); outline-offset:1px; }
+.ltto-companion .companion-tools button:disabled { opacity:.5; cursor:default; }
+body.dialog-open .ltto-companion,
+body:has(dialog[open],.appearance-overlay:not([hidden]),.study-overlay:not([hidden])) .ltto-companion { visibility:hidden; }
+@media(max-width:640px),(max-height:480px) {
+  .ltto-companion canvas { width:64px; height:48px; }
+  .ltto-companion .companion-tools { left:max(8px,env(safe-area-inset-left)); gap:1px; font-size:15px; }
+  .ltto-companion .companion-tools :is(button,a) { padding-inline:7px; }
+}
+@media(max-width:360px) {
+  .ltto-companion .companion-tools { font-size:14px; }
+  .ltto-companion .companion-tools :is(button,a) { padding-inline:4px; }
+}

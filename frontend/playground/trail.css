@@ -1,0 +1,99 @@
+/* 足迹图。三条线对应栏目、互动和游戏，每个站点本身就是入口。 */
+.play-trail [hidden] { display:none !important; }
+.play-trail .trail-overview,.play-trail .trail-footer,.trail-ask {
+  display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;
+}
+.play-trail p,.play-history p {
+  margin:0; color:var(--c-text-2); font:400 16px/1.6 var(--play-font); overflow-wrap:anywhere;
+}
+.play-trail .trail-progress {
+  font:600 21px/1.6 var(--play-font); font-variant-numeric:tabular-nums; color:var(--c-primary);
+}
+.play-trail .trail-recent { margin-top:2px; }
+.trail-map {
+  position:relative; display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+  padding-block:22px 12px; margin-top:16px; border-bottom:1px solid var(--c-border);
+  background:repeating-linear-gradient(to right,var(--c-border) 0 1px,transparent 1px 7px) top / 100% 1px no-repeat;
+}
+.play-trail .trail-map section {
+  --track:15%; --spot:clamp(11px,2.2vw,16px); --stop-height:44px;
+  position:relative; display:flex; flex-direction:column; align-self:start; padding:0; margin:0;
+}
+.trail-map section::after {
+  content:""; position:absolute; z-index:0; pointer-events:none;
+  top:calc(var(--stop-height) / 2); bottom:calc(var(--stop-height) / 2);
+  left:calc(var(--track) - 1px); width:2px; background:var(--ui-rule);
+}
+.play-trail .trail-map :is(h3,a,button) {
+  position:relative; z-index:1; display:flex; align-items:center; justify-content:flex-start;
+  width:100%; margin:0; border:0; min-height:var(--stop-height);
+  padding:0 0 0 calc(var(--track) + var(--spot) + 4px);
+  font:500 17px/1.35 var(--play-font); color:var(--c-text); text-align:left; background:transparent;
+}
+.play-trail .trail-map h3 { font-weight:600; letter-spacing:.08em; color:var(--c-primary); }
+.trail-map :is(h3,a,button)::before {
+  content:""; position:absolute; left:var(--track); top:50%; transform:translate(-50%,-50%);
+  box-sizing:border-box; width:var(--spot); height:var(--spot);
+  border:1.5px solid var(--c-text-2); border-radius:50%; background:var(--c-bg);
+}
+.trail-map .visited::before {
+  background:var(--c-primary); border-color:var(--c-primary);
+  box-shadow:0 0 0 4px var(--ui-tint);
+}
+.trail-map h3::before {
+  border:3px double var(--c-bg); background:var(--c-primary);
+  border-radius:2px; transform:translate(-50%,-50%) rotate(45deg) scale(1.25);
+}
+.play-trail .trail-map :is(a,button):hover {
+  color:var(--c-primary); background:var(--ui-tint); text-decoration:underline; text-underline-offset:.22em;
+}
+.play-trail .trail-footer { margin-top:16px; }
+.play-trail .trail-footer .trail-clear { border:0; text-decoration:underline; text-underline-offset:.22em; }
+.play-trail .trail-ask { width:100%; justify-content:flex-end; }
+.trail-ask p { margin-right:auto; }
+
+/* 时间线从最近一次更新开始，展开节点就能直达对应功能。 */
+.play-history .trail-timeline {
+  --inset:28px; --date:110px; position:relative;
+  background:linear-gradient(var(--ui-rule),var(--ui-rule)) 7px 0 / 1px 100% no-repeat;
+}
+.trail-timeline summary {
+  display:grid; align-items:center; grid-template-columns:var(--date) minmax(0,1fr) 24px;
+  min-height:60px; padding:10px 0 10px var(--inset); cursor:pointer;
+  font:500 18px/1.45 var(--play-font); color:var(--c-text); list-style:none;
+}
+.trail-timeline summary::-webkit-details-marker { display:none; }
+.trail-timeline time {
+  position:relative; color:var(--c-text-2); font-size:16px; font-variant-numeric:tabular-nums;
+}
+.trail-timeline time::before {
+  content:""; box-sizing:border-box; position:absolute; top:50%; left:calc(7.5px - var(--inset));
+  width:12px; height:12px; border:2px solid var(--c-primary); border-radius:50%;
+  background:var(--c-bg); transform:translate(-50%,-50%);
+}
+.trail-timeline summary::after { content:"+"; font-size:24px; color:var(--c-primary); text-align:center; }
+.trail-timeline details[open] time::before { background:var(--c-primary); box-shadow:0 0 0 6px var(--ui-tint); }
+.trail-timeline details[open] summary::after { content:"−"; }
+.trail-timeline details[open] strong,.trail-timeline summary:hover { color:var(--c-primary); }
+.trail-timeline details > div { padding:0 20px 18px calc(var(--date) + var(--inset)); }
+.play-history .trail-timeline a { margin-top:10px; }
+.play-dialog:is(.play-history,.play-trail) :is(a,button,summary) { min-height:44px; transition:transform .15s,color .15s,background-color .15s; }
+.play-dialog:is(.play-history,.play-trail) :is(a,button,summary):focus-visible { outline:3px solid var(--c-primary); outline-offset:2px; }
+.trail-timeline summary:active { transform:scale(.97); }
+@media(max-width:550px) {
+  .play-trail .trail-map section { --track:9%; --spot:12px; }
+  .play-trail .trail-map :is(h3,a,button) {
+    font-size:clamp(14px,4vw,16px); padding-left:calc(var(--track) + 11px);
+  }
+  .play-trail .trail-map { padding-top:10px; }
+  .play-trail .trail-recent,.play-trail .trail-footer p { font-size:15px; }
+  .play-trail .trail-footer { justify-content:flex-end; }
+  .play-trail .trail-clear { padding-inline:4px; }
+  .play-history .trail-timeline { --inset:24px; }
+  .trail-timeline summary { grid-template-columns:minmax(0,1fr) 24px; gap:3px; padding-block:12px; }
+  .trail-timeline summary::after { grid-area:1 / 2 / 3 / 3; }
+  .trail-timeline details > div { padding-inline:var(--inset) 6px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .play-dialog:is(.play-history,.play-trail) :is(a,button,summary) { transition:none; }
+}

@@ -1,6 +1,6 @@
 /**
  * main.js — 博客首页
- * 依赖 common.js：常量、工具函数、认证、主题、上传
+ * 依赖 common.js 和 reading.js
  */
 
 let blogPosts = [];
@@ -70,13 +70,13 @@ async function loadPostsFromServer(search, page) {
   }
 }
 
-async function fetchPostDetail(postId) {
-  const result = await requestJson(`${API_BASE}/api/v1/posts/${postId}`, { headers: getAuthHeaders() });
+async function fetchPostDetail(postId, signal) {
+  const result = await requestJson(`${API_BASE}/api/v1/posts/${postId}`, { headers: getAuthHeaders(), signal });
   return result.data;
 }
 
-async function fetchPostComments(postId) {
-  const result = await requestJson(`${API_BASE}/api/v1/posts/${postId}/comments`, { headers: getAuthHeaders() });
+async function fetchPostComments(postId, signal) {
+  const result = await requestJson(`${API_BASE}/api/v1/posts/${postId}/comments`, { headers: getAuthHeaders(), signal });
   return result.data;
 }
 
@@ -89,10 +89,12 @@ function updatePostInList(postId, data) {
 function renderBlogGrid() {
   const grid = document.querySelector("#blog-grid");
   if (!grid) return;
+  BlogReader.refresh(blogPosts);
   if (!blogPosts.length) { grid.innerHTML = `<p class="empty-posts">${pagination.search ? "没有找到相关文章，试试其他关键词。" : '<span data-plain="暂无文章。">还没有文章，第一篇记录正在路上。</span>'}</p>`; return; }
   let html = "";
   for (const post of blogPosts) {
     const preview = escapeHtml(plainTextSummary(post.content, 180));
+    const label = BlogReader.readLabel(post);
     const hotBadge = post.is_hot ? '<span class="hot-badge" data-plain="热门">读者关注 / IN FOCUS</span>' : "";
     const deleteBtnHtml = canDeletePost(post)
       ? `<button class="delete-card-btn" data-id="${post.id}">删除文章</button>`
@@ -105,7 +107,7 @@ function renderBlogGrid() {
             <span class="card-author">${escapeHtml(post.author)}</span>
             <span class="card-date">${formatPostDate(post.created_at)}</span>
           </div>
-          <h2 class="card-title"><button type="button" class="card-open-btn" data-id="${post.id}" aria-haspopup="dialog">${escapeHtml(post.title)}</button></h2>
+          <h2 class="card-title"><a class="card-open-btn" href="?post=${post.id}" data-id="${post.id}" aria-haspopup="dialog">${escapeHtml(post.title)}</a></h2>
           <p class="card-content card-content-preview">${preview}</p>
           <span class="card-stats">
             <span>${post.like_count || 0} <span data-plain="次点赞">次共鸣</span></span>
@@ -113,7 +115,7 @@ function renderBlogGrid() {
           </span>
         </div>
         <div class="card-footer reading-actions">
-          <button type="button" class="reading-btn read-full-btn" aria-label="阅读全文《${escapeHtml(post.title)}》" aria-haspopup="dialog">阅读全文<span aria-hidden="true">→</span></button>
+          <button type="button" class="reading-btn read-full-btn" aria-label="${label}《${escapeHtml(post.title)}》" aria-haspopup="dialog">${label}<span aria-hidden="true">→</span></button>
           ${deleteBtnHtml}
         </div>
       </article>`;
@@ -166,21 +168,18 @@ function renderPagination() {
 
 /* ---------- 详情弹窗 ---------- */
 async function openDetailModal(postId, opener = ".card-open-btn") {
-  document.querySelector('[data-blog-detail]')?.remove();
   const modal = document.createElement("div");
   modal.className = "custom-modal-overlay reader-overlay";
   modal.dataset.blogDetail = String(postId);
   modal.restoreFocusTarget = () => document.querySelector(`.blog-card[data-id="${postId}"] ${opener}`);
   modal.innerHTML = '<div class="custom-modal-content"><div class="reader-bar"><span data-plain="文章正文">LTTO / FIELD NOTES</span><button class="custom-modal-close" type="button" aria-label="关闭文章">×</button></div><div class="detail-loading" role="status">正在打开文章…</div></div>';
-  modal.addEventListener("click", event => {
-    if (event.target === modal || event.target.closest(".custom-modal-close")) modal.remove();
-  });
+  const signal = BlogReader.attach(modal);
   document.body.appendChild(modal);
   let post;
   let comments = [];
   let commentsFailed = false;
   try {
-    const results = await Promise.allSettled([fetchPostDetail(postId), fetchPostComments(postId)]);
+    const results = await Promise.allSettled([fetchPostDetail(postId, signal), fetchPostComments(postId, signal)]);
     if (!modal.isConnected) return;
     if (results[0].status === "rejected") throw results[0].reason;
     post = results[0].value;
@@ -194,11 +193,17 @@ async function openDetailModal(postId, opener = ".card-open-btn") {
   updatePostInList(postId, post);
   modal.innerHTML = `
     <div class="custom-modal-content">
-      <div class="reader-bar"><span data-plain="文章正文">LTTO / FIELD NOTES</span><button class="custom-modal-close" type="button" aria-label="关闭文章">×</button></div>
+      <div class="reader-bar reader-tools">
+        <button type="button" class="reader-top" title="回到开头">↑ 0%</button>
+        <button type="button" class="reader-share" aria-live="polite">复制链接</button>
+        <button type="button" class="reader-quote" title="选一段正文做明信片，最多 60 字。不选时使用文章开头。">做明信片</button>
+        <button class="custom-modal-close" type="button" aria-label="关闭文章">×</button>
+      </div>
       <article>
         <div class="modal-meta">
           <span class="card-author">${escapeHtml(post.author)}</span>
           <span class="card-date">${formatPostDate(post.created_at)}</span>
+          <span class="reader-hint">选一段正文，就能做成明信片。</span>
         </div>
         <h1 class="modal-title">${escapeHtml(post.title)}</h1>
         <div class="modal-body markdown-body">${renderMarkdown(post.content)}</div>
@@ -239,6 +244,7 @@ async function openDetailModal(postId, opener = ".card-open-btn") {
   panel.setAttribute("aria-label", post.title);
   panel.tabIndex = -1;
   panel.focus({ preventScroll: true });
+  BlogReader.mount(modal, post, blogPosts);
   modal.querySelector(".retry-comments")?.addEventListener("click", () => openDetailModal(postId, opener));
 
   modal.querySelector(".jump-comments").addEventListener("click", () => {
@@ -310,7 +316,11 @@ async function openDetailModal(postId, opener = ".card-open-btn") {
 /* ---------- 交互 ---------- */
 function initInteractions() {
   document.querySelector("#blog-grid")?.addEventListener("click", async (e) => {
-    if (e.target.closest("a")) return;
+    const link = e.target.closest("a");
+    if (link) {
+      if (!link.matches(".card-open-btn") || !BlogReader.isLocalClick(e)) return;
+      e.preventDefault();
+    }
     const deleteBtn = e.target.closest(".delete-card-btn");
     if (deleteBtn) {
       e.stopPropagation();
@@ -328,9 +338,9 @@ function initInteractions() {
       return;
     }
     const clickedCard = e.target.closest(".blog-card");
-    if (clickedCard && (e.target.closest("button") || !window.getSelection()?.toString())) {
+    if (clickedCard && (link || e.target.closest("button") || !window.getSelection()?.toString())) {
       const opener = e.target.closest(".read-full-btn") ? ".read-full-btn" : ".card-open-btn";
-      openDetailModal(Number(clickedCard.dataset.id), opener);
+      BlogReader.visit(Number(clickedCard.dataset.id), opener);
     }
   });
 
@@ -402,6 +412,7 @@ async function init() {
   initAuthInteractions();
   initThemeToggle();
   initInteractions();
+  BlogReader.init(openDetailModal);
   // Register auth-changed listener BEFORE any await — ensures it catches
   // login events that fire while loadSiteConfig / loadPostsFromServer are pending
   document.addEventListener("auth-changed", () => {

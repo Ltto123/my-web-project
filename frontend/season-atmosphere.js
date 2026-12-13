@@ -256,7 +256,7 @@
   function syncState() {
     if (!scene) return;
     const globalPaused = body.classList.contains('garden-motion-off') || reduced.matches;
-    const hidden = document.hidden || pageHidden;
+    const hidden = document.hidden || pageHidden || body.classList.contains('play-covered');
     const selected = isSelected();
     const running = selected && !globalPaused && !hidden;
     attribute(scene, 'data-running', running);

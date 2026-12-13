@@ -68,7 +68,7 @@ html[data-copy=plain] .utopia-inner .reading-heading :is(.inner-intro,.studio-to
   min-height:unset; width:auto; flex:0 1 auto; padding:0; margin:0; border:0; overflow:visible;
 }
 html[data-copy=plain] .utopia-inner .reading-heading .inner-intro h1 {
-  margin:0; color:var(--c-text); font:500 clamp(2rem,4vw,3.25rem)/1.35 var(--ui-display); letter-spacing:0;
+  margin:0; color:var(--c-text); font:700 clamp(2rem,4vw,3.25rem)/1.35 var(--ui-display); letter-spacing:0;
 }
 .utopia-site .reading-heading .inner-intro p { font-size:1.075rem; }
 .utopia-site .reading-heading .studio-toolbar { flex-wrap:wrap; }
@@ -110,7 +110,7 @@ html[data-copy=plain] body.utopia-site :is(#blog-grid,#resource-list) > .blog-ca
 }
 html[data-copy=plain] body.utopia-site #blog-grid > .blog-card::before { display:none; }
 html[data-copy=plain] .utopia-site :is(#blog-grid,#resource-list) .card-title {
-  margin:.3rem 0; max-width:none; color:var(--c-text); font:500 clamp(1.35rem,1.9vw,1.85rem)/1.5 var(--ui-display);
+  margin:.3rem 0; max-width:none; color:var(--c-text); font:700 clamp(1.35rem,1.9vw,1.85rem)/1.5 var(--ui-display);
 }
 .utopia-site :is(#blog-grid,#resource-list,#personal-list) .reading-actions {
   display:flex; flex-wrap:wrap; gap:.7rem; align-items:center; justify-content:flex-start;
@@ -215,4 +215,70 @@ html[data-copy=plain] #blog-grid .blog-card:first-child .read-full-btn {
 }
 html[data-copy=plain] #blog-grid .blog-card:first-child .read-full-btn:hover {
   background:var(--c-primary-hover);
+}
+
+/* 正文工具沿用阅读栏，只在文章打开时加载内容。 */
+.utopia-site #blog-grid a.card-open-btn {
+  text-decoration:none; display:inline-block;
+}
+.utopia-site .reader-overlay .reader-tools {
+  gap:clamp(4px,1.2vw,16px);
+  padding-inline:clamp(12px,3vw,34px);
+}
+.utopia-site .reader-overlay .modal-meta {
+  display:flex; flex-wrap:wrap; gap:.4em 1em; align-items:baseline; color:var(--c-text-2);
+}
+.utopia-site .reader-overlay .reader-hint { margin-left:auto; font:.95rem/1.55 var(--ui-display); }
+.reader-tools::after {
+  content:""; position:absolute; bottom:-1px; left:0; right:0; height:2px;
+  background:var(--c-primary); transform-origin:left; transform:scaleX(var(--reader-progress,0));
+}
+.utopia-site .reader-overlay .reader-tools button:not(.custom-modal-close) {
+  min-height:44px; padding:.45rem .7rem; color:var(--c-text);
+  background:transparent; border:0; border-radius:var(--ui-radius);
+  font:500 1rem/1.4 var(--ui-type); white-space:nowrap;
+}
+.utopia-site .reader-overlay .reader-tools button.reader-top {
+  color:var(--c-primary); margin-right:auto; font-variant-numeric:tabular-nums;
+}
+.utopia-site .reader-tools .reader-link {
+  position:absolute; top:100%; inset-inline:4%; width:92%; z-index:1; padding:.85rem;
+  font:1rem var(--ui-type); color:var(--c-text);
+  background:var(--c-surface); border:1px solid var(--c-primary); border-radius:var(--ui-radius);
+}
+.utopia-site .reader-overlay .reader-related {
+  margin:0 auto; padding:1.25rem 30px; max-width:750px;
+}
+.reader-related h2 {
+  margin:0 0 .5rem; font:500 1.4rem/1.5 var(--ui-display); color:var(--c-text);
+}
+.utopia-site .reader-related a {
+  display:flex; justify-content:space-between; align-items:center; gap:1.25rem;
+  min-height:48px; padding:.7rem 0; border-bottom:1px solid var(--c-border);
+  font:400 1.1rem/1.65 var(--ui-display); overflow-wrap:anywhere;
+  color:var(--c-text); text-decoration:none;
+}
+.reader-related a::after { content:"→"; color:var(--c-primary); }
+.utopia-site .reader-overlay .reader-tools button:not(.custom-modal-close):hover {
+  background:var(--c-primary-light); color:var(--c-primary);
+}
+.utopia-site .reader-related a:hover { color:var(--c-primary); border-color:currentColor; }
+.utopia-site :is(.reader-tools button,.reader-related a,#blog-grid a.card-open-btn) {
+  cursor:pointer; transition:color .18s,background-color .18s,transform .18s;
+}
+.utopia-site :is(.reader-tools button,.reader-related a,#blog-grid a.card-open-btn):focus-visible {
+  outline:3px solid var(--c-primary); outline-offset:2px;
+}
+.utopia-site :is(.reader-tools button,.reader-related a,#blog-grid a.card-open-btn):active:not(:disabled) { transform:scale(.97); }
+.utopia-site .reader-overlay .reader-tools button:disabled { opacity:.55; cursor:not-allowed; }
+@media(max-width:760px) {
+  .utopia-site .reader-overlay .reader-related { padding-inline:24px; }
+  .utopia-site .reader-overlay .reader-hint { margin:0; flex-basis:100%; }
+}
+@media(max-width:450px) {
+  .utopia-site .reader-overlay .reader-tools { padding-inline:6px; gap:2px; }
+  .utopia-site .reader-overlay .reader-tools button:not(.custom-modal-close) { font-size:.9rem; padding-inline:6px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .utopia-site :is(.reader-tools button,.reader-related a,#blog-grid a.card-open-btn) { transition:none; }
 }

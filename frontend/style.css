@@ -39,10 +39,8 @@
   --shadow-lg: 0 12px 32px rgba(45, 42, 38, 0.12);
   --shadow-xl: 0 20px 48px rgba(45, 42, 38, 0.16);
 
-  --font:
-    "Noto Sans SC", "PingFang SC", "Microsoft YaHei",
-    -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-heading: "Noto Serif SC", "STSong", "SimSun", "Songti SC", serif;
+  --font: var(--paper-body, "Times New Roman", SimSun, serif);
+  --font-heading: var(--paper-heading, "Times New Roman", SimHei, sans-serif);
   --font-mono: Consolas, "Courier New", monospace;
   --transition: 0.25s ease;
   --text-xs: 0.75rem;

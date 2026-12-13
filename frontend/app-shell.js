@@ -91,6 +91,7 @@
   const observer = new MutationObserver(syncDialogs);
   observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
   document.addEventListener("keydown", event => {
+    if (event.target.closest?.('dialog[open]')) return;
     const overlay = dialogs.at(-1);
     if (!overlay) return;
     if (event.key === "Escape") {

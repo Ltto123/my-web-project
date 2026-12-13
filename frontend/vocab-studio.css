@@ -38,7 +38,7 @@ body[data-page="vocab"] .vocab-studio { gap:0; }
   display:grid; grid-template-columns:.7fr 1.3fr; gap:clamp(24px,4vw,60px);
   align-items:center; border:1px solid var(--c-border); background:var(--c-surface); padding:clamp(28px,5vw,64px);
 }
-.vocab-empty-art { font:400 clamp(100px,12vw,166px)/1 'Garden Display',serif; color:var(--c-primary); letter-spacing:-.09em; text-align:center; }
+.vocab-empty-art { font:400 clamp(100px,12vw,166px)/1 var(--paper-heading); color:var(--c-primary); letter-spacing:-.09em; text-align:center; }
 .vocab-empty-art > span { display:inline-block; font:400 32px var(--font); vertical-align:top; margin:12px 0 0 16px; }
 .vocab-shelf-empty h3 { margin:0 0 12px; font:400 clamp(24px,2.5vw,32px)/1.5 var(--font-heading); }
 .vocab-shelf-empty p { color:var(--c-text-2); line-height:1.75; font-size:18px; margin-bottom:24px; max-width:31em; }
@@ -103,7 +103,7 @@ body[data-page="vocab"] .vocab-progress-fill { height:100%; background:var(--c-p
 #vocab-learn-section .vocab-card-scene { max-width:800px; min-height:0; }
 #vocab-card-inner { min-height:clamp(240px,33vh,350px); grid-template-columns:minmax(0,1fr); }
 #vocab-card-inner .vocab-card-face { padding:clamp(18px,3vw,32px); }
-#vocab-card-inner .vocab-word-big { font:400 clamp(38px,7vw,80px)/1.15 'Garden Display',serif; margin:0 0 10px; overflow-wrap:anywhere; max-width:100%; }
+#vocab-card-inner .vocab-word-big { font:400 clamp(38px,7vw,80px)/1.15 var(--paper-heading); margin:0 0 10px; overflow-wrap:anywhere; max-width:100%; }
 #vocab-card-back .vocab-word-big { font-size:34px !important; }
 #vocab-learn-section :is(.vocab-pos-tag,.vocab-phrase-tag) { color:var(--c-text-2); font-size:17px; }
 #vocab-learn-section .vocab-def-zh { font-size:clamp(21px,3vw,28px); font-weight:500; line-height:1.5; }
@@ -132,7 +132,7 @@ body[data-page="vocab"] .vocab-progress-fill { height:100%; background:var(--c-p
 .vocab-spell-actions .toggle-btn { flex:1.3; width:auto; padding-inline:10px; }
 #spell-result { min-height:28px; height:auto; margin:6px 0 0; }
 .vocab-complete,.vocab-session-empty { text-align:center; padding:32px 12px; }
-body[data-page="vocab"] .vocab-complete-icon { display:block; color:var(--c-primary); font:400 72px/1 'Garden Display',serif; margin:12px auto; }
+body[data-page="vocab"] .vocab-complete-icon { display:block; color:var(--c-primary); font:400 72px/1 var(--paper-heading); margin:12px auto; }
 #vocab-learn-section :is(.vocab-complete,.vocab-session-empty) h3 { font:400 clamp(26px,4vw,40px)/1.4 var(--font-heading); }
 #vocab-learn-section :is(.vocab-session-empty,.vocab-complete) p { color:var(--c-text-2); margin:16px 0 24px; line-height:1.7; font-size:18px; }
 .vocab-complete-actions { display:flex; justify-content:center; flex-wrap:wrap; gap:12px; }

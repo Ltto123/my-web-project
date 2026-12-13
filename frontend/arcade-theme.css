@@ -1,5 +1,7 @@
 /* 四季共用博客色板，游戏棋盘保留自己的功能色；这里不加载任何装饰动效。 */
 body.arcade-game.utopia-site {
+  --arcade-font: var(--paper-body, "Times New Roman", SimSun, "宋体", serif);
+  font-family: var(--arcade-font);
   --c-bg: #efefe6; --c-surface: #f8f8f0; --c-text: #222d20;
   --c-text-2: #48533f; --c-text-3: #5d6954; --c-border: #ced1be;
   --c-primary: #40542b; --c-primary-hover: #243a14; --c-on-primary: #f6f8e8;
@@ -21,6 +23,26 @@ body.arcade-game.utopia-site {
   color: var(--c-text);
   color-scheme: light;
 }
+/* 统一游戏内的标题与说明。保留棋盘符号和图形原有的大小与字形。 */
+body.arcade-game :is(.sand-shell, button, input, select, summary, kbd) {
+  font-family: var(--arcade-font);
+}
+body.arcade-game.utopia-site :is(h1, h2, h3, .ms-pause-title, .sound-preset strong,
+  .sand-guide strong, .ms-guide-columns strong, .rules b, .garden-item-label) {
+  font-family: var(--paper-heading, var(--arcade-font));
+  font-weight: 700;
+  letter-spacing: normal;
+}
+body.arcade-game :is(.sound-track output, .sound-dock-info strong, .snake-rules,
+  .snake-overlay p, .snake-setting-note, .sound-solo-note p) { font-size: 1rem; }
+body.arcade-game :is(.scoreboard dd, .score-item strong, .arcade-stat strong,
+  .hud strong, .stack-scoreboard strong, .ms-stats dd, .sound-shell output) {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+body.arcade-game :is(.arcade-kicker, .arcade-season-link, .edition, .eyebrow,
+  .game-footer, .ms-wordmark, .stack-label, .stack-field-footer,
+  .sound-scene-caption, .sand-scene-caption, .arcade-title span) { letter-spacing: normal; }
 html[data-appearance="art"][data-tone="dark"] body.arcade-game.utopia-site {
   --c-bg: #141c16; --c-surface: #1c271e; --c-text: #eff0dc;
   --c-text-2: #c7ceba; --c-text-3: #a4b198; --c-border: #354131;

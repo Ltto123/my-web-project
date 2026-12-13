@@ -82,7 +82,7 @@
   function schedule() {
     if (frame) cancelAnimationFrame(frame);
     frame = 0; lastTime = 0;
-    if (ctx && enabled() && artVisible() && heroVisible && !document.hidden) frame = requestAnimationFrame(tick);
+    if (ctx && enabled() && artVisible() && heroVisible && !document.hidden && !body.classList.contains('play-covered')) frame = requestAnimationFrame(tick);
     else if (artVisible()) draw();
   }
   function syncMotion() {
@@ -113,6 +113,7 @@
   window.addEventListener('pageshow', event => { if (event.persisted) restoreMotion(); });
   reduced.addEventListener('change',syncMotion);
   document.addEventListener('visibilitychange',schedule);
+  document.addEventListener('play-visibility',schedule);
   document.addEventListener('appearance-changed',schedule);
   window.addEventListener('pagehide',() => { if(frame) cancelAnimationFrame(frame); frame=0; lastTime=0; });
   window.addEventListener('pageshow',schedule);

@@ -1,0 +1,112 @@
+html.lt-physics-open, html.lt-physics-open body { overflow:hidden; overscroll-behavior:none; }
+#ltto-physics {
+  --phy-accent:var(--c-primary);
+  --phy-wash:color-mix(in srgb,var(--c-primary) 10%,var(--c-bg));
+  --phy-border:color-mix(in srgb,var(--c-primary) 26%,var(--c-bg));
+  position:fixed; inset:0; margin:0; padding:0; border:0;
+  width:100%; height:100%; height:100dvh; max-width:none; max-height:none;
+  background:var(--c-bg); color:var(--c-text); font:16px/1.5 var(--paper-body);
+  user-select:none; overflow:hidden; overscroll-behavior:none; color-scheme:inherit;
+}
+#ltto-physics[open] { display:flex; flex-direction:column; }
+#ltto-physics::backdrop { background:var(--c-bg); }
+#ltto-physics * { box-sizing:border-box; }
+#ltto-physics .lt-physics-stage {
+  flex:1; min-height:0; position:relative; touch-action:none; overflow:hidden; isolation:isolate;
+  background-image:radial-gradient(circle,color-mix(in srgb,var(--c-primary) 15%,transparent) 1px,transparent 1.2px);
+  background-size:24px 24px;
+}
+#ltto-physics .lt-physics-note {
+  position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:8px; color:var(--c-text-2); pointer-events:none; padding:14px; text-align:center; text-wrap:balance;
+}
+#ltto-physics .lt-physics-note strong { font:italic 400 clamp(48px,8vw,106px)/1 var(--ui-display,serif); letter-spacing:-.055em; color:var(--phy-border); }
+#ltto-physics .lt-physics-tip {
+  flex:none; height:2.1em; line-height:2.1em; text-align:center; color:var(--c-text-2);
+  font-size:clamp(14px,1.2vw,16px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+#ltto-physics .lt-physics-piece {
+  position:absolute; top:0; left:0; display:grid; place-items:center; overflow:hidden;
+  border:1px solid var(--phy-border); border-radius:var(--ui-radius,9px);
+  color:var(--c-text); background:var(--c-surface); white-space:nowrap;
+  box-shadow:0 3px 6px color-mix(in srgb,var(--c-text) 6%,transparent);
+  cursor:grab; touch-action:none; line-height:1.15; transform-origin:center; contain:layout paint;
+}
+#ltto-physics .lt-physics-piece[data-part="letter"] {
+  border:0; border-radius:0; background:transparent; box-shadow:none; font-weight:500; color:var(--phy-accent);
+  overflow:visible; contain:layout;
+}
+#ltto-physics .lt-physics-piece[data-part="photo"] { border:0; border-radius:3px; }
+#ltto-physics .lt-physics-piece img {
+  display:block; position:absolute; pointer-events:none; max-width:none; object-fit:cover;
+}
+#ltto-physics .lt-physics-piece[data-part="button"] { color:var(--c-on-primary); background:var(--phy-accent); border-color:transparent; }
+#ltto-physics .lt-physics-piece[data-part="card"] {
+  display:flex; align-items:flex-start; flex-direction:column; justify-content:center; padding:9px 12px; gap:6px;
+}
+#ltto-physics .lt-physics-piece[data-part="card"] small { color:var(--c-text-2); font-size:.78em; }
+#ltto-physics .lt-physics-piece span, #ltto-physics .lt-physics-piece small {
+  overflow:hidden; text-overflow:ellipsis; max-width:100%; pointer-events:none;
+}
+#ltto-physics .lt-physics-piece[data-part="letter"] span { overflow:visible; }
+#ltto-physics .lt-physics-piece:hover { outline:2px solid var(--phy-accent); outline-offset:1px; }
+#ltto-physics .lt-physics-piece.is-held { cursor:grabbing; z-index:3; box-shadow:0 7px 22px color-mix(in srgb,var(--c-text) 16%,transparent); }
+#ltto-physics .lt-physics-target {
+  position:absolute; z-index:2; pointer-events:none; top:0; left:0; width:40px; height:40px; margin:-20px;
+  border:1px solid var(--phy-accent); border-radius:50%; box-shadow:0 0 0 6px var(--phy-wash),0 0 24px var(--phy-accent);
+}
+#ltto-physics .lt-physics-target::before { content:''; position:absolute; inset:3px; border-radius:50%; background:var(--c-bg); }
+#ltto-physics[data-mode="attract"] .lt-physics-target::after {
+  content:''; position:absolute; inset:5px -17px; border-radius:50%; border:2px solid var(--phy-accent);
+  border-top-color:transparent; border-bottom-width:4px; transform:rotate(-22deg);
+}
+#ltto-physics[data-mode="repel"] .lt-physics-target::before { inset:-12px; border:1px dashed var(--phy-accent); background:none; }
+#ltto-physics .lt-physics-toolbar {
+  flex:none; position:relative; display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:14px max(16px,3vw,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,3vw,env(safe-area-inset-left));
+  background:var(--c-surface); border-top:1px solid var(--phy-border); max-height:48dvh; overflow:auto;
+}
+#ltto-physics .lt-physics-toolbar strong { font:500 19px/1.45 var(--ui-display,serif); white-space:nowrap; }
+#ltto-physics .lt-physics-power { display:flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap; }
+#ltto-physics .lt-physics-power input { cursor:pointer; accent-color:var(--phy-accent); width:clamp(85px,11vw,155px); height:32px; margin:0; }
+#ltto-physics .lt-physics-power span:last-child { width:2.6em; font-variant-numeric:tabular-nums; }
+#ltto-physics .lt-physics-power input:hover { filter:brightness(1.12); }
+#ltto-physics .lt-physics-power input:active { transform:scale(.97); }
+#ltto-physics .lt-physics-power input:focus-visible { outline:2px solid var(--phy-accent); outline-offset:2px; }
+#ltto-physics .lt-physics-power input:disabled { opacity:.5; cursor:default; }
+#ltto-physics .lt-physics-controls, #ltto-physics .lt-physics-forces { display:flex; align-items:center; gap:4px; }
+#ltto-physics .lt-physics-forces { background:var(--phy-wash); padding:4px; border-radius:12px; }
+#ltto-physics button {
+  font:inherit; white-space:nowrap; color:var(--c-text); background:transparent; border:1px solid transparent; border-radius:8px;
+  padding:7px 13px; min-height:42px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;
+}
+#ltto-physics button[aria-pressed="true"] { background:var(--phy-accent); color:var(--c-on-primary); }
+#ltto-physics button[data-physics="rewind"] { border-color:var(--phy-border); }
+#ltto-physics button:enabled:hover { border-color:var(--phy-accent); }
+#ltto-physics button:enabled:active { transform:scale(.97); }
+#ltto-physics button:focus-visible { outline:2px solid var(--phy-accent); outline-offset:1px; }
+#ltto-physics button:disabled { opacity:.52; cursor:default; }
+#ltto-physics button[hidden], #ltto-physics [hidden] { display:none !important; }
+#ltto-physics .lt-physics-mark { font:22px/1 "Times New Roman",serif; }
+@media(max-width:1260px) {
+  #ltto-physics .lt-physics-toolbar { flex-wrap:wrap; justify-content:center; gap:6px; padding:10px 12px max(10px,env(safe-area-inset-bottom)); }
+  #ltto-physics .lt-physics-toolbar strong { display:none; }
+  #ltto-physics button { padding:6px 10px; }
+}
+@media(max-width:720px) {
+  #ltto-physics .lt-physics-toolbar { gap:4px; padding:7px 8px max(7px,env(safe-area-inset-bottom)); }
+  #ltto-physics .lt-physics-forces, #ltto-physics .lt-physics-controls { width:100%; gap:2px; }
+  #ltto-physics .lt-physics-power { width:100%; padding:0 9px; font-size:15px; gap:12px; }
+  #ltto-physics .lt-physics-power input { flex:1; }
+  #ltto-physics button { padding:6px 2px; flex:1 1 auto; min-height:40px; font-size:15px; gap:3px; }
+  #ltto-physics .lt-physics-note { font-size:15px; }
+}
+@media(max-height:430px) and (min-width:500px) {
+  #ltto-physics .lt-physics-forces, #ltto-physics .lt-physics-controls { width:auto; }
+  #ltto-physics .lt-physics-power { width:auto; flex-grow:1; max-width:260px; }
+  #ltto-physics button { padding-inline:5px; }
+}
+@media(max-width:395px), (max-height:430px) {
+  #ltto-physics .lt-physics-mark, #ltto-physics .lt-physics-note strong { display:none; }
+  #ltto-physics button { font-size:14px; padding:4px 2px; min-height:37px; }
+}

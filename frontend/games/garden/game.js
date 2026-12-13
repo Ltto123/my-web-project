@@ -22,6 +22,33 @@
   const modeLabels = { water: '浇水', remove: '移除', place: '放置' };
   const resetPanel = byId('garden-reset-confirm');
   const resetButton = byId('garden-reset');
+  // 网页小猫只是来串门，不占物品名额，放东西时它会自己让开。
+  let guest = -1;
+  function findGuestSpot(start) {
+    const size = Core.WIDTH*Core.HEIGHT;
+    for (let i=0;i<size;i++) {
+      const cell = (start+i)%size;
+      if (!state.items.some(item=>item.y*Core.WIDTH+item.x===cell)) return cell;
+    }
+    return -1;
+  }
+  function welcomeCat() {
+    guest = findGuestSpot(20);
+    const move = document.createElement('button');
+    move.type = 'button';
+    move.className = 'arcade-button';
+    move.id = 'garden-move-cat';
+    move.textContent = '叫小猫换个位置';
+    const describe = () => '小猫在第 ' + (Math.floor(guest/Core.WIDTH)+1) + ' 行第 ' + (guest%Core.WIDTH+1) + ' 列睡觉。这里仍然可以放东西。';
+    move.addEventListener('click',()=>{
+      guest = findGuestSpot(guest+1);
+      render();
+      setNotice(describe);
+    });
+    byId('refresh-growth').after(move);
+    render();
+    if (!currentNotice) setNotice(describe);
+  }
 
   function colors() {
     const style = getComputedStyle(document.body);
@@ -128,6 +155,7 @@
       }
       context.globalAlpha = 1;
       for (const item of state.items) drawItem(context, item.type, item.x * 32, item.y * 32, Core.growthStage(item, now), color);
+      if (guest>=0) window.LttoCompanions.drawGuest(context, guest%Core.WIDTH*32, Math.floor(guest/Core.WIDTH)*32, color.accent);
     }
     for (const { icon, type } of paletteItems) {
       const ctx = icon.getContext('2d');
@@ -154,12 +182,13 @@
 
   function render() {
     const now = Date.now();
+    if (guest>=0) guest=findGuestSpot(guest);
     unlocks = Core.getUnlocks(window.Arcade);
     for (let i = 0; i < cells.length; i++) {
       const x = i % Core.WIDTH;
       const y = Math.floor(i / Core.WIDTH);
       const item = state.items.find(entry => entry.x === x && entry.y === y);
-      const name = item ? Core.TYPES[item.type].label : '空地';
+      const name = item ? Core.TYPES[item.type].label : i===guest ? '空地，小猫正在这里休息' : '空地';
       const stage = item && Core.TYPES[item.type].plant ? `，${stageNames[Core.growthStage(item, now)]}` : '';
       cells[i].setAttribute('aria-label', `第 ${y + 1} 行第 ${x + 1} 列，${name}${stage}。${operationLabel()}`);
       cells[i].title = `${name}${stage} · ${operationLabel()}`;
@@ -350,4 +379,11 @@
   state = session.refresh(Date.now(), true);
   if (session.status === 'new' || session.status === 'recovered' || session.status === 'invalid') session.save(state);
   render();
+  if (location.hash==='#guest=cat' && context) {
+    const script = document.createElement('script');
+    script.src = '../../playground/companions.js?v=20261213a';
+    script.onload = welcomeCat;
+    script.onerror = () => setNotice(()=> '小猫没能跟过来。刷新页面再试一次。');
+    document.head.append(script);
+  }
 })();

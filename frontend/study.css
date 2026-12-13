@@ -7,7 +7,7 @@ html[data-copy="plain"] body:is([data-page="herb"],[data-page="vocab"]) #main-co
   min-height:unset; padding:clamp(24px,3.5vw,54px) 0 20px; margin:0; border:0;
 }
 html[data-copy="plain"] body:is([data-page="herb"],[data-page="vocab"]) #main-content .inner-intro h1 {
-  margin:0; font:500 clamp(2rem,4vw,3.25rem)/1.35 var(--ui-display); letter-spacing:0;
+  margin:0; font:700 clamp(2rem,4vw,3.25rem)/1.35 var(--ui-display); letter-spacing:0;
 }
 html[data-copy="plain"] :is(#vocab-intro,.botanical-workbench) .season-decoration,
 html[data-copy="plain"] body[data-page="herb"] .inner-intro .season-decoration,

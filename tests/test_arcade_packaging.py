@@ -59,7 +59,14 @@ class AssetReferences(HTMLParser):
 
 def runtime_closure(frontend):
     found = set()
-    pending = [frontend / "LAB.html"]
+    pending = [frontend / "LAB.html", frontend / "BLOG.html"]
+    # 互动菜单按需加载的功能与明信片背景。
+    pending += [frontend / "playground" / (name + suffix)
+                for name in ("physics", "weather", "card", "companions", "extras", "trail")
+                for suffix in (".css", ".js")]
+    pending += [frontend / "assets" / "seasons" / name
+                for name in ("spring-v5.webp", "sea.webp", "autumn-v2.webp", "winter-v2.webp")]
+    pending += [frontend / "assets" / "utopia" / "botanical.webp"]
     pending += [frontend / "games" / slug / "index.html" for slug in SLUGS]
     # 这些资源通过季节脚本在运行时拼接 URL，静态 HTML/CSS 引用无法覆盖。
     pending += [frontend / "assets" / "seasons" / name for name in SEASON_DYNAMIC_ASSETS]

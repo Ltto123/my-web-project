@@ -1,0 +1,26 @@
+body .play-card {width:min(1140px,94vw)}
+.pc-grid {display:grid;grid-template-columns:minmax(0,1.82fr) minmax(285px,1fr);gap:clamp(20px,3vw,38px)}
+.pc-view canvas {display:block;width:100%;height:auto;border-radius:6px;touch-action:none;cursor:crosshair;box-shadow:0 5px 15px var(--play-shadow)}
+.pc-row,.pc-effects,.pc-settings label {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pc-view .pc-row {margin-top:14px}
+.pc-settings {display:flex;flex-direction:column;gap:12px;min-width:0}
+.pc-settings label {justify-content:space-between}
+.pc-settings select,.pc-settings .pc-row button,.pc-effects button {flex:1}
+.pc-effects button {padding-inline:5px}
+.pc-settings select {margin-left:10px}
+.pc-settings #pc-text {width:100%;resize:vertical;margin-top:-6px;min-height:72px}
+.pc-settings #pc-length {color:var(--c-text-2);font-size:15px}
+.pc-settings .play-hint {margin:0}
+.pc-settings .pc-row {border-top:1px solid var(--c-border);padding-top:15px;margin-top:3px}
+.pc-settings #pc-share {flex:1.4}
+#pc-source {margin-left:auto}
+@media(max-width:820px){
+  .pc-grid {grid-template-columns:minmax(0,1fr);gap:16px}
+  body .play-card {max-width:min(94vw,610px)}
+  .pc-view .pc-row {margin-top:8px}
+  .pc-settings {gap:9px}
+  .pc-row :is(button,a) {padding-inline:8px;font-size:15px}
+  .pc-settings #pc-text {height:72px}
+  .play-card .play-heading {margin-bottom:12px}
+  .pc-settings .pc-row {padding-top:10px}
+}

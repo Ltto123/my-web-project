@@ -1,0 +1,197 @@
+/* 所有光影均挂在可移除的透明层上，滚动和网页交互保持可用。 */
+#weather-sky {
+  --weather-ray: 255 217 145;
+  --weather-night: 42 69 108;
+  position: fixed;
+  inset: 0;
+  z-index: 24;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+  background:
+    radial-gradient(ellipse 64% 75% at var(--weather-x) var(--weather-y), rgb(var(--weather-ray) / calc(.16 + var(--weather-warm) * .32)), transparent 91%),
+    linear-gradient(var(--weather-angle), rgb(var(--weather-night) / calc(.075 + var(--weather-rain) * .12)), transparent 76%),
+    linear-gradient(to top, transparent, rgb(236 120 53 / calc(var(--weather-warm) * .19)));
+}
+.dark-theme #weather-sky {
+  --weather-ray: 122 160 216;
+  --weather-night: 8 20 45;
+  background:
+    radial-gradient(ellipse 58% 64% at var(--weather-x) var(--weather-y), rgb(var(--weather-ray) / .2), transparent),
+    linear-gradient(var(--weather-angle), rgb(var(--weather-night) / calc(.27 + var(--weather-rain) * .08)), transparent 85%),
+    linear-gradient(to top, transparent, rgb(252 150 98 / calc(var(--weather-warm) * .19)));
+}
+#weather-sky canvas { display: block; width: 100%; height: 100%; }
+body.dialog-open :is(#weather-sky, #weather-panel),
+body:has(dialog[open], .appearance-overlay:not([hidden])) #weather-panel { visibility: hidden; }
+body:has(#weather-panel) #back-to-top { visibility: hidden; }
+
+#weather-panel {
+  --weather-gap: clamp(10px, 1.8vw, 26px);
+  --weather-radius: clamp(12px, var(--season-radius, 18px), 23px);
+  --weather-font: var(--paper-body);
+  --weather-high: rgb(108 169 212);
+  --weather-low: rgb(241 240 205);
+  --weather-gold: rgb(240 138 98);
+  --weather-light: rgb(255 248 215);
+  --weather-ground: color-mix(in srgb, var(--c-primary), rgb(26 42 48) 48%);
+  position: fixed;
+  bottom: calc(var(--weather-gap) + env(safe-area-inset-bottom));
+  right: max(var(--weather-gap), env(safe-area-inset-right));
+  z-index: 49;
+  width: min(354px, calc(100vw - 2 * var(--weather-gap) - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  max-height: calc(100vh - var(--weather-gap) * 2);
+  max-height: calc(100dvh - var(--weather-gap) * 2 - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+  padding: 9px 18px 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--c-border);
+  border-radius: var(--weather-radius);
+  box-shadow: 0 14px 46px rgb(15 25 36 / .17), 0 2px 6px rgb(20 27 32 / .08);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: 16px/1.4 var(--weather-font);
+  text-align: left;
+  letter-spacing: normal;
+}
+body.dark-theme #weather-panel {
+  --weather-high: rgb(23 37 76);
+  --weather-low: rgb(75 101 144);
+  --weather-gold: rgb(161 88 95);
+  --weather-ground: color-mix(in srgb, var(--c-primary) 13%, rgb(5 14 31));
+}
+#weather-panel, #weather-panel * { box-sizing: border-box; }
+#weather-panel [hidden] { display: none; }
+#weather-panel button {
+  min-height: 38px;
+  margin: 0;
+  padding: 3px 9px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font: 16px/1.25 var(--weather-font);
+  text-align: center;
+  background: transparent;
+  color: var(--c-primary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+#weather-panel button:enabled:hover { background: var(--c-primary-light); }
+#weather-panel button:enabled:active { transform: scale(.97); }
+#weather-panel :is(button, input):focus-visible { outline: 2px solid var(--c-primary); outline-offset: 2px; }
+#weather-panel input[type="range"]:focus-visible { outline-offset: -5px; border-radius: 13px; }
+#weather-panel :is(button, input):disabled { opacity: .55; cursor: not-allowed; }
+#weather-panel .weather-head, #weather-panel .weather-mix, #weather-panel .weather-sound {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#weather-panel .weather-head {
+  margin: 0 -8px 8px 0;
+  position: sticky;
+  top: -9px;
+  background: var(--c-surface);
+  z-index: 1;
+}
+#weather-panel strong { margin-right: auto; font: 700 20px/1.3 var(--paper-heading); color: var(--c-text); }
+#weather-panel.weather-folded { width: auto; padding: 5px 10px 5px 16px; }
+#weather-panel.weather-folded .weather-head { margin: 0; gap: 7px; }
+#weather-panel.weather-folded strong { font-size: 17px; }
+#weather-panel #weather-close { color: var(--c-text-2); }
+#weather-panel .weather-landscape {
+  position: relative;
+  isolation: isolate;
+  height: 84px;
+  overflow: hidden;
+  border-radius: calc(var(--weather-radius) * .65);
+  background: linear-gradient(to top, color-mix(in srgb, var(--weather-low), var(--weather-gold) var(--weather-sunset)), var(--weather-high));
+}
+#weather-panel .weather-landscape > svg { display: block; position: absolute; width: 100%; height: 100%; }
+#weather-panel #weather-orb { fill: var(--weather-light); }
+#weather-panel .weather-stars { stroke: var(--weather-light); stroke-width: 1.3; opacity: 0; }
+.dark-theme #weather-panel .weather-stars { opacity: .9; }
+#weather-panel .weather-ridge { fill: var(--weather-ground); opacity: .25; }
+#weather-panel .weather-hills { fill: var(--weather-ground); opacity: .52; }
+#weather-panel .weather-bank { fill: var(--weather-ground); }
+#weather-panel .weather-landscape label {
+  position: absolute;
+  bottom: 5px;
+  left: 10px;
+  color: var(--weather-light);
+  font-size: 15px;
+  line-height: 1.1;
+  text-shadow: 0 1px 3px var(--weather-ground);
+}
+#weather-panel #weather-clock { font-size: 23px; margin-left: 3px; }
+#weather-panel input[type="range"] {
+  display: block;
+  appearance: auto;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  width: 100%;
+  height: 36px;
+  background: transparent;
+  accent-color: var(--c-primary);
+  cursor: pointer;
+  border: none;
+  box-shadow: none;
+}
+#weather-panel input[type="range"]:hover { accent-color: var(--c-primary-hover); }
+#weather-panel input[type="range"]:active { cursor: grabbing; }
+#weather-panel input[type="range"]::-webkit-slider-runnable-track { cursor: inherit; }
+#weather-panel .weather-scale { display: flex; justify-content: space-between; font-size: 14px; margin-top: -4px; color: var(--c-text-2); }
+#weather-panel .weather-switch {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  padding: 3px;
+  margin-top: 15px;
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+  border-radius: 12px;
+}
+#weather-panel .weather-switch button { padding: 3px; color: var(--c-text); }
+#weather-panel .weather-switch button[aria-pressed="true"], #weather-panel #weather-audio {
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+}
+#weather-panel .weather-switch button[aria-pressed="true"]:hover, #weather-panel #weather-audio:hover {
+  background: var(--c-primary-hover);
+}
+#weather-panel .weather-mix { margin: 10px -8px 0 0; justify-content: space-between; }
+#weather-panel .weather-mix span { font-size: 17px; font-weight: 600; }
+#weather-panel #weather-clear { font-size: 15px; }
+#weather-panel .weather-slider {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 41px;
+  gap: 9px;
+  align-items: center;
+  min-height: 39px;
+}
+#weather-panel .weather-slider label { display: flex; align-items: center; gap: 7px; font-weight: normal; }
+#weather-panel .weather-slider label svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: var(--c-primary);
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#weather-panel .weather-slider output { text-align: right; color: var(--c-text-2); }
+#weather-panel .weather-sound { gap: 12px; padding-top: 13px; margin-top: 9px; border-top: 1px solid var(--c-border); }
+#weather-panel #weather-audio { flex: none; min-height: 41px; padding: 6px 14px; }
+#weather-panel #weather-tracks { font-size: 15px; color: var(--c-text-2); text-wrap: balance; }
+@media (max-width: 640px), (max-height: 610px) {
+  #weather-panel { padding: 7px 13px 12px; }
+  #weather-panel .weather-landscape { height: 66px; }
+  #weather-panel .weather-switch { margin-top: 9px; }
+  #weather-panel .weather-mix { margin-top: 5px; }
+  #weather-panel .weather-slider { min-height: 37px; }
+  #weather-panel .weather-sound { margin-top: 5px; padding-top: 9px; }
+  #weather-panel .weather-head { margin-bottom: 5px; top: -7px; }
+  body:has(#weather-panel) .atmosphere-dock { visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #weather-panel *, #weather-sky { animation: none; transition: none; }
+}
