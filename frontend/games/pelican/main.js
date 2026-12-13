@@ -67,12 +67,17 @@ function closeModal(){
   if(modalFocus?.isConnected&&!modalFocus.disabled)modalFocus.focus({preventScroll:true});
   else canvas.focus({preventScroll:true});
 }
+function modalCopy(kind){
+  const paused=kind==='pause';
+  $('modal-title').textContent=paused?UIcopy.text('骑行已暂停', '海风等你一会儿。'):kind==='win'?UIcopy.text('到达终点', '把好心情带回家。'):UIcopy.text('本局结束', '歇一歇，再出发。');
+  $('modal-description').textContent=paused?'骑行已暂停，继续时从原处出发。':kind==='win'?'灯塔到了，你完成了 1.2 km 海岸骑行！':UIcopy.text('爱心已用完，可以重试或更换路线。', '这趟海岸旅行结束了，下次再多骑一点。');
+  $('continue').textContent=paused?'继续骑行':'再骑一趟';
+}
 function showModal(kind){
   modalFocus=document.activeElement;$('modal').hidden=false;lockBackground(true);
+  $('modal').dataset.kind=kind;
+  modalCopy(kind);
   const paused=kind==='pause';
-  $('modal-title').textContent=paused?'海风等你一会儿。':kind==='win'?'把好心情带回家。':'歇一歇，再出发。';
-  $('modal-description').textContent=paused?'骑行已暂停，继续时从原处出发。':kind==='win'?'灯塔到了，你完成了 1.2 km 海岸骑行！':'这趟海岸旅行结束了，下次再多骑一点。';
-  $('continue').textContent=paused?'继续骑行':'再骑一趟';
   $('restart').hidden=!paused;$('choose-mode').hidden=paused;
   $('result').hidden=paused;$('best-result').hidden=paused;
   if(!paused){
@@ -114,9 +119,10 @@ $('sound').addEventListener('click',()=>{
   audioEnabled=!audioEnabled;$('sound').textContent=`音效：${audioEnabled?'开':'关'}`;
   $('sound').setAttribute('aria-pressed',String(audioEnabled));if(audioEnabled)tone();else silence();
 });
-$('mode').addEventListener('change',()=>{
-  bestSummary();$('mode-description').textContent=$('mode').value==='easy'?'到达 1,200 米的灯塔，享受一趟轻松骑行。':'一路向前，每 300 米温和提速，直到爱心用完。';
-});
+function updateRoute(){
+  bestSummary();$('mode-description').textContent=$('mode').value==='easy'?UIcopy.text('沿海岸骑行 1,200 米到达终点。', '到达 1,200 米的灯塔，享受一趟轻松骑行。'):UIcopy.text('每 300 米提速一次，爱心用完时结束。', '一路向前，每 300 米温和提速，直到爱心用完。');
+}
+$('mode').addEventListener('change',updateRoute);
 $('choose-mode').addEventListener('click',()=>{
   closeModal();game.prepare();view.reset();view.render(game,0);
   $('intro').hidden=false;for(const id of ['hud','route','touch-controls'])$(id).hidden=true;
@@ -173,5 +179,11 @@ canvas.addEventListener('webglcontextrestored',()=>{
   if(game.phase==='ready')closeModal();
   else $('modal-description').textContent='三维画面已恢复，点击继续即可接着骑行。';
 });
-bestSummary();view.render(game,0);$('start').disabled=false;$('start').textContent='出发，去吹海风 ↗';
+function updateCopy(){
+  updateRoute();
+  if(!$('modal').hidden) modalCopy($('modal').dataset.kind);
+  $('start').textContent=UIcopy.text('开始骑行', '出发，去吹海风 ↗');
+}
+document.addEventListener('copy-changed',updateCopy);
+updateCopy();view.render(game,0);$('start').disabled=false;
 Object.defineProperty(window,'pelicanDiagnostics',{value:()=>({phase:game.phase,mode:game.mode,distance:game.distance,fish:game.fish,lives:game.lives,lane:game.laneIndex,x:game.x,y:game.y,speed:game.speed,entities:game.entities.map(e=>({id:e.id,kind:e.kind,lane:e.lane,z:e.z,risk:e.risk})),rafPending:Boolean(raf),...view.diagnostics()})});

@@ -31,14 +31,25 @@ let predictionController = null;
 
 function setPredictBusy(busy) {
   const button = document.querySelector('#predict-btn');
-  if (button) { button.disabled = busy; button.setAttribute('aria-busy', String(busy)); }
+  if (button) {
+    button.disabled = busy || !document.querySelector('#herb-file')?.files?.[0];
+    button.setAttribute('aria-disabled', String(button.disabled || document.querySelector('#preview-img')?.classList.contains('hidden')));
+    button.setAttribute('aria-busy', String(busy));
+  }
   document.querySelector('#loading-area')?.classList.toggle('hidden', !busy);
+}
+
+function herbError(message = '') {
+  const error = document.querySelector('#herb-error');
+  if (error) { error.textContent = message; error.classList.toggle('hidden', !message); }
+  if (message) showToast(message);
 }
 
 function invalidatePrediction() {
   herbInputVersion++;
   predictionController?.abort();
   predictionController = null;
+  herbError();
   setPredictBusy(false);
   document.querySelector('#result-section')?.classList.add('hidden');
 }
@@ -76,18 +87,8 @@ function initFilePreview() {
   if (!dropZone || !fileInput) return;
 
   dropZone.addEventListener("click", () => fileInput.click());
-  dropZone.addEventListener('keydown', event => {
-    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); fileInput.click(); }
-  });
   fileInput.addEventListener("change", () => {
-    const file = fileInput.files[0];
-    if (file) showPreview(file, placeholder, previewImg);
-    else {
-      herbPreviewVersion++;
-      invalidatePrediction();
-      previewImg?.classList.add('hidden');
-      placeholder?.classList.remove('hidden');
-    }
+    showPreview(fileInput.files[0], placeholder, previewImg);
   });
 
   dropZone.addEventListener("dragover", (e) => {
@@ -106,7 +107,7 @@ function initFilePreview() {
     e.stopPropagation();
     dropZone.classList.remove("drag-over");
     const file = e.dataTransfer.files[0];
-    if (file && file.type.startsWith("image/")) {
+    if (file) {
       const dt = new DataTransfer();
       dt.items.add(file);
       fileInput.files = dt.files;
@@ -123,22 +124,41 @@ function initFilePreview() {
 }
 
 function showPreview(file, placeholder, previewImg) {
-  invalidatePrediction();
   const version = ++herbPreviewVersion;
+  const name = document.querySelector('#herb-selection');
+  const replace = document.querySelector('#herb-replace');
+  if (name) name.textContent = '';
+  replace?.classList.add('hidden');
   previewImg?.classList.add('hidden');
   placeholder?.classList.remove('hidden');
-  if (!file || !file.type.startsWith('image/')) { showToast('请选择有效的图片文件'); return; }
-  if (file.size > 10 * 1024 * 1024) { showToast('图片大小不能超过 10MB'); return; }
+  invalidatePrediction();
+  const reject = message => {
+    if (version !== herbPreviewVersion) return;
+    const input = document.querySelector('#herb-file');
+    if (input) input.value = '';
+    if (name) name.textContent = '';
+    setPredictBusy(false);
+    herbError(message);
+  };
+  if (!file) return;
+  if (!file.type.startsWith('image/')) { reject('请选择有效的图片文件'); return; }
+  if (file.size > 10 * 1024 * 1024) { reject('图片大小不能超过 10 MB'); return; }
+  if (name) name.textContent = '正在读取图片…';
   const reader = new FileReader();
   reader.onload = (e) => {
-    if (version !== herbPreviewVersion) return;
-    if (previewImg) {
-      previewImg.src = e.target.result;
+    if (version !== herbPreviewVersion || !previewImg) return;
+    previewImg.onload = () => {
+      if (version !== herbPreviewVersion) return;
       previewImg.classList.remove("hidden");
-    }
-    if (placeholder) placeholder.classList.add("hidden");
+      placeholder?.classList.add("hidden");
+      replace?.classList.remove('hidden');
+      if (name) name.textContent = file.name;
+      setPredictBusy(false);
+    };
+    previewImg.onerror = () => reject('无法预览这张图片，请改用 JPG 或 PNG 图片。');
+    previewImg.src = e.target.result;
   };
-  reader.onerror = () => { if (version === herbPreviewVersion) showToast('图片读取失败，请重新选择'); };
+  reader.onerror = () => reject('图片读取失败，请重新选择');
   reader.readAsDataURL(file);
 }
 
@@ -149,7 +169,7 @@ function initPasteSupport() {
   const dropZone = document.querySelector("#herb-drop-zone");
   if (!dropZone) return;
   document.addEventListener("paste", (e) => {
-    if (e.target.closest?.('input, textarea, [contenteditable="true"]')) return;
+    if (e.target.closest?.('input, textarea, [contenteditable="true"], .custom-modal-overlay, #auth-modal')) return;
     if (!document.querySelector("#herb-drop-zone")) return; // only on herb page
     const items = e.clipboardData?.items;
     if (!items) return;
@@ -157,13 +177,13 @@ function initPasteSupport() {
       if (item.type.startsWith("image/")) {
         e.preventDefault();
         const file = item.getAsFile();
+        if (!file) continue;
         const dt = new DataTransfer();
         dt.items.add(file);
         const fileInput = document.querySelector("#herb-file");
         if (fileInput) {
           fileInput.files = dt.files;
           fileInput.dispatchEvent(new Event("change"));
-          showToast("图片已粘贴，点击「开始识别」", "success");
         }
         break;
       }
@@ -176,16 +196,18 @@ function initPasteSupport() {
    =================================================================== */
 async function handlePredict() {
   if (predictionController) return;
+  herbError();
   const fileInput = document.querySelector("#herb-file");
   const file = fileInput?.files[0];
   const resultSection = document.querySelector("#result-section");
   if (!file) {
-    showToast("请先选择一张中药图片");
+    herbError("请先选择一张中药图片");
     return;
   }
-  if (!file.type.startsWith('image/')) { showToast('请选择有效的图片文件'); return; }
+  if (document.querySelector('#preview-img')?.classList.contains('hidden')) return;
+  if (!file.type.startsWith('image/')) { herbError('请选择有效的图片文件'); return; }
   if (file.size > 10 * 1024 * 1024) {
-    showToast("图片大小不能超过 10MB");
+    herbError("图片大小不能超过 10 MB");
     return;
   }
   setPredictBusy(true);
@@ -210,8 +232,10 @@ async function handlePredict() {
     if (version !== herbInputVersion || predictionController !== controller) return;
     renderResult(result.data);
     resultSection?.classList.remove('hidden');
+    resultSection?.focus?.({ preventScroll: true });
+    resultSection?.scrollIntoView?.({ block: 'nearest' });
   } catch (e) {
-    if (version === herbInputVersion && !controller.signal.aborted) showToast('识别失败：' + e.message);
+    if (version === herbInputVersion && !controller.signal.aborted) herbError('识别失败：' + e.message);
   } finally {
     if (predictionController === controller) { predictionController = null; setPredictBusy(false); }
   }
@@ -227,11 +251,11 @@ function renderResult(data) {
   let html = `
     <div class="herb-result-primary">
       <div class="herb-name">${escapeHtml(prediction)}</div>
-      <div class="herb-confidence">置信度：${confidence}% · 模型：${escapeHtml(model_used || "")}</div>
+      <div class="herb-confidence">置信度 ${confidence}% · 模型 ${escapeHtml(model_used || "")}</div>
       <div class="herb-confidence-bar"><div class="herb-confidence-fill" style="width:${confidence}%"></div></div>
     </div>`;
   if (top3?.length) {
-    html += '<ul class="herb-top3-list">';
+    html += '<ul class="herb-top3-list" aria-label="候选药材及置信度">';
     for (const item of top3) {
       const itemConfidence = Math.min(100, Math.max(0, Number(item.confidence) || 0));
       html += `
@@ -263,6 +287,9 @@ async function init() {
     ?.addEventListener("click", handlePredict);
   document.querySelector('#herb-model')?.addEventListener('change', invalidatePrediction);
   window.addEventListener('pagehide', () => { herbPreviewVersion++; invalidatePrediction(); });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) document.querySelector('#herb-file')?.dispatchEvent(new Event('change'));
+  });
   await loadSiteConfig();
   updateAuthUI();
   await renderClassGrid();

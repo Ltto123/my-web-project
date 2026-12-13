@@ -17,7 +17,16 @@
     overlay.innerHTML = `<div class="custom-modal-content studio-panel"><header class="studio-panel-head"><span class="studio-eyebrow"></span><button type="button" class="custom-modal-close" aria-label="关闭工作台">×</button><h2></h2><p>留一点想法，让它慢慢生长。</p></header><div class="studio-panel-body"></div></div>`;
     overlay.querySelector('.studio-eyebrow').textContent = options.eyebrow || 'YOUR CREATIVE SPACE';
     overlay.querySelector('h2').textContent = options.title || section.querySelector('h3')?.textContent || '创作工作台';
-    if (options.description) overlay.querySelector('.studio-panel-head p').textContent = options.description;
+    const title = overlay.querySelector('h2');
+    const titles = {
+      'publish-section': document.body.dataset.page === 'personal' ? '发布动态' : '写文章',
+      'upload-section': '上传资源',
+      'vocab-upload-section': '导入单词表'
+    };
+    if (titles[section.id]) title.dataset.plain = titles[section.id];
+    const description = overlay.querySelector('.studio-panel-head p');
+    if (options.description) description.textContent = options.description;
+    else description.classList.add('poetic-only');
     section.setAttribute('data-studio-panel','');
     overlay.querySelector('.studio-panel-body').append(section);
     const close = () => {
@@ -45,7 +54,7 @@
     return new Promise(resolve=>{
       const overlay=document.createElement('div');
       overlay.className='custom-modal-overlay studio-confirm-overlay';
-      overlay.innerHTML='<div class="custom-modal-content studio-confirm"><span class="studio-eyebrow">ONE LAST THOUGHT</span><h2></h2><p></p><div class="studio-confirm-actions"><button type="button" class="studio-secondary" data-cancel>保留内容</button><button type="button" class="studio-primary" data-confirm></button></div></div>';
+      overlay.innerHTML='<div class="custom-modal-content studio-confirm"><span class="studio-eyebrow">ONE LAST THOUGHT</span><h2></h2><p></p><div class="studio-confirm-actions"><button type="button" class="studio-secondary" data-cancel data-plain="取消">保留内容</button><button type="button" class="studio-primary" data-confirm></button></div></div>';
       overlay.querySelector('h2').textContent=title;
       overlay.querySelector('p').textContent=message;
       const button=overlay.querySelector('[data-confirm]');
@@ -79,8 +88,12 @@
       const update=()=>{
         const files=[...input.files];
         label.querySelector('strong').textContent=files.length?files.map(file=>file.name).join(' · '):'选择文件';
-        label.querySelector('small').textContent=files.length?`${files.length} 个文件 · ${(files.reduce((n,file)=>n+file.size,0)/1024/1024).toFixed(2)} MB`:'从你的收藏中，带一份灵感过来。';
+        const hint = label.querySelector('small');
+        if (files.length) delete hint.dataset.plain;
+        else hint.dataset.plain = input.multiple ? '可选择多个文件' : '点击选择要上传的文件';
+        hint.textContent=files.length?`${files.length} 个文件 · ${(files.reduce((n,file)=>n+file.size,0)/1024/1024).toFixed(2)} MB`:'从你的收藏中，带一份灵感过来。';
         label.querySelector('.studio-file-action').textContent=files.length?'更换':'浏览';
+        globalThis.UIcopy?.sync(hint);
         wrapper.classList.toggle('has-file',files.length>0);
       };
       input.addEventListener('change',update);
@@ -126,7 +139,7 @@
     [...auth.children].filter(el=>!el.classList.contains('custom-modal-close')).forEach(el=>form.append(el));
     const heading=document.createElement('div');
     heading.className='studio-auth-heading';
-    heading.innerHTML='<span class="studio-eyebrow">YOUR LITTLE CORNER</span><h2 id="auth-heading">好久不见。</h2><p>登录后，接着写下你的故事。</p>';
+    heading.innerHTML='<span class="studio-eyebrow">YOUR LITTLE CORNER</span><h2 id="auth-heading" data-plain="登录">好久不见。</h2><p class="poetic-only">登录后，接着写下你的故事。</p>';
     form.prepend(heading);
     auth.append(side,form);
     auth.querySelectorAll('input[type=password]').forEach(input=>{

@@ -77,6 +77,7 @@
     else store.clearGame();
     storageNote();
   }
+  let lastMessage;
   function update(message) {
     const running = game.status === 'running';
     mode.disabled = speed.disabled = running;
@@ -93,15 +94,17 @@
       : '穿墙模式中，越过边缘会从对面出现。仍需避开自己的身体，吃满棋盘即获胜。';
     overlay.hidden = running;
     const copy = {
-      ready: ['准备好拐弯了吗？', '按「开始游戏」出发'],
-      paused: ['停一停，再继续', '按「继续游戏」回到棋盘'],
+      ready: [UIcopy.text('准备开始', '准备好拐弯了吗？'), UIcopy.text('点「开始游戏」后，用方向键或滑动转向。', '按「开始游戏」出发')],
+      paused: [UIcopy.text('已暂停', '停一停，再继续'), '按「继续游戏」回到棋盘'],
       lost: [game.reason === 'wall' ? '碰到边缘了' : '碰到自己了', '这次吃到 ' + game.score + ' 颗，下局再来'],
-      won: ['整张棋盘，都是你的', '397 颗食物，满盘完成！']
+      won: [UIcopy.text('已吃满棋盘，获胜！', '整张棋盘，都是你的'), '397 颗食物，满盘完成！']
     }[game.status];
     if (copy) { overlayTitle.textContent = copy[0]; overlayNote.textContent = copy[1]; }
-    if (message) status.textContent = message;
+    if (message) lastMessage = message;
+    if (lastMessage) status.textContent = typeof lastMessage === 'function' ? lastMessage() : lastMessage;
     storageNote();
   }
+  document.addEventListener('copy-changed', () => update());
   function stopTimer() {
     if (timer !== null) { clearTimeout(timer); timer = null; }
     gesture = null;
@@ -120,7 +123,7 @@
     timer = null;
     if (document.hidden) { pause('已切到后台，游戏自动暂停。'); return; }
     const result = game.step();
-    if (result === 'eat') { store.record(game.mode, game.speed, game.score); save(); update('吃到一颗！继续给自己留条退路。'); }
+    if (result === 'eat') { store.record(game.mode, game.speed, game.score); save(); update(() => UIcopy.text('已吃到食物，长度增加一格。', '吃到一颗！继续给自己留条退路。')); }
     else if (result === 'lost' || result === 'won') {
       stopTimer(); publishBest(); save();
       update(result === 'won' ? '满盘胜利！这一局没有留下空格。' : '本局结束，吃到 ' + game.score + ' 颗食物。');
@@ -211,5 +214,5 @@
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(canvas);
   else window.addEventListener('resize', resize);
   resize();
-  update(restored ? '已恢复上次进度，按「继续游戏」出发。' : '选好模式与速度，开始这一局。');
+  update(restored ? () => UIcopy.text('已恢复进度，点「继续游戏」。', '已恢复上次进度，按「继续游戏」出发。') : '选好模式与速度，开始这一局。');
 })();

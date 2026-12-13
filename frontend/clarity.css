@@ -1,0 +1,265 @@
+/* 结构和操作保持稳定，配色与风景继承当前外观。 */
+body.utopia-site {
+  --reading-width: min(91.5%, 1280px);
+  --ui-rule: color-mix(in srgb, var(--c-primary) 65%, var(--c-bg));
+  --ui-tint: color-mix(in srgb, var(--c-primary) 10%, var(--c-bg));
+  --ui-type: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  --ui-display: "Times New Roman", "Songti SC", SimSun, serif;
+  --ui-radius: 9px;
+  font-size: 18px;
+}
+body.utopia-site :is(button,a,input,textarea,select):focus-visible {
+  outline: 3px solid var(--c-primary);
+  outline-offset: 3px;
+}
+body.utopia-site button:disabled { opacity: .72; cursor: not-allowed; }
+body.utopia-site button:not(:disabled):active { transform: scale(.97); }
+body.utopia-site :is(input, textarea)::placeholder { opacity: 1; color: var(--c-text-2); }
+body.utopia-site :is(.hidden,[hidden]) { display: none !important; }
+body.utopia-site header.blog-header {
+  display:flex !important; align-items:center; justify-content:space-between;
+  position:relative; inset:auto; z-index:30; flex-wrap:nowrap; gap:18px; width:100%; max-width:none;
+  min-height:80px; height:auto !important; margin:0;
+  padding:14px max(4.25%, (100% - 1380px)/2) !important;
+  background: var(--c-bg); color:var(--c-text); border-bottom:1px solid var(--c-border);
+  font-family:var(--ui-type); overflow:visible;
+}
+header.blog-header :is(.brand-descriptor, .lab-brand span, #register-open-btn, #theme-btn, #motion-toggle),
+.utopia-site .atmosphere-dock, #section-toggle { display:none !important; }
+body.utopia-site header.blog-header :is(.logo,.brand-name,.lab-brand) {
+  width:auto; min-width:0; min-height:44px;display:inline-flex;align-items:center; padding:0; font: bold 44px/1 var(--ui-display);
+  color:var(--c-text); letter-spacing:-.074em; text-decoration:none; flex-shrink:0;
+}
+header.blog-header .logo .brand-name sup { position:relative; inset:auto; align-self:flex-start; top:0; font:400 17px/1 var(--ui-type); margin-left:4px; color:var(--c-primary); }
+header.blog-header .lab-brand::after { content:'✳'; font:400 17px/1 var(--ui-type); margin-left:5px; color:var(--c-primary); vertical-align:top; }
+body.utopia-site #main-nav, body.utopia-site header .header-actions {
+  display:flex; flex-direction:row; align-items:center; justify-content:center; width:auto;
+  gap:clamp(8px, 1.2vw, 24px); margin:0; padding:0; height:auto; overflow:visible;
+  background:transparent; border:0; position:static; transform:none; flex-wrap:nowrap; order:initial; flex-basis:auto;
+}
+body.utopia-site header.blog-header .header-actions { gap:8px; flex:none; }
+body.utopia-site #main-nav .nav-link {
+  display:inline-flex; align-items:center; justify-content:center;
+  position:relative; padding:0 3px; min-height:46px; border:0; margin:0;
+  border-radius:5px; text-decoration:none; white-space:nowrap; color:var(--c-text);
+  font:500 17px/1.4 var(--ui-type); letter-spacing:0;
+}
+body.utopia-site #main-nav .nav-link::after { display:none; }
+body.utopia-site #main-nav .nav-link:is(:hover,[aria-current]) { color:var(--c-primary); background:var(--ui-tint); }
+body.utopia-site #main-nav .nav-link[aria-current] {
+  font-weight:700; text-decoration:underline; text-decoration-thickness:3px; text-underline-offset:10px;
+}
+body.utopia-site header.blog-header button:is(#appearance-btn,#login-open-btn,#logout-btn,#copy-toggle,#section-toggle), body.utopia-site .appearance-preferences button,
+body.utopia-site .appearance-footer button, body.utopia-site #journal #search-btn,
+body.utopia-site .plain-cover #search-btn {
+  display:inline-flex; justify-content:center; align-items:center; white-space:nowrap;
+  padding:9px 15px; margin:0; width:auto; min-width:0; min-height:46px; height:auto;
+  font:600 17px/1.45 var(--ui-type); letter-spacing:0;
+  color:var(--c-primary); background:var(--c-bg); border:1px solid var(--ui-rule);
+  border-radius:var(--ui-radius); cursor:pointer;
+}
+body.utopia-site header.blog-header button:hover, body.utopia-site .appearance-preferences button:hover { background:var(--ui-tint); }
+body.utopia-site header.blog-header .header-actions #login-open-btn, body.utopia-site .appearance-preferences button[aria-pressed="true"],
+body.utopia-site .appearance-footer button, body.utopia-site #journal #search-btn, body.utopia-site .plain-cover #search-btn {
+  color:var(--c-on-primary); background:var(--c-primary); border-color:transparent;
+}
+body.utopia-site header #auth-welcome {
+  display:inline-block; max-width:min(10vw, 160px); overflow:hidden; text-overflow:ellipsis;
+  white-space:nowrap; color:var(--c-text); font:500 16px/1.5 var(--ui-type);
+}
+body.utopia-site header :is(#auth-user-area,#auth-guest-area) { margin:0; gap:8px; }
+@media(max-width:1279px) {
+  body.utopia-site header #auth-welcome {display:none}
+  body.utopia-site header.blog-header {padding-inline:3% !important; gap:12px}
+  body.utopia-site header.blog-header .header-actions button:is(#appearance-btn,#login-open-btn,#logout-btn,#copy-toggle), body.utopia-site header.blog-header button#section-toggle {padding-inline:10px}
+  body.utopia-site #main-nav {gap:10px}
+}
+@media(max-width:979px) {
+  body.utopia-site header.blog-header {min-height:70px; gap:8px; flex-wrap:wrap; padding:11px 4.25% !important}
+  body.utopia-site header.blog-header :is(.logo,.lab-brand) {margin-right:auto}
+  body.utopia-site header.blog-header #section-toggle {display:inline-flex !important}
+  body.utopia-site #main-nav { display:none !important; order:5; width:100% }
+  body.utopia-site #main-nav.menu-open { display:grid !important; grid-template-columns:1fr 1fr; gap:6px; padding-top:6px; }
+  body.utopia-site #main-nav .nav-link {border:1px solid var(--c-border); background:var(--c-surface)}
+}
+@media(max-width:540px) {
+  body.utopia-site header.blog-header, body.utopia-site header.blog-header .header-actions {gap:5px}
+  body.utopia-site header.blog-header :is(.logo,.brand-name,.lab-brand) {font-size:32px}
+  body.utopia-site header.blog-header .header-actions button:is(#appearance-btn,#login-open-btn,#logout-btn,#copy-toggle), body.utopia-site header.blog-header button#section-toggle {font-size:16px; padding:9px 6px; min-height:44px}
+
+  body.utopia-site header.blog-header #logout-btn .logout-detail {display:none}
+}
+@media(max-width:380px) {
+  body.utopia-site header.blog-header {padding-inline:10px !important}
+  body.utopia-site header.blog-header :is(.brand-name sup,.lab-brand::after) {display:none}
+  body.utopia-site header.blog-header .header-actions button:is(#appearance-btn,#login-open-btn,#logout-btn,#copy-toggle), body.utopia-site header.blog-header button#section-toggle {padding-inline:5px}
+}
+/* 正文先行，诗意版完整保留原来的封面与插画。 */
+html[data-copy="plain"] body.utopia-site :is(.utopia-hero,.season-hero,.poetic-only,.studio-auth-art,.studio-eyebrow,.season-moment-copy,.season-moment figcaption,.appearance-eyebrow,.appearance-heading p,.appearance-choice-detail,.appearance-choice-letter,.garden-footer .footer-top>p,.footer-bottom>span:nth-child(2),.lab-footer>div>p) {display:none !important}
+body.utopia-site .plain-cover {
+  display:grid; grid-template-columns:1.08fr 1fr; align-items:center; width:var(--reading-width); margin:0 auto;
+  gap:4%; padding:clamp(26px,3.2vw,52px) 0; border-bottom:1px solid var(--c-border);
+}
+body.utopia-site .plain-cover-text {min-width:0}
+body.utopia-site .plain-cover h1 {
+  font:600 clamp(40px,5.6vw,76px)/1.25 var(--ui-display); margin:0 0 25px;
+  letter-spacing:-.045em; color:var(--c-text);
+}
+body.utopia-site .plain-cover h1 em { color:var(--c-primary); font-style:italic; }
+.plain-landscape {
+  display:block; width:100%; height:clamp(190px,21.3vw,302px); object-fit:cover;
+  border-radius:clamp(70px,12vw,175px) 12px 12px 12px; object-position:50% 54%;
+}
+body.utopia-site .plain-strip { position:relative; z-index:1; width:100%; pointer-events:none; }
+.plain-strip .plain-landscape { height:clamp(68px,8vw,124px); border-radius:0 0 6vw 0; }
+html[data-appearance="summer"][data-summer-scene="meadow"] .plain-landscape {object-position:50% 61%}
+html[data-appearance="spring"] .plain-landscape {object-position:50% 62%}
+body.utopia-site :is(.plain-cover,#journal) .search-bar {
+  width:100%; max-width:none; display:flex; align-items:stretch; flex-direction:row;
+  gap:10px; margin:0; padding:0; background:transparent; border:0;
+}
+body.utopia-site :is(.plain-cover,#journal) #search-input {
+  flex:1; min-width:0; height:auto; padding:12px 14px; color:var(--c-text); background:var(--c-surface);
+  border-radius:var(--ui-radius); border:1px solid var(--ui-rule); font:400 18px/1.5 var(--ui-type); letter-spacing:0;
+}
+body.utopia-site :is(.plain-cover,#journal) #search-btn {flex:none; padding-inline:clamp(17px,2.6vw,32px)}
+body.utopia-site #journal .search-bar {margin-bottom:25px}
+@media(max-width:760px) {
+  body.utopia-site .plain-cover {grid-template-columns:100%; gap:0; padding:0 0 20px}
+  body.utopia-site .plain-cover h1 {font-size:clamp(33px,7vw,42px); margin:18px 0 14px}
+  .plain-cover .plain-landscape {grid-row:1; width:109.29%; max-width:none; margin-left:-4.645%; height:clamp(92px,26vw,148px); border-radius:0 0 34px 0}
+  body.utopia-site :is(.plain-cover,#journal) #search-input {font-size:16px; padding-inline:11px}
+}
+html[data-copy=plain] .utopia-site .season-moment {margin-block:18px; min-height:0; height:clamp(100px,16vw,220px); padding:0; overflow:hidden}
+html[data-copy=plain] .utopia-site .summer-gelato {display:flex;justify-content:center;align-items:center}
+html[data-copy=plain] .utopia-site .summer-gelato-cone {height:100%;width:auto;position:relative;inset:auto;transform:none}
+html[data-copy=plain] .utopia-site .summer-gelato-cone img {object-fit:contain; height:100%;width:auto}
+html[data-copy=plain] .utopia-site .winter-reading-nook {display:none}
+html[data-copy=plain][data-tone=dark] .utopia-site .atmosphere-fire-scene {opacity:.32}
+html[data-copy=plain][data-tone=light] .utopia-site .atmosphere-fire-scene {opacity:.38}
+body.utopia-site :is(.hero-copy p,.hero-caption,.garden-enter,.garden-enter small,.season-hero-copy p,.season-enter,.season-hero-note p,.season-hero-figure figcaption,.season-hero-bottom a,.season-moment-copy p,.statement-bottom p,.text-link) {font-size:clamp(16px,1.18vw,19px);letter-spacing:.015em;line-height:1.65}
+body.utopia-site .season-enter {display:inline-flex;gap:10px;flex-wrap:wrap}
+body.utopia-site .season-enter strong,body.utopia-site .garden-enter small {color:inherit; text-decoration:underline; text-underline-offset:4px}
+body.utopia-site .garden-footer nav a,body.utopia-site .garden-footer .footer-bottom a {
+  display:inline-flex; align-items:center; min-height:44px; font:500 17px/1.5 var(--ui-type);
+  text-decoration:underline; text-underline-offset:5px; color:var(--c-primary);
+}
+body.utopia-site .garden-footer :is(p,.footer-bottom,.footer-bottom span) {font-size:16px; line-height:1.6; letter-spacing:.02em}
+html[data-copy=plain] body.utopia-site .garden-footer {padding:30px 4.25%}
+html[data-copy=plain] body.utopia-site .garden-footer :is(.footer-top,.footer-bottom) {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:16px;padding:10px 0; margin:0}
+html[data-copy=plain] body.utopia-site .garden-footer .footer-wordmark {font-size:52px}
+html[data-copy=plain] body.utopia-site .garden-footer nav {display:flex;gap:8px 24px;flex-wrap:wrap}
+@media(max-width:600px) {
+  html[data-copy=plain] body.utopia-site .garden-footer nav {display:grid;width:100%;grid-template-columns:1fr 1fr;gap:3px 20px}
+}
+body.utopia-site :is(.custom-modal-content,.auth-modal-content,.studio-panel) {
+  font-family:var(--ui-type); border-radius:16px; color:var(--c-text); background:var(--c-surface);
+}
+body.utopia-site :is(.custom-modal-content,.auth-modal-content,.studio-panel,.studio-file-label) :is(label,input,textarea,select,button,p,small,.studio-file-action,.studio-file-label strong,.auth-error) {
+  font-size:17px; line-height:1.55; letter-spacing:normal;
+}
+body.utopia-site :is(.custom-modal-content,.auth-modal-content,.studio-panel) :is(button,input:not([type=checkbox],[type=radio]),select,.md-btn) {min-height:44px; border-radius:var(--ui-radius)}
+body.utopia-site :is(.custom-modal-content,.auth-modal-content) .custom-modal-close {min-width:44px; min-height:44px; font-size:26px; border-radius:50%}
+body.utopia-site .studio-panel-head {padding:30px 70px 25px 30px}
+body.utopia-site .studio-panel-head h2 {font:600 32px/1.4 var(--ui-display); margin:0}
+html[data-copy=plain] body.utopia-site .auth-modal-content {display:block; width:min(470px,100%);max-height:calc(100dvh - 26px);overflow:auto}
+body.utopia-site .studio-auth-form {padding:40px clamp(22px,4vw,48px)}
+body.utopia-site .studio-auth-heading h2 {font:600 32px/1.4 var(--ui-display);margin:0 40px 18px 0}
+body.utopia-site .studio-password input {padding-right:72px}
+body.utopia-site .studio-password-toggle {font-size:16px; color:var(--c-primary)}
+body.utopia-site .toast {font:500 17px/1.5 var(--ui-type); max-width:min(90vw,620px); overflow-wrap:anywhere}
+body.utopia-site .appearance-panel {overflow:auto;max-height:calc(100dvh - 32px)}
+body.utopia-site .appearance-choice strong {font-size:20px;line-height:1.5}
+body.utopia-site .appearance-choice-detail {font-size:16px;line-height:1.5;letter-spacing:0}
+body.utopia-site .appearance-choice-label {padding:12px}
+body.utopia-site .appearance-preferences, .appearance-preferences>div {display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+body.utopia-site .appearance-preferences {margin:22px 0;justify-content:space-between}
+body.utopia-site .appearance-status {color:var(--c-text-2)}
+body.utopia-site .appearance-heading h2 {font-size:clamp(26px,3.4vw,40px)}
+@media(max-width:680px) {
+  body.utopia-site .appearance-overlay .appearance-panel {padding:20px 16px; width:100%}
+  body.utopia-site .appearance-panel .appearance-choices {grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px}
+  body.utopia-site .appearance-panel .appearance-choice {grid-column:auto;display:flex;flex-direction:column; height:auto;min-height:0}
+  body.utopia-site .appearance-panel .appearance-choice-art {width:100%;height:78px;min-height:0;aspect-ratio:auto}
+  body.utopia-site .appearance-panel .appearance-choice-label {text-align:left; width:100%; padding:8px}
+  body.utopia-site .appearance-choice strong {font-size:17px}
+  body.utopia-site .appearance-preferences, .appearance-preferences>div {gap:6px}
+  body.utopia-site .appearance-preferences button {font-size:16px;padding:7px 9px}
+  body.utopia-site .appearance-panel .appearance-heading {margin-bottom:18px;padding-right:40px}
+  body.utopia-site .appearance-panel .appearance-footer {margin-top:14px;gap:10px;flex-wrap:wrap}
+  body.utopia-site .studio-panel-head {padding:23px 64px 18px 20px}
+  body.utopia-site .studio-panel-head h2 {font-size:26px}
+  body.utopia-site .studio-panel-body {padding:20px}
+}
+@media(prefers-reduced-motion:reduce) {
+  body.utopia-site :is(button,a) {transition:none !important; transform:none !important}
+}
+
+body.utopia-site header.blog-header #appearance-btn,body.utopia-site header.blog-header :is(#login-open-btn,#logout-btn) {min-height:46px;min-width:44px}
+body.utopia-site header.blog-header .header-actions #login-open-btn:hover,
+body.utopia-site :is(.plain-cover,#journal) #search-btn:hover,
+body.utopia-site .appearance-footer button:hover {background:var(--c-primary-hover)}
+body.utopia-site .appearance-panel .appearance-close,body.utopia-site .auth-modal-content #auth-modal-close {
+  font-size:26px;line-height:1;border-radius:50%;color:var(--c-text);
+}
+body.utopia-site .appearance-panel .appearance-heading p {font-size:17px;line-height:1.55}
+body.utopia-site .appearance-panel .appearance-choices {padding:0}
+body.utopia-site .appearance-panel .appearance-preferences {padding-inline:clamp(0px,3vw,42px)}
+body.utopia-site .appearance-panel .appearance-preferences button:hover {background:var(--ui-tint);color:var(--c-text)}
+body.utopia-site .appearance-panel .appearance-preferences button[aria-pressed=true] {background:var(--c-primary);color:var(--c-on-primary)}
+@media(max-width:540px) {
+
+  body.utopia-site header.blog-header #appearance-btn,body.utopia-site header.blog-header :is(#login-open-btn,#logout-btn) {min-height:44px}
+  body.utopia-site .appearance-panel .appearance-preferences {padding-inline:0}
+}
+
+body.utopia-site .toast {
+  inset:auto auto calc(env(safe-area-inset-bottom,0px) + 20px) 50%;
+  width:max-content; transform:translate(-50%,12px); pointer-events:none;
+}
+body.utopia-site .toast.toast-show {transform:translate(-50%,0)}
+body.utopia-site :is(#main-content, .blog-layout) :is(.world-link p,.explore-heading p,.inner-intro .intro-copy p,.studio-empty p,.empty-posts,.lab-intro-description,.lab-intro-copy p) {
+  font-size:clamp(16px,1.16vw,19px);line-height:1.65;letter-spacing:.015em;
+}
+body.utopia-site :is(.season-hero-bottom,.lab-intro-bottom) a {
+  display:inline-flex; align-items:center; gap:6px; min-height:44px; font-size:16px;
+  text-decoration:underline; text-underline-offset:4px;
+}
+body.utopia-site .appearance-panel .appearance-footer button {font-size:17px}
+body.utopia-site .appearance-panel .appearance-choices {padding-inline:clamp(12px,3vw,42px)}
+@media(max-width:680px) {
+  body.utopia-site .appearance-panel .appearance-choices {padding-inline:0}
+  body.utopia-site .appearance-panel .appearance-choice:last-child:nth-child(odd) {grid-column:1/-1;flex-direction:row;align-items:center}
+  body.utopia-site .appearance-panel .appearance-choice:last-child:nth-child(odd) .appearance-choice-art {width:49%;flex-shrink:0}
+}
+
+/* 柳枝留在标志旁的空白处，不覆盖栏目名。 */
+body.utopia-site header.blog-header .spring-canopy {left:calc(max(4.25%, (100% - 1380px)/2) + 85px); width:72px; height:76px; top:-6px; pointer-events:none}
+@media(max-width:1140px) {body.utopia-site header.blog-header .spring-canopy {display:none}}
+body.utopia-site :is(.custom-modal-content,.auth-modal-content) button.custom-modal-close {font:400 26px/1 var(--ui-type);border-radius:50%}
+body.utopia-site :is(.auth-modal-content,.studio-panel) input:not([type=file],[type=checkbox],[type=radio]) {
+  border:1px solid var(--ui-rule); background:var(--c-bg); padding:12px;
+}
+body.utopia-site .auth-modal-content .studio-password input:not([type=file]) {padding-right:74px}
+body.utopia-site .studio-panel .studio-panel-body .md-btn {font-size:16px}
+body.utopia-site .plain-summer {display:none}
+html[data-appearance=summer] body.utopia-site .plain-summer {
+  display:flex; justify-content:flex-end; align-items:center; gap:16px;
+  margin-top:6px; font:500 16px/1.4 var(--ui-type);
+}
+body.utopia-site .plain-summer button {
+  background:none; border:0; padding:0 4px; min-height:44px; color:var(--c-primary);
+  font:inherit; text-decoration:underline; text-underline-offset:5px; cursor:pointer;
+}
+body.utopia-site .plain-summer button[aria-pressed=true] {font-weight:700;text-decoration-thickness:3px}
+body.utopia-site .plain-summer button[aria-pressed=true]::before {content:'✓ ';font-weight:700}
+body.utopia-site .plain-summer button:hover {background:var(--ui-tint)}
+@media(max-width:760px) {
+  body.utopia-site .plain-picture {grid-row:1}
+  html[data-appearance=summer] body.utopia-site .plain-summer {margin:0;justify-content:center}
+  html[data-appearance=summer] body.utopia-site .plain-cover h1 {margin-top:2px}
+}
+
+html[data-copy=plain] body.utopia-site :is(.lab-footer .lab-brand span,.library-sidebar) {display:none}
+body.utopia-site #auth-modal .auth-form .studio-password input[id] {padding-right:76px}
+body.utopia-site .studio-password .studio-password-toggle {min-width:52px; right:8px}

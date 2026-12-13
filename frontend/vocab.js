@@ -56,11 +56,19 @@ function cancelLearningTransition() {
 
 function setLearningBusy(busy) {
   interactionBusy = busy;
+  const errorBox = document.querySelector('#vocab-study-error');
+  if (errorBox) { errorBox.textContent = ''; errorBox.classList.add('hidden'); }
   ['#btn-know', '#btn-unknown', '#btn-again', '#btn-pass', '#btn-next-only',
-    '#btn-spell-submit', '#btn-spell-skip', '#spell-input'].forEach(selector => {
+    '#btn-spell-submit', '#btn-spell-skip', '#spell-input', '#vocab-peek-btn'].forEach(selector => {
     const control = document.querySelector(selector);
     if (control) control.disabled = busy;
   });
+}
+
+function showStudyError(message) {
+  const box = document.querySelector('#vocab-study-error');
+  if (box) { box.textContent = message; box.classList.remove('hidden'); }
+  showToast(message);
 }
 
 function scheduleLearningTransition(action, delay) {
@@ -83,8 +91,7 @@ function stopUploadPolling() {
   parsePollingGeneration = null;
   parsePollErrors.clear();
   deletingVocabSets.clear();
-  const button = document.querySelector('#vocab-upload-btn');
-  if (button) button.disabled = false;
+  setUploadBusy(false);
 }
 
 function resetLearningState() {
@@ -124,6 +131,9 @@ function clearVocabSessionState() {
   activeVocabRequests.clear();
   vocabSets = [];
   vocabSetsLoaded = false;
+  document.querySelector('#vocab-import-open')?.classList.add('hidden');
+  const count = document.querySelector('#vocab-shelf-count');
+  if (count) count.textContent = '';
   const grid = document.querySelector('#vocab-sets-grid');
   if (grid) grid.textContent = '';
   importedSetId = null;
@@ -131,7 +141,7 @@ function clearVocabSessionState() {
   document.querySelector('#vocab-import-start')?.classList.add('hidden');
   if (window.GardenUI) window.GardenUI.closePanel(document.querySelector('#vocab-upload-section'));
   const status = document.querySelector('#vocab-upload-status');
-  if (status) status.textContent = '';
+  if (status) { status.textContent = ''; status.classList.add('hidden'); }
   ['#vocab-file-input', '#vocab-set-name'].forEach(selector => {
     const input = document.querySelector(selector);
     if (input) input.value = '';
@@ -211,9 +221,15 @@ function toggleOwnerUI() {
   }
 }
 
-function openVocabImport() {
+function openVocabImport(showStatus = false) {
   if (!isLoggedIn()) { openAuthModal('login'); return; }
   const section = document.querySelector('#vocab-upload-section');
+  if (!showStatus && !document.querySelector('#vocab-upload-btn')?.disabled) {
+    // 旧导入仍由词集列表轮询，新表单不显示上次的结果。
+    watchedImportSetId = importedSetId = null;
+    document.querySelector('#vocab-upload-status')?.classList.add('hidden');
+    document.querySelector('#vocab-import-start')?.classList.add('hidden');
+  }
   section?.classList.remove('hidden');
   if (window.GardenUI) window.GardenUI.openPanel(section, { title: '导入单词集', eyebrow: 'GROW YOUR COLLECTION' });
   else { section?.classList.remove('hidden'); document.querySelector('#vocab-file-input')?.focus(); }
@@ -222,7 +238,12 @@ function openVocabImport() {
 function updateVocabFileName() {
   const input = document.querySelector('#vocab-file-input');
   const name = document.querySelector('#vocab-file-name');
-  if (name) name.textContent = input?.files?.[0]?.name || '点击选择文件';
+  if (name) name.textContent = input?.files?.[0]?.name || '未选择文件';
+  if (input?.files?.[0]) {
+    watchedImportSetId = importedSetId = null;
+    document.querySelector('#vocab-upload-status')?.classList.add('hidden');
+    document.querySelector('#vocab-import-start')?.classList.add('hidden');
+  }
 }
 
 function toggleVocabPreview() {
@@ -240,7 +261,7 @@ function toggleVocabPreview() {
    =================================================================== */
 
 function bindVocabEvents() {
-  document.querySelector('#vocab-import-open')?.addEventListener('click', openVocabImport);
+  document.querySelector('#vocab-import-open')?.addEventListener('click', () => openVocabImport());
   document.querySelector('#vocab-file-input')?.addEventListener('change', updateVocabFileName);
   document.querySelector('#vocab-peek-btn')?.addEventListener('click', toggleVocabPreview);
   document.querySelector('#vocab-review-learn')?.addEventListener('click', () => switchMode('learn'));
@@ -253,7 +274,9 @@ function bindVocabEvents() {
   document.querySelector('#vocab-upload-btn')?.addEventListener('click', handleUpload);
   // Mode tabs
   document.querySelectorAll('.vocab-mode-tab').forEach(tab => {
-    tab.addEventListener('click', () => switchMode(tab.dataset.mode));
+    tab.addEventListener('click', () => {
+      if (tab.dataset.mode !== currentMode) switchMode(tab.dataset.mode, true);
+    });
   });
   // Back to sets
   document.querySelector('#vocab-back-btn')?.addEventListener('click', showSets);
@@ -267,7 +290,7 @@ function bindVocabEvents() {
   document.querySelector('#btn-spell-submit')?.addEventListener('click', handleSpellSubmit);
   document.querySelector('#btn-spell-skip')?.addEventListener('click', advanceSpell);
   document.querySelector('#spell-input')?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') handleSpellSubmit();
+    if (e.key === 'Enter' && !e.isComposing && !e.repeat) handleSpellSubmit();
   });
   // Restart / spell start
   document.querySelector('#btn-vocab-restart')?.addEventListener('click', restartLearning);
@@ -277,6 +300,7 @@ function bindVocabEvents() {
 }
 
 function handleKeyboard(e) {
+  if (e.defaultPrevented || e.target.closest?.('.blog-header, .blog-footer')) return;
   if (document.querySelector('#vocab-learn-section')?.classList.contains('hidden')) return;
   if (e.target.closest?.('.custom-modal-overlay, #auth-modal') || e.repeat) return;
   // 弹窗打开时快捷键交由弹窗处理；输入拼写时仍可用 Escape 退出。
@@ -384,6 +408,7 @@ function renderWatchedImport() {
   const status = document.querySelector('#vocab-upload-status');
   if (status) {
     status.classList.remove('hidden');
+    status.classList.remove('is-error');
     status.innerHTML = `<strong class="vocab-parse-name">${escapeHtml(set.name)}</strong>${parseStatusHTML(set)}`;
     bindParseRetries(status);
   }
@@ -456,10 +481,22 @@ function renderSets() {
     }
   }
   const count = document.querySelector('#vocab-shelf-count');
-  if (count) count.textContent = vocabSets.length ? String(vocabSets.length).padStart(2, '0') : '';
+  if (count) count.textContent = vocabSets.length ? String(vocabSets.length) : '';
+  document.querySelector('#vocab-import-open')?.classList.toggle('hidden', !isLoggedIn() || !vocabSets.length);
   if (!vocabSets.length) {
-    grid.innerHTML = `<div class="vocab-shelf-empty"><span class="vocab-empty-art" aria-hidden="true">Aa<span>↗</span></span><div><span class="section-kicker">YOUR FIRST CHAPTER</span><h3>${isLoggedIn() ? '第一份词集，从这里开始。' : '为自己留一间语言练习室。'}</h3><p>${isLoggedIn() ? '导入课程词表、阅读笔记，或一份想学的单词清单。' : '登录后导入自己的词表，用卡片和拼写，一点点记住。'}</p><button type="button" class="toggle-btn" id="vocab-empty-import">${isLoggedIn() ? '导入第一份词集' : '登录并开始'} <span aria-hidden="true">↗</span></button></div></div>`;
-    document.querySelector('#vocab-empty-import')?.addEventListener('click', openVocabImport);
+    const loggedIn = isLoggedIn();
+    grid.innerHTML = `<div class="vocab-shelf-empty">
+      <span class="vocab-empty-art" aria-hidden="true">Aa<span>✳</span></span>
+      <div><span class="section-kicker">YOUR FIRST CHAPTER</span>
+        ${loggedIn ? `<h3 data-plain="还没有词集">第一份词集，从这里开始。</h3>
+          <p data-plain="上传一份单词表，导入后就能看卡片、练拼写、复习生词。">导入课程词表、阅读笔记，或一份想学的单词清单。</p>`
+          : `<h3 data-plain="登录后可以背单词">为自己留一间语言练习室。</h3>
+          <p data-plain="用自己的词表练习单词卡片和拼写，学习进度会保存在账号里。">登录后导入自己的词表，用卡片和拼写，一点点记住。</p>`}
+        <button type="button" class="toggle-btn" id="vocab-empty-import" aria-haspopup="dialog">${loggedIn
+          ? '<span data-plain="导入单词表">导入第一份词集</span>'
+          : '<span data-plain="登录">登录并开始</span>'} <span aria-hidden="true">↗</span></button>
+      </div></div>`;
+    document.querySelector('#vocab-empty-import')?.addEventListener('click', () => openVocabImport());
     return;
   }
   let html = '';
@@ -469,25 +506,28 @@ function renderSets() {
     const id = Number(s.id);
     if (!Number.isSafeInteger(id)) continue;
     const importing = isParsingSet(s) || s.status === 'error';
+    const action = s.status === 'error' ? '重新上传' : importing ? '查看进度'
+      : pct >= 100 ? '再学一轮' : pct > 0 ? '继续学习' : '开始学习';
     index++;
     html += `
       <article class="blog-card vocab-set-card${importing ? ' vocab-set-importing' : ''}" data-set-id="${id}">
-        <div class="vocab-book-top"><span class="vocab-book-number">${String(index).padStart(2, '0')} / WORD COLLECTION</span><span class="vocab-book-arrow" aria-hidden="true">↗</span></div>
-        <h3><button type="button" class="card-open-btn" data-open-set="${id}" aria-controls="${importing ? 'vocab-upload-section' : 'vocab-learn-section'}"${importing ? ' aria-label="查看导入状态：' + escapeHtml(s.name) + '"' : ''}${deletingVocabSets.has(id) ? ' disabled' : ''}>${escapeHtml(s.name)}</button></h3>
-        ${importing ? parseStatusHTML(s) : `<p class="vocab-book-count">${Number(s.word_count) || 0} <span>个单词 · ${pct > 0 ? '继续上次的积累' : '等待第一次探索'}</span></p>
-        <div class="vocab-progress-bar"><div class="vocab-progress-fill" style="width:${pct}%"></div></div>`}
-        <div class="vocab-book-bottom"><span>${importing ? (s.status === 'error' ? '导入未完成' : '完成后可开始学习') : `已掌握 <strong>${pct}%</strong>`}</span>
+        <div class="vocab-book-info">
+          <span class="study-poetic vocab-book-number">${String(index).padStart(2, '0')} / WORD COLLECTION</span>
+          <h3 id="vocab-name-${id}">${escapeHtml(s.name)}</h3>
+          ${importing ? parseStatusHTML(s) : `<p class="vocab-book-count">${Number(s.word_count) || 0} <span>个单词</span><span class="study-poetic"> · ${pct > 0 ? '继续上次的积累' : '等待第一次探索'}</span> · 已掌握 <strong>${pct}%</strong></p>
+          <div class="vocab-progress-bar"><div class="vocab-progress-fill" style="width:${pct}%"></div></div>`}
+        </div>
+        <div class="vocab-book-bottom">
+          <button type="button" class="card-open-btn" data-open-set="${id}" aria-describedby="vocab-name-${id}" aria-controls="${importing ? 'vocab-upload-section' : 'vocab-learn-section'}"${importing ? ' aria-haspopup="dialog"' : ''}${deletingVocabSets.has(id) ? ' disabled' : ''}>${action}</button>
           ${(isLoggedIn() && (isOwner() || currentUser.user_id === s.user_id)) ? `<button type="button" class="delete-card-btn" data-del-set="${id}" aria-label="删除词集 ${escapeHtml(s.name)}"${deletingVocabSets.has(id) ? ' disabled' : ''}>删除</button>` : ''}
         </div>
       </article>`;
   }
   grid.innerHTML = html;
   bindParseRetries(grid);
-  // Click to enter learning
-  grid.querySelectorAll('.blog-card').forEach(card => {
-    card.addEventListener('click', (e) => {
-      if (e.target.closest('.delete-card-btn, [data-retry-parse]')) return;
-      const setId = parseInt(card.dataset.setId);
+  grid.querySelectorAll('[data-open-set]').forEach(button => {
+    button.addEventListener('click', () => {
+      const setId = Number(button.dataset.openSet);
       if (deletingVocabSets.has(setId)) return;
       enterSet(setId);
     });
@@ -542,7 +582,7 @@ async function enterSet(setId) {
       watchedImportSetId = Number(setId);
       renderSets();
       renderWatchedImport();
-      openVocabImport();
+      openVocabImport(true);
       ensureParsePolling();
       return;
     }
@@ -560,7 +600,7 @@ async function enterSet(setId) {
     document.querySelector('#vocab-upload-section').classList.add('hidden');
     document.querySelector('#vocab-learn-section').classList.remove('hidden');
     document.querySelector('#vocab-set-title').textContent = selectedSet.name;
-    switchMode('learn');
+    switchMode('learn', true);
     const section = document.querySelector('#vocab-learn-section');
     section.focus({ preventScroll: true });
     section.scrollIntoView({ block: 'start', behavior: 'auto' });
@@ -615,6 +655,13 @@ async function writeVocabProgress(wordId, path, payload) {
    Upload
    =================================================================== */
 
+function setUploadBusy(busy) {
+  ['#vocab-upload-btn', '#vocab-file-input', '#vocab-set-name'].forEach(selector => {
+    const control = document.querySelector(selector);
+    if (control) control.disabled = busy;
+  });
+}
+
 async function handleUpload() {
   if (!isLoggedIn()) { showToast('请先登录后再上传。'); openAuthModal('login'); return; }
   const fileInput = document.querySelector('#vocab-file-input');
@@ -623,17 +670,26 @@ async function handleUpload() {
   const btn = document.querySelector('#vocab-upload-btn');
   if (btn.disabled) return;
   const file = fileInput.files[0];
-  if (!file) { showToast('请选择文件'); return; }
+  if (!file || file.size > 5 * 1024 * 1024) {
+    watchedImportSetId = importedSetId = null;
+    document.querySelector('#vocab-import-start')?.classList.add('hidden');
+    statusEl.classList.remove('hidden');
+    statusEl.classList.add('is-error');
+    statusEl.textContent = !file ? '请先选择单词表。' : '文件超过 5 MB，请拆分后再导入。';
+    fileInput.focus();
+    return;
+  }
 
   const generation = ++uploadGeneration;
   const session = vocabSession();
   const isCurrentUpload = () => generation === uploadGeneration && session === vocabSession();
-  btn.disabled = true;
+  setUploadBusy(true);
   importedSetId = null;
   watchedImportSetId = null;
   document.querySelector('#vocab-import-start')?.classList.add('hidden');
   statusEl.classList.remove('hidden');
-  statusEl.innerHTML = '<span class="vocab-spinner"></span> 上传材料 · 正在传送文件…';
+  statusEl.classList.remove('is-error');
+  statusEl.innerHTML = '<span class="vocab-spinner"></span> <span data-plain="正在上传单词表…">上传材料 · 正在传送文件…</span>';
 
   const formData = new FormData();
   formData.append('file', file);
@@ -665,14 +721,15 @@ async function handleUpload() {
     fileInput.value = '';
     nameInput.value = '';
     const fileName = document.querySelector('#vocab-file-name');
-    if (fileName) fileName.textContent = '点击选择文件';
+    if (fileName) fileName.textContent = '未选择文件';
 
   } catch (e) {
     if (!isCurrentUpload()) return;
+    statusEl.classList.add('is-error');
     statusEl.textContent = '上传失败：' + e.message + '。请重试。';
     showToast('上传失败: ' + e.message);
   } finally {
-    if (isCurrentUpload()) btn.disabled = false;
+    if (isCurrentUpload()) setUploadBusy(false);
   }
 }
 
@@ -680,7 +737,7 @@ async function handleUpload() {
    Mode Switching
    =================================================================== */
 
-function switchMode(mode) {
+function switchMode(mode, resume = false) {
   if (!selectedSet || !['learn', 'spelling', 'review'].includes(mode)) return;
   cancelLearningTransition();
   currentMode = mode;
@@ -694,7 +751,7 @@ function switchMode(mode) {
   spellArea.classList.add('hidden');
   completeArea.classList.add('hidden');
 
-  if (mode === 'learn') startLearnMode();
+  if (mode === 'learn') startLearnMode(resume);
   else if (mode === 'spelling') startSpelling();
   else if (mode === 'review') startReviewMode();
 }
@@ -703,7 +760,7 @@ function switchMode(mode) {
    Learn Mode
    =================================================================== */
 
-function startLearnMode() {
+function startLearnMode(resume = false) {
   if (!selectedSet) return;
   cancelLearningTransition();
   document.querySelector('#vocab-card-area').classList.remove('hidden');
@@ -713,8 +770,9 @@ function startLearnMode() {
   roundNum = 0;
   totalLearned = 0;
   totalWrong = 0;
-  // Shuffle words
-  currentWords = shuffleArray([...selectedSet.words]);
+  // 从词集进入时跳过已掌握的词，全部掌握或手动重练时仍提供完整一轮。
+  const remaining = resume ? selectedSet.words.filter(word => !(vocabProgress[word.id]?.stage >= 1)) : [];
+  currentWords = shuffleArray(remaining.length ? remaining : [...selectedSet.words]);
   showCard();
   updateProgressBar();
   document.querySelector('#vocab-progress-text').textContent = `第 ${roundNum + 1} 轮 · ${currentWords.length} 词`;
@@ -758,7 +816,7 @@ function showCard() {
   if (word.example_en) {
     backHTML += `
       <div class="vocab-example-box">
-        <div class="vocab-example-label">IN CONTEXT · 例句</div>
+        <div class="vocab-example-label" data-plain="例句">IN CONTEXT · 例句</div>
         <div class="vocab-example-en">${escapeHtml(word.example_en)}</div>
         ${word.example_zh ? `<div class="vocab-example-zh">${escapeHtml(word.example_zh)}</div>` : ''}
       </div>`;
@@ -820,7 +878,7 @@ async function handleKnow(knew) {
   } catch (error) {
     if (!isCurrentVocabOperation(generation, session)) return;
     setLearningBusy(false);
-    showToast('学习进度未保存：' + error.message);
+    showStudyError('学习进度未保存：' + error.message);
   }
 }
 
@@ -848,7 +906,7 @@ async function handleRating(rating) {
   } catch (error) {
     if (!isCurrentVocabOperation(generation, session)) return;
     setLearningBusy(false);
-    showToast('学习进度未保存：' + error.message);
+    showStudyError('学习进度未保存：' + error.message);
   }
 }
 
@@ -889,8 +947,9 @@ function updateProgressBar() {
 function showCompletion() {
   document.querySelector('#vocab-card-area').classList.add('hidden');
   document.querySelector('#vocab-complete-area').classList.remove('hidden');
-  document.querySelector('#vocab-complete-title').textContent =
-    roundNum > 0 ? `这一组，记住了。共 ${roundNum + 1} 轮` : '这一轮，完成了。';
+  document.querySelector('#vocab-complete-title').innerHTML = roundNum > 0
+    ? `<span data-plain="已完成 ${roundNum + 1} 轮卡片练习">这一组，记住了。共 ${roundNum + 1} 轮</span>`
+    : '<span data-plain="卡片练习已完成">这一轮，完成了。</span>';
   document.querySelector('#vocab-complete-stats').textContent =
     `认识 ${totalLearned} 词 · 不认识 ${totalWrong} 词`;
   spellWords = selectedSet.words.filter(w => {
@@ -956,7 +1015,11 @@ async function handleSpellSubmit() {
   if (!word) return;
   const input = document.querySelector('#spell-input');
   const answer = input.value.trim();
-  if (!answer) return;
+  if (!answer) {
+    document.querySelector('#spell-result').textContent = '请输入答案，或选择「先跳过」。';
+    input.focus();
+    return;
+  }
 
   const resultEl = document.querySelector('#spell-result');
   const correct = answer.toLowerCase() === word.word.toLowerCase().trim();
@@ -982,7 +1045,7 @@ async function handleSpellSubmit() {
     }
   } else {
     input.className = 'vocab-spell-input wrong';
-    resultEl.innerHTML = `再记一次，正确答案： <strong>${escapeHtml(word.word)}</strong>`;
+    resultEl.innerHTML = `<span data-plain="正确答案是">再记一次，正确答案：</span> <strong>${escapeHtml(word.word)}</strong>`;
     resultEl.className = 'vocab-spell-result wrong';
     spellStats.wrong++;
     scheduleLearningTransition(advanceSpell, 2000);
@@ -1000,7 +1063,7 @@ function advanceSpell() {
 function endSpelling() {
   document.querySelector('#vocab-spell-area').classList.add('hidden');
   document.querySelector('#vocab-complete-area').classList.remove('hidden');
-  document.querySelector('#vocab-complete-title').textContent = '拼写练习，完成。';
+  document.querySelector('#vocab-complete-title').innerHTML = '<span data-plain="拼写练习已完成">拼写练习，完成。</span>';
   document.querySelector('#vocab-complete-stats').textContent =
     `正确 ${spellStats.correct} 词 · 错误 ${spellStats.wrong} 词`;
   document.querySelector('#btn-vocab-spell-start').style.display = 'none';

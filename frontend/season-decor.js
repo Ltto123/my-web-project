@@ -44,6 +44,10 @@
     return node;
   }
   function placeNearReading(node) {
+    if (window.UIcopy?.plain) {
+      document.querySelector('.garden-footer')?.before(node);
+      return;
+    }
     const journal = document.querySelector(isLab ? '.lab-collection' : '#journal');
     const intro = document.querySelector('.inner-intro');
     if (journal) journal.before(node);
@@ -99,6 +103,7 @@
     ({ spring, summer, autumn, winter })[current](footer);
   }
   document.addEventListener('appearance-changed', sync);
+  document.addEventListener('copy-changed', () => { current = ''; sync(); });
   document.addEventListener('visibilitychange', () => document.body.classList.toggle('season-page-hidden', document.hidden));
   sync();
 })();

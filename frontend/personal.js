@@ -73,7 +73,13 @@ async function togglePersonalLike(postId) {
     if (result.code === 0) {
       const post = personalPosts.find(p => p.id === postId);
       if (post) { post.like_count = result.data.like_count; post.liked = result.data.liked; }
-      renderPersonalList();
+      const button = document.querySelector(`#personal-list [data-id="${postId}"][data-action="like"]`);
+      if (button) {
+        button.setAttribute("aria-pressed", String(result.data.liked));
+        button.classList.toggle("liked", result.data.liked);
+        button.querySelector(".like-label").textContent = result.data.liked ? "已点赞" : "点赞";
+        button.querySelector(".like-count").textContent = result.data.like_count;
+      }
       showToast(result.data.liked ? "已点赞" : "已取消点赞", "success");
     }
   } catch (error) {
@@ -87,35 +93,43 @@ async function togglePersonalLike(postId) {
 function renderPersonalList() {
   const list = document.querySelector("#personal-list");
   if (!list) return;
-  if (!personalPosts.length) { list.innerHTML = '<div class="studio-empty"><span class="studio-empty-mark" aria-hidden="true">✳</span><h3>留白，也是生活的一部分。</h3><p>新的手记，会从某个平常的瞬间开始。</p></div>'; return; }
+  if (!personalPosts.length) { list.innerHTML = '<div class="studio-empty"><span class="studio-empty-mark" aria-hidden="true">✳</span><h3 data-plain="暂无动态。">留白，也是生活的一部分。</h3><p class="reading-poetic">新的手记，会从某个平常的瞬间开始。</p></div>'; return; }
   let html = "";
   for (const post of personalPosts) {
     let imagesHtml = "";
     if (post.image_urls?.length) {
       imagesHtml = '<div class="image-grid">' +
-        post.image_urls.map(safeFileUrl).filter(Boolean).map(u => `<img src="${escapeHtml(u)}" class="post-thumb" alt="图片" role="button" tabindex="0" aria-label="查看完整图片" aria-haspopup="dialog" data-full="${escapeHtml(u)}" loading="lazy" decoding="async" />`).join("") +
+        post.image_urls.map(safeFileUrl).filter(Boolean).map((u, i) => `<img src="${escapeHtml(u)}" class="post-thumb" alt="动态配图 ${i + 1}" role="button" tabindex="0" aria-label="放大查看第 ${i + 1} 张图片" aria-haspopup="dialog" data-full="${escapeHtml(u)}" loading="lazy" decoding="async" />`).join("") +
         '</div>';
     }
     let filesHtml = "";
     if (post.file_urls?.length) {
       filesHtml = '<div class="file-list">' +
-        post.file_urls.map(safeFileUrl).filter(Boolean).map(u => { const n = u.split("/").pop(); return `<a href="${escapeHtml(u)}" class="file-link" download rel="noopener">📎 ${escapeHtml(n)}</a>`; }).join("") +
+        post.file_urls.map(safeFileUrl).filter(Boolean).map(u => {
+          const name = u.split("/").pop().split(/[?#]/)[0];
+          return `<a href="${escapeHtml(u)}" class="file-link" download rel="noopener"><strong>下载附件 ↓</strong><span>${escapeHtml(name)}</span></a>`;
+        }).join("") +
         '</div>';
     }
     const likeBtnClass = post.liked ? "like-btn-card liked" : "like-btn-card";
-    const likeBtnText = post.liked ? "♥" : "♡";
-    const deleteBtnHtml = isOwner() ? `<button class="delete-card-btn" data-id="${post.id}">删除</button>` : "";
+    const deleteBtnHtml = isOwner() ? `<button class="delete-card-btn" data-id="${post.id}">删除动态</button>` : "";
     html += `
       <article class="blog-card" data-id="${post.id}">
         <div class="card-meta">
           <span class="card-author">${escapeHtml(post.author)}</span>
           <span class="card-date">${formatPostDate(post.created_at)}</span>
-          <button type="button" class="${likeBtnClass}" data-id="${post.id}" data-action="like" aria-label="${post.liked ? '取消点赞' : '点赞'}">${likeBtnText} <span class="like-count">${post.like_count || 0}</span></button>
-          <button type="button" class="comment-btn-card" data-id="${post.id}" data-action="comment" aria-label="查看评论">回应 ${post.comment_count || 0}</button>
         </div>
         <div class="card-content markdown-body">${renderMarkdown(post.content)}</div>
         ${imagesHtml}${filesHtml}
-        <div class="card-footer">${deleteBtnHtml}</div>
+        <div class="card-footer reading-actions">
+          <button type="button" class="${likeBtnClass} reading-btn" data-id="${post.id}" data-action="like" aria-pressed="${Boolean(post.liked)}">
+            <span class="like-label">${post.liked ? "已点赞" : "点赞"}</span><span class="like-count">${post.like_count || 0}</span>
+          </button>
+          <button type="button" class="comment-btn-card reading-btn" data-id="${post.id}" data-action="comment" aria-haspopup="dialog">
+            查看评论 <span class="comment-count">${post.comment_count || 0}</span>
+          </button>
+          ${deleteBtnHtml}
+        </div>
       </article>`;
   }
   list.innerHTML = html;
@@ -136,7 +150,7 @@ async function openPersonalDetail(postId) {
   modal.restoreFocusTarget = () => document.querySelector(`[data-action="comment"][data-id="${postId}"]`);
   modal.innerHTML = `
     <div class="custom-modal-content">
-      <div class="reader-bar"><span>LTTO / A FRAGMENT OF LIFE</span><button type="button" class="custom-modal-close" aria-label="关闭详情">×</button></div><div class="reader-body">
+      <div class="reader-bar"><span data-plain="动态评论">LTTO / A FRAGMENT OF LIFE</span><button type="button" class="custom-modal-close" aria-label="关闭详情">×</button></div><div class="reader-body">
       <div class="card-meta">
         <span>${escapeHtml(post.author)} · ${formatPostDate(post.created_at)}</span>
       </div>
@@ -144,9 +158,11 @@ async function openPersonalDetail(postId) {
       </div><section class="comments-section">
         <h3 class="comments-title">评论 (${comments.length})</h3>
         <div class="comments-list">${renderCommentsList(comments)}</div>
-        <div class="comment-login ${isLoggedIn() ? 'hidden' : ''}" data-comment-login><span>把你的想法，留在这里。</span><button type="button" class="studio-secondary">登录后回应 ↗</button></div><form class="comment-form2">
-          <textarea class="form-input form-textarea" rows="2" maxlength="500" placeholder="${isLoggedIn() ? "写下你的评论..." : "登录后可评论"}" ${isLoggedIn() ? "" : "disabled"}></textarea>
-          <button type="submit" class="toggle-btn" ${isLoggedIn() ? "" : "disabled"}>发布</button>
+        <form class="comment-form2">
+          <div class="comment-login ${isLoggedIn() ? 'hidden' : ''}" data-comment-login><span class="reading-poetic">把你的想法，留在这里。</span><button type="button" class="studio-secondary" data-plain="登录后评论">登录后回应 ↗</button></div>
+          <label class="comment-label" for="personal-comment">写评论</label>
+          <textarea id="personal-comment" class="form-input form-textarea" rows="2" required maxlength="500" placeholder="${isLoggedIn() ? "最多 500 字" : "登录后可评论"}" ${isLoggedIn() ? "" : "disabled"}></textarea>
+          <button type="submit" class="toggle-btn" ${isLoggedIn() ? "" : "disabled"}>发布评论</button>
         </form>
       </section>
     </div>`;
@@ -154,13 +170,16 @@ async function openPersonalDetail(postId) {
   modal.querySelector(".custom-modal-close").addEventListener("click", () => modal.remove());
   modal.addEventListener("click", (e) => { if (e.target === modal) modal.remove(); });
   let submitting = false;
-  modal.querySelector(".comment-form2").addEventListener("submit", async (e) => {
+  const form = modal.querySelector(".comment-form2");
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!isLoggedIn()) { showToast("请先登录"); return; }
     const ta = modal.querySelector("textarea");
     const c = ta.value.trim();
-    if (!c || submitting) return;
+    if (submitting) return;
+    if (!c) { showToast("请先填写评论。"); ta.focus(); return; }
     submitting = true;
+    form.dataset.submitting = "true";
     const session = currentUser.token;
     const button = modal.querySelector('button[type="submit"]');
     button.disabled = true;
@@ -171,12 +190,14 @@ async function openPersonalDetail(postId) {
       modal.querySelector('.comments-list').innerHTML = renderCommentsList(comments);
       modal.querySelector('.comments-title').textContent = `评论 (${comments.length})`;
       if (ta.value.trim() === c) ta.value = '';
-      post.comment_count = comments.length;
-      renderPersonalList();
+      const current = personalPosts.find(p => p.id === postId);
+      if (current) current.comment_count = comments.length;
+      const count = document.querySelector(`#personal-list [data-id="${postId}"] .comment-count`);
+      if (count) count.textContent = comments.length;
       showToast('评论成功！', 'success');
     } catch (error) {
       if (modal.isConnected && session === currentUser?.token) showToast('评论失败：' + error.message);
-    } finally { submitting = false; button.disabled = !isLoggedIn(); }
+    } finally { submitting = false; delete form.dataset.submitting; button.disabled = !isLoggedIn(); }
   });
 }
 
@@ -212,7 +233,7 @@ function initInteractions() {
       if (!isLoggedIn()) { showToast("请先登录后再删除。"); openAuthModal("login"); return; }
       if (!isOwner()) { showToast("仅博主可删除动态。"); return; }
       const targetId = deleteBtn.getAttribute("data-id");
-      if (deleteBtn.disabled || !await (typeof GardenUI !== "undefined" ? GardenUI.confirm({title:"删除这则手记？",message:"手记与相关评论会被移除，无法恢复。",confirmText:"删除手记",danger:true}) : confirm("确定要删除这条内容吗？"))) return;
+      if (deleteBtn.disabled || !await (typeof GardenUI !== "undefined" ? GardenUI.confirm({title:UIcopy.text("删除这条动态？","删除这则手记？"),message:"内容及评论会被永久删除，无法恢复。",confirmText:UIcopy.text("删除动态","删除手记"),danger:true}) : confirm("确定要删除这条内容吗？"))) return;
       deleteBtn.disabled = true;
       try {
         await requestJson(`${API_BASE}/api/v1/personal/${targetId}`, { method: "DELETE", headers: getAuthHeaders() });
@@ -222,12 +243,20 @@ function initInteractions() {
       return;
     }
     const likeBtn = e.target.closest("[data-action='like']");
-    if (likeBtn) { e.stopPropagation(); await togglePersonalLike(parseInt(likeBtn.getAttribute("data-id"))); return; }
     const commentBtn = e.target.closest("[data-action='comment']");
-    if (commentBtn) { e.stopPropagation(); await openPersonalDetail(parseInt(commentBtn.getAttribute("data-id"))); return; }
-    if (e.target.closest('a, button, input, textarea')) return;
-    const card = e.target.closest(".blog-card");
-    if (card) { await openPersonalDetail(parseInt(card.getAttribute("data-id"))); }
+    const button = likeBtn || commentBtn;
+    if (!button || button.disabled) return;
+    e.stopPropagation();
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    try {
+      const id = Number(button.dataset.id);
+      if (likeBtn) await togglePersonalLike(id);
+      else await openPersonalDetail(id);
+    } finally {
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+    }
   });
 
   document.querySelector("#publish-section")?.classList.toggle("hidden", !isOwner());
@@ -237,7 +266,7 @@ function initInteractions() {
     if (!isOwner()) { showToast("仅博主可发布动态。"); return; }
     if (personalPublishBusy) return;
     const content = document.querySelector("#personal-content").value.trim();
-    if (!content) return;
+    if (!content) { showToast("请填写动态正文。"); return; }
     const imageFiles = document.querySelector("#image-input")?.files || [];
     const fileFiles = document.querySelector("#file-input")?.files || [];
     const session = currentUser.token;
@@ -259,7 +288,7 @@ function initInteractions() {
         method: "POST", headers: getAuthHeaders(),
         body: JSON.stringify({ content, image_urls: imageUrls, file_urls: fileUrls }),
       });
-      if (session === currentUser?.token) { e.target.reset(); await loadPersonalPosts(); if (typeof GardenUI !== 'undefined') GardenUI.closePanel('#publish-section'); showToast('手记已发布', 'success'); }
+      if (session === currentUser?.token) { e.target.reset(); await loadPersonalPosts(); if (typeof GardenUI !== 'undefined') GardenUI.closePanel('#publish-section'); showToast(UIcopy.text("动态已发布","手记已发布"), "success"); }
     } catch (error) { showToast('发布失败：' + error.message); }
     finally { personalPublishBusy = false; if (button) button.disabled = false; }
   });

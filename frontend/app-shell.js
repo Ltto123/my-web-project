@@ -40,6 +40,7 @@
 
   const focusableSelector = 'a[href], button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), [tabindex="0"]';
   let dialogs = [];
+  let dialogId = 0;
   const openers = new WeakMap();
   const backgroundState = new Map();
   const visible = element => !element.closest(".hidden") && element.getClientRects().length > 0;
@@ -52,10 +53,16 @@
       const panel = overlay.querySelector(".auth-modal-content, .custom-modal-content") || overlay;
       panel.setAttribute("role", "dialog");
       panel.setAttribute("aria-modal", "true");
-      panel.setAttribute("aria-label", overlay.id === "auth-modal" ? "登录或注册" : panel.querySelector("h1, h2")?.textContent || "内容详情");
+      if (!panel.hasAttribute("aria-labelledby") && !panel.hasAttribute("aria-label")) {
+        const heading = panel.querySelector("#auth-heading, h1, h2");
+        if (heading) {
+          if (!heading.id) heading.id = "dialog-title-" + (++dialogId);
+          panel.setAttribute("aria-labelledby", heading.id);
+        } else panel.setAttribute("aria-label", overlay.id === "auth-modal" ? "登录或注册" : "内容详情");
+      }
       panel.tabIndex = -1;
       overlay.querySelectorAll(".custom-modal-close").forEach(close => {
-        close.setAttribute("aria-label", "关闭窗口");
+        if (!close.getAttribute("aria-label")) close.setAttribute("aria-label", "关闭窗口");
         if (close.tagName !== "BUTTON") { close.setAttribute("role", "button"); close.tabIndex = 0; }
       });
       ([...panel.querySelectorAll("input:not([type=hidden])")].find(visible) || panel).focus({ preventScroll: true });

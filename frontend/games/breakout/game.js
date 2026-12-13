@@ -1,5 +1,6 @@
 (function () {
     'use strict';
+    const UIcopy = window.UIcopy || { text: (_, original) => original };
     const { Game, WIDTH, HEIGHT, LEVEL_NAMES } = window.BreakoutCore;
     const game = new Game();
     const store = window.BreakoutStorage.createStore();
@@ -134,18 +135,18 @@
         switch (game.status) {
             case 'playing': setText('status', '进行中 · 用挡板边缘改变反弹方向'); return;
             case 'paused':
-                kicker = '休息一下'; title = '球场已暂停'; description = '小球与道具倒计时都已停下。\n准备好后，继续这一回合。'; button = '继续游戏'; status = '已暂停 · 点击继续，或按 P'; break;
+                kicker = UIcopy.text('暂停', '休息一下'); title = '球场已暂停'; description = '小球与道具倒计时都已停下。\n准备好后，继续这一回合。'; button = '继续游戏'; status = '已暂停 · 点击继续，或按 P'; break;
             case 'level-cleared':
-                kicker = 'CLEAR / +' + 100; title = '这一关，漂亮收尾'; description = '下一关：' + LEVEL_NAMES[game.level + 1] + '\n生命保留，道具效果重新开始。'; button = '前往第 ' + (game.level + 2) + ' 关'; status = '第 ' + (game.level + 1) + ' 关完成 · 奖励 100 分'; break;
+                kicker = 'CLEAR / +' + 100; title = UIcopy.text('本关通过', '这一关，漂亮收尾'); description = '下一关：' + LEVEL_NAMES[game.level + 1] + '\n生命保留，道具效果重新开始。'; button = '前往第 ' + (game.level + 2) + ' 关'; status = '第 ' + (game.level + 1) + ' 关完成 · 奖励 100 分'; break;
             case 'won':
-                kicker = 'ALL CLEAR / 四关完成'; title = '每一道留白，都有回响'; description = '本局获得 ' + game.score + ' 分。\n四个小球场，全部完成。'; button = '再玩一局'; status = '四关通关 · 得分 ' + game.score; break;
+                kicker = 'ALL CLEAR / 四关完成'; title = UIcopy.text('已通过全部关卡', '每一道留白，都有回响'); description = '本局获得 ' + game.score + ' 分。\n四个小球场，全部完成。'; button = '再玩一局'; status = '四关通关 · 得分 ' + game.score; break;
             case 'lost':
-                kicker = '下一次，再接稳一点'; title = '本局结束'; description = '本局获得 ' + game.score + ' 分。\n试试用挡板中间接球，让角度更稳。'; button = '再试一次'; status = '生命用尽 · 本局得分 ' + game.score; break;
+                kicker = UIcopy.text('没有剩余生命', '下一次，再接稳一点'); title = '本局结束'; description = '本局获得 ' + game.score + ' 分。\n试试用挡板中间接球，让角度更稳。'; button = '再试一次'; status = '生命用尽 · 本局得分 ' + game.score; break;
             default:
                 kicker = '第 ' + (game.level + 1) + ' 关 / ' + LEVEL_NAMES[game.level];
-                title = game.lives < 3 ? '还有 ' + game.lives + ' 次机会' : '从一次反弹开始';
+                title = game.lives < 3 ? '还有 ' + game.lives + ' 次机会' : UIcopy.text('准备发球', '从一次反弹开始');
                 description = '移动挡板，接住落下的小球。\n击中挡板两侧，可以改变球的方向。';
-                button = '发球 · 开始'; status = '准备发球 · 剩余 ' + game.lives + ' 条生命';
+                button = UIcopy.text('发球', '发球 · 开始'); status = '准备发球 · 剩余 ' + game.lives + ' 条生命';
         }
         setText('overlay-kicker', kicker); setText('overlay-title', title);
         setText('overlay-description', description); action.textContent = button; setText('status', status);
@@ -290,6 +291,7 @@
     window.addEventListener('blur', () => pause(true));
     document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
     window.addEventListener('pagehide', () => pause(true));
+    document.addEventListener('copy-changed', syncUI);
     window.addEventListener('pageshow', () => { syncUI(); render(); });
     window.addEventListener('resize', resize);
     window.addEventListener('storage', event => {

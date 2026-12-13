@@ -2,27 +2,27 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
+  <script src="../../copy-mode.js?v=20261213"></script>
   <script src="../../appearance-bootstrap.js?v=20261023s5"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="在纸色棋盘上玩一局贪吃蛇。经典撞墙、轻松穿墙，支持键盘与手机触控。">
-  <title>贪吃蛇 · Ltto 实验室</title>
+  <title data-plain="贪吃蛇 · 游戏与休闲 · Ltto">贪吃蛇 · Ltto 实验室</title>
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../arcade.css?v=20261027">
   <link rel="stylesheet" href="game.css">
   <link rel="stylesheet" href="../../seasons.css?v=20261023s5">
-  <link rel="stylesheet" href="../../arcade-theme.css?v=20261028s1">
-  <script src="../../arcade-theme.js?v=20261028s1" defer></script>
+  <link rel="stylesheet" href="../../arcade-theme.css?v=20261213">
+  <script src="../../arcade-theme.js?v=20261213" defer></script>
 </head>
 <body class="arcade-game utopia-site" data-game="snake">
   <main class="arcade-shell snake-shell">
     <nav class="arcade-topbar" aria-label="游戏导航">
-      <a class="arcade-brand" href="../../lab">LTTO / 实验室</a>
-      <a class="snake-back" href="../../lab">← 返回实验室</a>
+      <a class="arcade-brand snake-back" href="../../lab" data-plain="← 返回游戏与休闲">← 返回实验室</a><button type="button" data-copy-toggle data-plain="看诗意版">看实话版</button>
     </nav>
     <header class="snake-heading">
       <p class="arcade-kicker">SNAKE</p>
       <h1 class="arcade-title">贪吃蛇</h1>
-      <p class="arcade-description">一格一格向前，给自己留条退路。</p>
+      <p class="arcade-description" data-plain="用方向键或滑动转向，吃食物变长，别撞到自己。">一格一格向前，给自己留条退路。</p>
     </header>
 
     <div class="snake-layout">
@@ -49,7 +49,7 @@
         </div>
         <div class="snake-settings">
           <label for="mode">玩法<select id="mode"><option value="classic">经典撞墙</option><option value="wrap">轻松穿墙</option></select></label>
-          <label for="speed">速度<select id="speed"><option value="slow">慢速 · 从容</option><option value="normal" selected>标准 · 刚好</option><option value="fast">快速 · 挑战</option></select></label>
+          <label for="speed">速度<select id="speed"><option value="slow" data-plain="慢速">慢速 · 从容</option><option value="normal" selected data-plain="标准">标准 · 刚好</option><option value="fast" data-plain="快速">快速 · 挑战</option></select></label>
         </div>
         <p class="arcade-help snake-setting-note">暂停后可修改选项，修改会开始新一局。</p>
 
@@ -63,7 +63,7 @@
         <label class="snake-swipe"><input id="swipe" type="checkbox" checked>允许在棋盘上滑动转向</label>
 
         <div class="snake-rules" id="controls-help">
-          <h2>给下一步留点余地</h2>
+          <h2 data-plain="操作和规则">给下一步留点余地</h2>
           <p>方向键或 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 转向，<kbd>空格</kbd> / <kbd>P</kbd> 暂停或继续。</p>
           <p id="mode-help">经典模式中，碰到边缘或自己的身体就结束。吃满棋盘即获胜。</p>
           <p>不能直接掉头。快速连按的两个转向会依次执行。</p>
@@ -73,9 +73,9 @@
     </div>
     <noscript><p>请启用 JavaScript 后开始游戏。</p></noscript>
   </main>
-  <script src="../../arcade.js?v=20261027"></script>
+  <script src="../../arcade.js?v=20261213"></script>
   <script src="core.js"></script>
   <script src="storage.js"></script>
-  <script src="game.js"></script>
+  <script src="game.js?v=20261213"></script>
 </body>
 </html>

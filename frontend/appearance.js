@@ -13,6 +13,35 @@
   const allowed = new Set(choices.map(choice => choice.id));
   const normalize = value => allowed.has(value) ? value : 'art';
   let current = normalize(root.dataset.appearance);
+  const sceneKey = 'garden_summer_scene';
+  function selectScene(value, persist = true) {
+    const scene = value === 'meadow' ? 'meadow' : 'sea';
+    if (root.dataset.summerScene === scene) return;
+    root.dataset.summerScene = scene;
+    if (persist) safeStorage.setItem(sceneKey, scene);
+    updateSelection();
+    document.dispatchEvent(new CustomEvent('summer-scene-changed', { detail: { scene } }));
+  }
+  function settings() {
+    if (!overlay) return;
+    const tone = overlay.querySelector('[data-tone-button]');
+    tone.textContent = document.body.classList.contains('dark-theme') ? '切到浅色' : '切到深色';
+    const motion = document.querySelector('#motion-toggle');
+    const pause = overlay.querySelector('[data-motion-button]');
+    pause.disabled = !motion || motion.disabled;
+    pause.textContent = pause.disabled ? '系统已减少动效' :
+      motion.getAttribute('aria-pressed') === 'true' ? '开启动效' : '暂停动效';
+    const atmosphere = document.querySelector('.atmosphere-toggle');
+    const effect = overlay.querySelector('[data-effect-button]');
+    effect.hidden = !atmosphere || pause.disabled;
+    effect.disabled = !atmosphere || atmosphere.disabled;
+    effect.textContent = (atmosphere?.getAttribute('aria-pressed') === 'true' ? '暂停' : '开启') +
+      (current === 'winter' ? '炉火' : '凉风');
+    overlay.querySelector('.scene-options').hidden = current !== 'summer';
+    overlay.querySelectorAll('[data-scene-option]').forEach(item => {
+      item.setAttribute('aria-pressed', String(root.dataset.summerScene === item.dataset.sceneOption));
+    });
+  }
   let overlay = null;
   let trigger = document.querySelector('#appearance-btn');
 
@@ -23,6 +52,7 @@
       button.setAttribute('aria-pressed', String(button.dataset.chooseAppearance === current));
     });
     const status = overlay?.querySelector('.appearance-status');
+    settings();
     if (status) status.textContent = `当前外观 · ${chosen.name}`;
   }
 
@@ -60,6 +90,7 @@
     header.append(element('span', 'appearance-eyebrow', 'A PLACE TO BELONG'));
     const title = element('h2', '', '今天，想住在哪个季节？');
     title.id = 'appearance-title';
+    title.dataset.plain = '选择外观';
     header.append(title, element('p', '', '挑一处喜欢的风景，让它陪你翻过每一页。'));
     const closeButton = element('button', 'custom-modal-close appearance-close', '×');
     closeButton.type = 'button';
@@ -91,15 +122,27 @@
       button.addEventListener('click', () => apply(choice.id));
       grid.append(button);
     });
+    const preferences = element('div', 'appearance-preferences');
+    preferences.innerHTML = '<div class="scene-options" role="group" aria-label="夏季风景"><button type="button" data-scene-option="sea">去看海</button><button type="button" data-scene-option="meadow">去那拉提</button></div><div class="theme-options"><button type="button" data-tone-button></button><button type="button" data-motion-button></button><button type="button" data-effect-button></button></div>';
+    preferences.addEventListener('click', event => {
+      const target = event.target.closest('button');
+      if (!target) return;
+      if (target.dataset.sceneOption) selectScene(target.dataset.sceneOption);
+      else if (target.hasAttribute('data-tone-button')) document.querySelector('#theme-btn')?.click();
+      else if (target.hasAttribute('data-motion-button')) document.querySelector('#motion-toggle')?.click();
+      else document.querySelector('.atmosphere-toggle')?.click();
+      queueMicrotask(settings);
+    });
     const footer = element('footer', 'appearance-footer');
     const status = element('p', 'appearance-status');
     status.setAttribute('role', 'status');
     status.setAttribute('aria-live', 'polite');
     const done = element('button', 'studio-primary appearance-done', '就在这里，慢慢逛');
+    done.dataset.plain = '完成';
     done.type = 'button';
     done.addEventListener('click', close);
     footer.append(status, done);
-    panel.append(header, grid, footer);
+    panel.append(header, grid, preferences, footer);
     overlay.append(panel);
     overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
     overlay.addEventListener('dialog-dismiss', event => { event.preventDefault(); close(); });
@@ -121,13 +164,34 @@
   trigger.setAttribute('aria-expanded', 'false');
   trigger.addEventListener('click', open);
   window.addEventListener('storage', event => {
+    if (event.key === sceneKey || event.key === null) {
+      safeStorage.sync(sceneKey);
+      selectScene(safeStorage.getItem(sceneKey), false);
+    }
+    if (event.key?.startsWith('garden_atmosphere_') || event.key === null) setTimeout(settings, 0);
     if (event.key !== storageKey && event.key !== null) return;
     safeStorage.sync(storageKey);
     apply(safeStorage.getItem(storageKey), false);
   });
   window.addEventListener('pageshow', event => {
-    if (event.persisted) apply(safeStorage.getItem(storageKey), false);
+    if (!event.persisted) return;
+    safeStorage.sync(sceneKey);
+    safeStorage.sync(storageKey);
+    selectScene(safeStorage.getItem(sceneKey), false);
+    apply(safeStorage.getItem(storageKey), false);
   });
-  window.BlogAppearance = Object.freeze({ apply, open, close, get current() { return current; } });
+  document.addEventListener('tone-changed', settings);
+  document.addEventListener('appearance-changed', () => queueMicrotask(settings));
+  document.addEventListener('motion-changed', () => queueMicrotask(settings));
+  window.BlogAppearance = Object.freeze({
+    apply, open, close, selectScene,
+    get current() { return current; },
+    get summerScene() { return root.dataset.summerScene; },
+    get cover() {
+      return current === 'summer' && this.summerScene === 'meadow'
+        ? 'assets/seasons/meadow-v6.webp' : choices.find(item => item.id === current).image;
+    }
+  });
+  selectScene(safeStorage.getItem(sceneKey), false);
   apply(safeStorage.getItem(storageKey), false);
 })();

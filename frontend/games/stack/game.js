@@ -1,6 +1,7 @@
 /* 页面控制与 Canvas 2D 绘制；只在本地浏览器运行。 */
 (function () {
     "use strict";
+    const UIcopy = window.UIcopy || { text: (_, original) => original };
     const Core = window.StackCore;
     const $ = (id) => document.getElementById(id);
     const canvas = $("tower");
@@ -49,7 +50,6 @@
     const paper = color("--stack-paper");
     const grid = color("--stack-grid");
     const shadow = color("--stack-shadow");
-    const mutedInk = color("--arcade-muted");
     const palette = ["sage", "gold", "rose", "blue", "moss"].map((name) => ["top", "front", "side"].map((face) => color(`--stack-${name}-${face}`)));
     let audio = null;
     let audioBusy = false;
@@ -106,6 +106,7 @@
         try { window.Arcade?.recordBest({ value: best, label: `${best} 层`, mode: "classic", higherIsBetter: true }); }
         catch (_) { /* 公共纪录失败不影响游戏 */ }
     }
+    let lastMessage;
     function update(message) {
         field.dataset.status = state.status;
         $("score").textContent = String(state.score);
@@ -113,26 +114,28 @@
         const width = state.layers.at(-1).width;
         $("width-label").textContent = `${(width / 2).toFixed(width < 20 ? 1 : 0)}%`;
         $("width-meter").value = width;
-        $("combo").textContent = state.streak ? `连续完美 × ${state.streak}` : "寻找节奏";
+        $("combo").textContent = state.streak ? `连续完美 × ${state.streak}` : UIcopy.text('等待对齐', '寻找节奏');
         $("pause").disabled = state.status === "ready" || state.status === "gameover";
         $("pause").innerHTML = `${state.status === "paused" ? "继续" : "暂停"} <span class="stack-key">P</span>`;
         const labels = { ready: "开始叠塔", running: "落下这一块", paused: "继续叠塔", gameover: "再叠一次" };
         $("drop").innerHTML = `${labels[state.status]} <span class="stack-key">Space</span>`;
         $("overlay").hidden = state.status === "running";
         if (state.status === "ready") {
-            $("overlay-title").textContent = "一层，再一层。";
-            $("overlay-copy").textContent = "等方块对齐，轻轻落下。";
+            $("overlay-title").textContent = UIcopy.text('准备叠塔', '一层，再一层。');
+            $("overlay-copy").textContent = UIcopy.text('方块对齐时，点击或按空格放下。', '等方块对齐，轻轻落下。');
         } else if (state.status === "paused") {
-            $("overlay-title").textContent = "停一停，也很好。";
-            $("overlay-copy").textContent = `已叠 ${state.score} 层 · 点击继续，接住刚才的节奏。`;
+            $("overlay-title").textContent = UIcopy.text('已暂停', '停一停，也很好。');
+            $("overlay-copy").textContent = UIcopy.text("点「继续叠塔」恢复本局。", `已叠 ${state.score} 层 · 点击继续，接住刚才的节奏。`);
         } else if (state.status === "gameover") {
             $("overlay-title").textContent = `这一回，${state.score} 层。`;
-            $("overlay-copy").textContent = state.score > 0 && state.score >= best ? "这是你的个人最佳。再向上试一层？" : "没有接住上一层。再找一次节奏。";
+            $("overlay-copy").textContent = state.score > 0 && state.score >= best ? UIcopy.text('已达到个人最佳纪录。', '这是你的个人最佳。再向上试一层？') : UIcopy.text('方块与上一层没有重叠，本局结束。', '没有接住上一层。再找一次节奏。');
         }
         $("mute").textContent = muted ? "声音：关" : "声音：开";
         $("mute").setAttribute("aria-pressed", String(muted));
-        if (message) $("status").textContent = message;
+        if (message) lastMessage = message;
+        if (lastMessage) $("status").textContent = typeof lastMessage === 'function' ? lastMessage() : lastMessage;
     }
+    document.addEventListener('copy-changed', () => { update(); draw(); });
     function slab(x, width, y, level, opacity = 1) {
         const left = x - width / 2;
         const right = x + width / 2;
@@ -174,9 +177,6 @@
             slab(part.x - cameraX + part.direction * part.age * 45, part.width,
                 -part.level * 22 + cameraY + fall, part.level, Math.max(0, 1 - part.age / 0.8));
         }
-        ctx.fillStyle = mutedInk; ctx.font = '11px "Times New Roman", "SimSun", serif';
-        ctx.textAlign = "center";
-        ctx.fillText(state.score > 7 ? `↑ ${state.score} 层` : "轻一点，稳一点", 18, 66);
         ctx.restore();
     }
     function clearFragments() { for (const part of fragments) part.active = false; }
@@ -245,7 +245,7 @@
             update(`没有重合，本局完成 ${state.score} 层。点击“再叠一次”重新开始。`); draw(); return;
         }
         fragment(result.offcut); rememberBest(); persist(); tone(result.kind === "perfect");
-        update(result.kind === "perfect" ? (result.restored > 0 ? `完美连击 ${state.streak} 次，恢复了一点宽度。` : `完美对齐！连续 ${state.streak} 次。`) : "边缘已切掉。下一块，稳一点。");
+        update(result.kind === "perfect" ? (result.restored > 0 ? `完美连击 ${state.streak} 次，恢复了一点宽度。` : `完美对齐！连续 ${state.streak} 次。`) : () => UIcopy.text('未重叠的部分已切掉。', '边缘已切掉。下一块，稳一点。'));
         draw();
     }
     function resize() {

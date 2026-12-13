@@ -32,17 +32,24 @@
     meadow:{image:'meadow-v6',alt:'那拉提开阔的绒绿草甸与起伏山丘，林线退到远处',caption:'去那拉提，让风把一整个夏天吹绿。'}
   };
   function update(){
-    const season=root.dataset.appearance;
+    const season=window.UIcopy?.plain ? 'art' : root.dataset.appearance;
     if(current===season)return;
     current=season;destinationVersion++;sceneFade?.cancel();sceneFade=null;const info=worlds[season];hero.hidden=!info;
     if(!info){hero.replaceChildren();return;}
     hero.dataset.season=season;
     hero.innerHTML=`<div class="season-hero-top"><span>${isLab?'LTTO’S SEASONAL PLAYROOM':'LTTO’S SEASONAL JOURNAL'}</span><span>${info.eyebrow}</span><span>VOLUME / ${info.number}</span></div>
       <div class="season-hero-display" aria-hidden="true">${info.en}<i>.</i></div>
-      <div class="season-hero-copy"><span class="season-hero-kicker">${info.name} / ${info.en.toUpperCase()}</span><h1 id="season-title">${season==='summer'?'<button class="summer-destination-title" type="button" data-destination="sea" aria-pressed="true" aria-controls="season-scene-photo">去看海<span aria-hidden="true">。</span></button><button class="summer-destination-title" type="button" data-destination="meadow" aria-pressed="false" aria-controls="season-scene-photo">去那拉提<span aria-hidden="true">。</span></button>':info.title}</h1><p>${info.note}</p><a class="season-enter" href="${entryTarget}"><span>${info.entry}</span><span aria-hidden="true">↗</span></a></div>
+      <div class="season-hero-copy"><span class="season-hero-kicker">${info.name} / ${info.en.toUpperCase()}</span><h1 id="season-title">${season==='summer'?'<button class="summer-destination-title" type="button" data-destination="sea" aria-pressed="true" aria-controls="season-scene-photo">去看海<span aria-hidden="true">。</span></button><button class="summer-destination-title" type="button" data-destination="meadow" aria-pressed="false" aria-controls="season-scene-photo">去那拉提<span aria-hidden="true">。</span></button>':info.title}</h1><p>${info.note}</p><a class="season-enter" href="${entryTarget}"><span>${info.entry}</span><strong>${isLab?'选择游戏':'浏览文章'}</strong><span aria-hidden="true">↗</span></a></div>
       <figure class="season-hero-figure"><div class="season-photo-wrap"><img class="season-main-photo" id="season-scene-photo" data-scene="${season==='summer'?'sea':''}" src="assets/seasons/${info.image}.webp" alt="${info.alt}" width="1536" height="1024" fetchpriority="high"><span class="season-photo-mat" aria-hidden="true"></span></div><figcaption>${info.caption}</figcaption></figure>
       ${season==='spring'?'<span class="spring-field-note" aria-hidden="true">循着花香 · 慢慢走</span>':season==='summer'?'<span class="summer-travel-label" aria-hidden="true">OPEN TICKET / 无需赶路</span>':season==='autumn'?'<span class="autumn-folio-label" aria-hidden="true">拾叶集 / 第三个季节</span>':''}<aside class="season-hero-note"><span class="season-note-line" aria-hidden="true"></span><p>${info.aside}</p><span>— 给此刻的自己</span></aside>
       <div class="season-hero-bottom"><span>${info.small}</span><span>留一点时间，给喜欢的事。</span><a href="${entryTarget}" aria-label="${isLab ? '向下选择游戏' : '向下阅读文章'}">${isLab ? '往下玩' : '往下读'} <span aria-hidden="true">↓</span></a></div>`;
+  }
+  function syncDestination() {
+    if(current==='summer') {
+      const name=window.BlogAppearance?.summerScene || 'sea';
+      const target=hero.querySelector('[data-destination="'+name+'"]');
+      if(target)changeDestination(target);
+    }
   }
   async function changeDestination(destination){
     const name=destination.dataset.destination;
@@ -67,6 +74,7 @@
     previous.removeAttribute('id');previous.removeAttribute('data-scene');previous.removeAttribute('fetchpriority');
     previous.className='season-photo-fade';previous.alt='';previous.setAttribute('aria-hidden','true');
     photo.src=source;photo.alt=next.alt;photo.dataset.scene=name;
+    window.BlogAppearance?.selectScene?.(name);
     hero.querySelector('figcaption').textContent=next.caption;
     frame.removeAttribute('aria-busy');
     if(document.body.classList.contains('garden-motion-off')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -92,5 +100,9 @@
   }
   new MutationObserver(settleSceneMotion).observe(document.body,{attributes:true,attributeFilter:['class']});
   reducedMotion.addEventListener('change',settleSceneMotion);
-  document.addEventListener('appearance-changed',update);update();
+  document.addEventListener('summer-scene-changed',syncDestination);
+  function refresh(){ update(); syncDestination(); }
+  document.addEventListener('appearance-changed',refresh);
+  document.addEventListener('copy-changed',refresh);
+  refresh();
 })();

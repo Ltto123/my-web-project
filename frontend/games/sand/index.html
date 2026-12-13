@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <script src="../../copy-mode.js?v=20261213"></script>
+  <script src="../../appearance-bootstrap.js?v=20261023s5"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="撒一把沙，放一点水，看种子长成小小绿洲。可以随手涂画的沙粒实验室。">
+  <meta name="theme-color" content="#efefe6">
+  <title data-plain="沙粒实验室 · 游戏与休闲 · Ltto">沙粒实验室 · Ltto 小游戏实验室</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../arcade.css?v=20261027">
+  <link rel="stylesheet" href="game.css?v=20261114">
+  <link rel="stylesheet" href="../../seasons.css?v=20261023s5">
+  <link rel="stylesheet" href="../../arcade-theme.css?v=20261213">
+  <script src="../../arcade-theme.js?v=20261213" defer></script>
+  <script src="core.js?v=20261114" defer></script>
+  <script src="game.js?v=20261213" defer></script>
+</head>
+<body class="arcade-game utopia-site" data-game="sand">
+  <main class="arcade-shell sand-shell">
+    <nav class="arcade-topbar" aria-label="游戏导航">
+      <a class="arcade-brand" href="../../lab" data-plain="← 返回游戏与休闲">← 返回实验室</a><button type="button" data-copy-toggle data-plain="看诗意版">看实话版</button>
+      <span class="arcade-kicker" lang="en">A HANDFUL OF POSSIBILITY</span>
+    </nav>
+    <header class="sand-heading">
+      <div><p class="arcade-kicker">随手造景 · 慢慢观察</p><h1 class="arcade-title">沙粒实验室</h1></div>
+      <p class="arcade-description" data-plain="选好材料，在画布上点击或拖动，观察沙、水和植物的变化。">撒一把沙，放一点水。让小小世界，自己长出故事。</p>
+    </header>
+
+    <section class="sand-workbench" aria-label="沙粒工作台">
+      <div class="sand-canvas-panel">
+        <div class="sand-scene-caption"><span id="scene-name">01 / 沙洲来信</span><span id="motion-state" role="status" aria-live="polite">正在流动</span></div>
+        <div class="sand-stage">
+          <canvas id="sand-canvas" width="144" height="90" tabindex="0" role="application" aria-label="沙粒画布，方向键移动光标，空格绘制" aria-describedby="sand-keyboard-help">你的浏览器暂不支持画布，请换用较新的浏览器。</canvas>
+          <span class="sand-cursor" id="sand-cursor" hidden aria-hidden="true"></span>
+        </div>
+        <div class="sand-canvas-footer"><span id="material-hint">沙子 · 向下堆积，沉入水底</span><span>点击或拖动，开始创造</span></div>
+      </div>
+
+      <aside class="sand-controls" aria-label="绘画工具">
+        <div class="sand-section-title"><h2 data-plain="选择材料">往世界里添一点</h2><span lang="en">MATERIALS</span></div>
+        <div class="sand-materials" role="group" aria-label="选择材料">
+          <button type="button" data-material="1" aria-pressed="true"><i class="sand-swatch sand-swatch--grain" aria-hidden="true"></i><span>沙子</span><small>1</small></button>
+          <button type="button" data-material="2" aria-pressed="false"><i class="sand-swatch sand-swatch--water" aria-hidden="true"></i><span>清水</span><small>2</small></button>
+          <button type="button" data-material="3" aria-pressed="false"><i class="sand-swatch sand-swatch--stone" aria-hidden="true"></i><span>石墙</span><small>3</small></button>
+          <button type="button" data-material="4" aria-pressed="false"><i class="sand-swatch sand-swatch--fire" aria-hidden="true"></i><span>火焰</span><small>4</small></button>
+          <button type="button" data-material="5" aria-pressed="false"><i class="sand-swatch sand-swatch--seed" aria-hidden="true"></i><span>种子</span><small>5</small></button>
+          <button type="button" data-material="0" aria-pressed="false"><i class="sand-swatch sand-swatch--eraser" aria-hidden="true"></i><span>橡皮</span><small>6</small></button>
+        </div>
+        <label class="sand-brush-label" for="brush">笔刷大小 <output id="brush-value" for="brush">3</output></label>
+        <input id="brush" type="range" min="1" max="6" step="1" value="3">
+        <div class="sand-actions">
+          <button type="button" id="pause" class="arcade-button arcade-button--primary">暂停</button>
+          <button type="button" id="step" class="arcade-button" data-plain="模拟一步">走一步</button>
+        </div>
+        <p class="sand-small" data-plain="暂停时仍能绘制。点「模拟一步」只运行一步。">暂停后也能画；“走一步”让变化慢下来。</p>
+        <div class="sand-presets">
+          <label for="scene" data-plain="预设场景">换一张小风景</label>
+          <select id="scene"><option value="oasis">沙洲来信</option><option value="hourglass">沙漏时光</option><option value="rain">雨后阶梯</option></select>
+          <div class="sand-actions"><button type="button" id="load-scene" class="arcade-button" data-plain="载入场景">放入场景</button><button type="button" id="clear" class="arcade-button">清空画布</button></div>
+        </div>
+        <div class="sand-confirm" id="confirmation" role="group" aria-labelledby="confirm-message" hidden>
+          <p id="confirm-message">要清空这张画布吗？</p>
+          <div class="sand-actions"><button type="button" id="confirm-action" class="arcade-button arcade-button--primary">确定清空</button><button type="button" id="cancel-action" class="arcade-button">保留画布</button></div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="sand-guide" aria-label="玩法提示">
+      <p><span>01</span><strong data-plain="沙、水和石墙">筑一座沙洲</strong>沙子会落下，水会寻找低处。用石墙留住它们，用橡皮开出一条河道。</p>
+      <p><span>02</span><strong data-plain="种植和灭火">等一株新绿</strong><span class="sand-tip" data-plain="种子遇水发芽，火会烧掉植物，水可以灭火。">种子碰到水就发芽。火会烧掉植物，清水可以灭火。这里遵循的是一点想象力。</span></p>
+      <p id="sand-keyboard-help"><span>03</span><strong data-plain="触屏、鼠标和键盘">用你喜欢的方式</strong>鼠标、手指都能画。Tab 进入画布，方向键移动，空格绘制，数字 1–6 换材料。</p>
+    </section>
+    <footer class="sand-footer"><span data-plain="不计分，不限时。">无分数，无倒计时，随手玩一会儿。</span><span>画布留在当前页面 · 离开页面会自动暂停</span></footer>
+    <noscript><p>启用 JavaScript 后，就能开始创造你的沙粒世界。</p></noscript>
+  </main>
+  <script src="../../arcade.js?v=20261213"></script>
+</body>
+</html>

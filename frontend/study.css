@@ -1,0 +1,101 @@
+/* 学习工具共用的键盘、触控和文案状态。 */
+html[data-copy="plain"] :is(body[data-page="herb"], body[data-page="vocab"]) :is(.study-poetic,.section-kicker,.inner-display,.studio-eyebrow) { display:none; }
+html[data-copy="plain"] body:is([data-page="herb"],[data-page="vocab"]) #main-content {
+  width:var(--reading-width); max-width:1120px; margin-inline:auto; padding-top:0;
+}
+html[data-copy="plain"] body:is([data-page="herb"],[data-page="vocab"]) #main-content .inner-intro {
+  min-height:unset; padding:clamp(24px,3.5vw,54px) 0 20px; margin:0; border:0;
+}
+html[data-copy="plain"] body:is([data-page="herb"],[data-page="vocab"]) #main-content .inner-intro h1 {
+  margin:0; font:500 clamp(2rem,4vw,3.25rem)/1.35 var(--ui-display); letter-spacing:0;
+}
+html[data-copy="plain"] :is(#vocab-intro,.botanical-workbench) .season-decoration,
+html[data-copy="plain"] body[data-page="herb"] .inner-intro .season-decoration,
+html[data-copy="plain"] .vocab-shelf-toolbar:has(#vocab-import-open.hidden) { display:none; }
+body:is([data-page="herb"],[data-page="vocab"]) #main-content .intro-copy p {
+  margin:10px 0 0; font-size:18px; line-height:1.65; max-width:40em; color:var(--c-text-2);
+}
+body:is([data-page="herb"],[data-page="vocab"]) main :is(button, summary, input, select) {
+  font-size:18px; min-height:44px; line-height:1.45;
+}
+body[data-page="vocab"] #vocab-upload-section .vocab-file-input { min-height:1px; }
+body:is([data-page="herb"],[data-page="vocab"]) #main-content :is(.section-kicker,.studio-eyebrow) { font-size:16px; }
+#main-content .herb-options .form-field label { font-size:17px; }
+#vocab-upload-section .form-field label { font-size:18px; }
+html[data-copy="plain"] body #main-content #vocab-sets-grid .vocab-book-bottom button,
+html[data-copy="plain"] body #main-content :is(.toggle-btn,.vocab-know-btn,.vocab-rate-btn,.study-picker,.vocab-peek-btn),
+html[data-copy="plain"] #vocab-upload-section :is(.vocab-file-picker strong,.toggle-btn) { border-radius:var(--ui-radius); }
+:is(#main-content,#vocab-upload-section) .study-error,
+#vocab-upload-section .vocab-upload-feedback.is-error {
+  background:var(--c-danger-bg); color:var(--c-danger); padding:12px 16px; border-left:3px solid var(--c-danger);
+  font-size:17px; line-height:1.65; margin:0 0 16px; overflow-wrap:anywhere;
+}
+:is(#main-content,#vocab-upload-section) :is(.study-picker,.vocab-file-picker strong) {
+  display:inline-flex; align-items:center; min-height:46px; font:500 18px/1.4 var(--font);
+  padding:10px 24px; border-radius:28px; background:var(--c-primary); color:var(--c-on-primary);
+}
+:is(#main-content,#vocab-upload-section) :is(.herb-drop-zone,.vocab-file-picker):hover :is(.study-picker,strong:not(.study-poetic)) { background:var(--c-primary-hover); }
+body:is([data-page="herb"],[data-page="vocab"]) :is(main,#vocab-upload-section) :is(button, input, select, summary):focus-visible {
+  outline:2px solid var(--c-primary); outline-offset:4px;
+}
+body:is([data-page="herb"],[data-page="vocab"]) :is(#main-content,#vocab-upload-section) :is(button:not(:disabled),summary):active { transform:scale(.97); }
+body:is([data-page="herb"],[data-page="vocab"]) main :is(button, input, select):is(:disabled,[aria-disabled="true"]) {
+  opacity:.75; cursor:not-allowed;
+}
+
+/* 选图、预览、重新选择共用同一个原生按钮。 */
+body[data-page="herb"] .botanical-workbench {
+  grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
+  overflow:hidden; margin-bottom:32px;
+}
+.botanical-workbench .botanical-controls {
+  min-width:0; padding:clamp(22px,3vw,40px); justify-content:center; align-items:stretch; gap:16px;
+}
+.botanical-workbench .botanical-controls h2, body[data-page="herb"] :is(.botanical-catalog,.botanical-result) h2 {
+  margin:0; font:400 clamp(24px,2.5vw,32px)/1.35 var(--font-heading); color:var(--c-text);
+}
+.botanical-workbench .botanical-controls > p, .botanical-workbench .herb-loading-text, .herb-caution {
+  margin:0; font-size:18px; line-height:1.7; color:var(--c-text-2);
+}
+.botanical-workbench .botanical-image { padding:clamp(16px,2vw,26px); }
+.utopia-site .botanical-workbench #herb-drop-zone {
+  flex-direction:column; gap:12px; min-height:276px; padding:18px; font-family:var(--font); border-color:var(--c-primary);
+}
+.utopia-site .botanical-workbench #herb-drop-zone:is(:hover,.drag-over) { background:var(--c-primary-light); }
+#herb-drop-placeholder { padding:0; gap:14px; }
+#herb-drop-placeholder .botanical-orbit { width:66px; height:66px; margin:0 auto; font-size:36px; }
+#herb-drop-placeholder .herb-drop-hint, .botanical-workbench .botanical-source {
+  margin:0; font-size:17px; color:var(--c-text-2); line-height:1.6;
+}
+.botanical-workbench #preview-img { max-height:min(44vh,360px); }
+.botanical-workbench .botanical-source { overflow-wrap:anywhere; flex-wrap:wrap; gap:4px 16px; }
+html[data-copy="plain"] .botanical-source:has(#herb-selection:empty) { display:none; }
+.herb-options { border-block:1px solid var(--c-border); }
+.herb-options summary { padding:12px 0; cursor:pointer; color:var(--c-text); }
+.herb-options summary:hover { color:var(--c-primary); text-decoration:underline; text-underline-offset:4px; }
+.herb-options .form-field { margin:4px 0 16px; }
+#herb-model { max-width:100%; min-width:0; width:100%; }
+.botanical-workbench #predict-btn { margin:0; }
+#main-content .botanical-workbench #predict-btn:is(:disabled,[aria-disabled="true"]) { color:var(--c-text-2); background:var(--c-primary-light); border-color:var(--c-border); opacity:1; box-shadow:none; }
+#result-section.botanical-result { padding:clamp(18px,3vw,32px); scroll-margin:108px 0 24px; }
+#result-section .herb-confidence, #result-section .herb-top3-item { font-size:18px; color:var(--c-text); }
+#result-section .herb-top3-fill { display:block; }
+#result-section .herb-top3-percent { font-size:17px; width:5em; color:var(--c-text); font-variant-numeric:tabular-nums; }
+.herb-caution { margin-top:20px; }
+.botanical-catalog #class-grid { display:grid; margin-top:16px; gap:10px 20px; }
+#class-grid .herb-class-tag { font-size:18px; padding:10px 4px; text-align:center; color:var(--c-text); cursor:default; }
+#class-grid .herb-class-tag:hover { background:transparent; transform:none; }
+
+@media (max-width:760px) {
+  body[data-page="herb"] .botanical-workbench { grid-template-columns:minmax(0,1fr); }
+  .utopia-site .botanical-workbench #herb-drop-zone { min-height:172px; padding:12px; }
+  .botanical-workbench #preview-img { max-height:min(32vh,240px); }
+  .botanical-workbench .botanical-controls { padding:18px 16px; gap:12px; }
+  .botanical-workbench .botanical-controls h2 { font-size:22px; }
+  #herb-drop-placeholder .botanical-orbit { width:42px; height:42px; font-size:25px; }
+  #herb-drop-placeholder { gap:8px; }
+  #herb-model { font-size:16px; padding-inline:8px; }
+  #result-section .herb-top3-rank { width:auto; font-size:18px; }
+  #result-section .herb-top3-name { width:3em; }
+  .botanical-catalog #class-grid { grid-template-columns:repeat(auto-fit,minmax(76px,1fr)); gap:8px; }
+}

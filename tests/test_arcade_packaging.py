@@ -18,7 +18,7 @@ from unittest.mock import Mock, patch
 ROOT = Path(__file__).resolve().parents[1]
 BEGIN = "# BEGIN ARCADE_QA_EXCLUDES"
 END = "# END ARCADE_QA_EXCLUDES"
-SLUGS = ("minesweeper", "pelican", "2048", "snake", "breakout", "stack")
+SLUGS = ("minesweeper", "pelican", "2048", "snake", "breakout", "stack", "garden", "sand", "sound")
 QA_NAMES = (
     "tests/core.test.cjs", "tests/desktop.png", "qa/report.json", "node_modules/fake/index.js",
     "core.test.cjs", "browser.test.js", "test-browser.mjs", "run-browser-tests.cjs",
@@ -63,6 +63,8 @@ def runtime_closure(frontend):
     pending += [frontend / "games" / slug / "index.html" for slug in SLUGS]
     # 这些资源通过季节脚本在运行时拼接 URL，静态 HTML/CSS 引用无法覆盖。
     pending += [frontend / "assets" / "seasons" / name for name in SEASON_DYNAMIC_ASSETS]
+    # 声音录音按用户选择才加载，仍是运行依赖；署名必须一起发布。
+    pending += [frontend / "games" / "sound" / name for name in ("audio-manifest.json", "CREDITS.md")]
     while pending:
         path = pending.pop().resolve()
         if path in found:
@@ -80,6 +82,8 @@ def runtime_closure(frontend):
             references += parser.urls
         if path.suffix in (".html", ".js", ".mjs"):
             references += re.findall(r'''(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)['"]([^'"]+)['"]''', source)
+        if path.name == "sound-catalog.js":
+            references += re.findall(r'''(?:\bsrc|['"]src['"])\s*:\s*['"](audio/[^'"]+)['"]''', source)
         if path.suffix == ".css":
             references += re.findall(r'''url\(\s*['"]?([^)'"\s]+)''', source)
         for reference in references:

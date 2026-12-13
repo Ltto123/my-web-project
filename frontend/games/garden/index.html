@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <script src="../../copy-mode.js?v=20261213"></script>
+    <script src="../../appearance-bootstrap.js?v=20261023s5"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f5f1e8">
+    <title data-plain="像素小院 · 游戏与休闲 · Ltto">像素小院 · Ltto 小游戏实验室</title>
+    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="../../arcade.css?v=20261027">
+    <link rel="stylesheet" href="game.css?v=20261114">
+    <link rel="stylesheet" href="../../seasons.css?v=20261023s5">
+    <link rel="stylesheet" href="../../arcade-theme.css?v=20261213">
+    <script src="../../arcade-theme.js?v=20261213" defer></script>
+</head>
+<body class="arcade-game utopia-site" data-game="garden">
+    <div class="arcade-shell garden-shell">
+        <header class="arcade-topbar">
+            <a class="arcade-brand" href="../../lab" data-plain="← 返回游戏与休闲">← 返回实验室</a><button type="button" data-copy-toggle data-plain="看诗意版">看实话版</button>
+            <span class="arcade-kicker">A LITTLE PATCH OF PEACE</span>
+        </header>
+        <main>
+            <div class="garden-heading">
+                <div>
+                    <p class="arcade-kicker">慢一点，也很好 / 01</p>
+                    <h1 class="arcade-title">像素小院</h1>
+                </div>
+                <p class="garden-intro" data-plain="先选植物或摆件，再点一块空地放置。小院会自动保存。">种一盆薄荷，留一把空椅。在自己的方寸之间，慢慢安排日常。</p>
+            </div>
+            <div class="garden-layout">
+                <section class="garden-stage" aria-label="我的小院">
+                    <div class="garden-stage-heading">
+                        <span data-plain="我的小院">我的一方小院</span>
+                        <span id="garden-count" class="arcade-stat">20 / 40 件</span>
+                    </div>
+                    <div class="garden-board">
+                        <canvas id="garden-canvas" width="768" height="576" aria-hidden="true"></canvas>
+                        <div id="garden-grid" role="grid" aria-label="小院，6 行 8 列" aria-rowcount="6" aria-colcount="8" aria-describedby="garden-help"></div>
+                    </div>
+                    <div class="garden-stage-footer">
+                        <span id="garden-growth">植物正在好好生长</span>
+                        <span aria-hidden="true">8 × 6</span>
+                    </div>
+                    <div class="garden-tools" aria-label="照料工具">
+                        <button id="water-tool" class="arcade-button" type="button" data-mode="water" aria-pressed="false" data-plain="浇水">浇浇水</button>
+                        <button id="remove-tool" class="arcade-button" type="button" data-mode="remove" aria-pressed="false">移除摆件</button>
+                        <button id="refresh-growth" class="arcade-button" type="button" data-plain="更新长势">看看长势</button>
+                    </div>
+                    <p class="garden-status" id="garden-status" role="status" aria-live="polite" aria-atomic="true"><span data-plain="已选薄荷。点空地种植。">已选薄荷。点一块空地，种下新的小小期待。</span></p>
+                    <p id="garden-help" class="arcade-help">选好摆件或工具，再点格子。键盘：Tab 进入小院，方向键移动，Enter / 空格操作；Delete 移除当前格，Esc 回到工具。</p>
+                </section>
+                <aside class="garden-aside">
+                    <section class="garden-shelf" aria-labelledby="shelf-title">
+                        <div class="garden-section-title"><h2 id="shelf-title" data-plain="植物和摆件">院子里的小物</h2><span id="garden-selection">已选 · 薄荷</span></div>
+                        <div id="garden-palette" class="garden-palette" aria-label="选择摆件"></div>
+                        <p class="arcade-help garden-shelf-note" data-plain="每格放 1 件，最多放 40 件。可随时移除。">先从一株绿意开始。每块地放一件，最多 40 件，随时可以重新布置。</p>
+                    </section>
+                    <section class="garden-note" aria-labelledby="garden-note-title">
+                        <h2 id="garden-note-title" data-plain="植物怎么长大">不赶时间的生长</h2>
+                        <p data-plain="植物每半小时长大一阶段，浇一次水也能长大一阶段。">植物每半小时自然长大一阶段，浇水也能向前长一阶段。小芽、舒叶、茂盛，照自己的节奏来。</p>
+                        <p data-plain="植物不会枯萎。点「更新长势」查看生长进度。">离开多久都不会枯萎。回来时，点一下「看看长势」，就能看见新的模样。</p>
+                    </section>
+                    <section class="garden-mementos" aria-labelledby="mementos-title">
+                        <h2 id="mementos-title" data-plain="怎么解锁纪念物">把旅途带回来</h2>
+                        <p id="lamp-condition">纪念灯：在扫雷中获得一次胜利。</p>
+                        <a href="../minesweeper/index.html">去扫雷 →</a>
+                        <p id="coast-condition">海岸纪念物：留下鹈鹕骑行纪录。</p>
+                        <a href="../pelican/index.html" data-plain="打开鹈鹕骑行 →">去海边骑一会儿 →</a>
+                    </section>
+                </aside>
+            </div>
+            <footer class="garden-footer">
+                <p class="arcade-help" id="garden-storage" role="status">小院保存在此浏览器，不需要登录。</p>
+                <button class="garden-reset-link" id="garden-reset" type="button" aria-expanded="false" aria-controls="garden-reset-confirm" data-plain="恢复初始布置">重新布置小院</button>
+                <section id="garden-reset-confirm" class="garden-reset-confirm" role="group" aria-labelledby="reset-title" hidden>
+                    <h2 id="reset-title">恢复最初的小院？</h2>
+                    <p>当前布置会被替换成初始布置，游戏纪录和已经获得的纪念物资格都会保留。</p>
+                    <div class="garden-confirm-actions">
+                        <button id="reset-cancel" class="arcade-button" type="button" data-plain="取消">保留现在的小院</button>
+                        <button id="reset-accept" class="arcade-button arcade-button--primary" type="button">确认恢复初始布置</button>
+                    </div>
+                </section>
+            </footer>
+        </main>
+    </div>
+    <script src="../../arcade.js?v=20261213"></script>
+    <script src="core.js?v=20261114"></script>
+    <script src="game.js?v=20261213"></script>
+</body>
+</html>

@@ -268,8 +268,8 @@
     const state = globalPaused ? '随动效暂停' : !selected ? '静止' : current === 'summer' ? '轻拂' : '徐燃';
     const nextLabel = `${noun} · ${state}`;
     if (label.textContent !== nextLabel) label.textContent = nextLabel;
-    attribute(toggle, 'aria-label', reduced.matches ? `${noun}已遵循系统减少动态效果设置` : globalPaused ? `${noun}已暂停，请先打开顶部动效` : `${selected ? '暂停' : '开启'}${noun}氛围`);
-    attribute(toggle, 'title', globalPaused ? '由顶部动效开关统一控制' : selected ? '暂停氛围，保留静态景色' : '让这一角重新流动');
+    attribute(toggle, 'aria-label', reduced.matches ? `${noun}已遵循系统减少动态效果设置` : globalPaused ? `${noun}已暂停，请先在外观中开启动效` : `${selected ? '暂停' : '开启'}${noun}氛围`);
+    attribute(toggle, 'title', globalPaused ? '由外观中的动效开关统一控制' : selected ? '暂停氛围，保留静态景色' : '让这一角重新流动');
   }
   function mount() {
     const next = root.dataset.appearance || 'art';

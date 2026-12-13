@@ -79,7 +79,9 @@
         for (const tile of tiles) tile.classList.remove("is-merged", "is-spawned");
     }
 
+    let lastMessage;
     function render(message, effect) {
+        lastMessage = message;
         stopAnimations();
         state.board.flat().forEach((value, index) => {
             const tile = tiles[index];
@@ -110,15 +112,15 @@
             status.textContent = `已达成2048，当前${state.score}分。可继续挑战或撤销一步。`;
         } else if (state.over) {
             byId("overlay-mark").textContent = "· · ·";
-            byId("overlay-title").textContent = "没有可移动的格子了";
-            byId("overlay-description").textContent = state.undo ? "这局到这里。可以撤销一步，再找条路。" : "这局到这里。重新开始，再试一次吧。";
+            byId("overlay-title").textContent = UIcopy.text('没有可移动的格子，本局结束', '没有可移动的格子了');
+            byId("overlay-description").textContent = state.undo ? UIcopy.text('可以撤销一步或重新开始。', '这局到这里。可以撤销一步，再找条路。') : UIcopy.text('请点「重新开始」。', '这局到这里。重新开始，再试一次吧。');
             status.textContent = `本局结束，共${state.score}分。`;
         } else if (paused) {
             byId("overlay-mark").textContent = "Ⅱ";
             byId("overlay-title").textContent = "已暂停";
-            byId("overlay-description").textContent = pauseReason;
+            byId("overlay-description").textContent = UIcopy.text('点击「继续游戏」或按 P 恢复棋盘。', pauseReason);
             status.textContent = "已暂停，点击继续游戏或按 P。";
-        } else if (message) status.textContent = message;
+        } else if (message) status.textContent = typeof message === 'function' ? message() : message;
         if (effect && !blocked && !reducedMotion.matches && !document.hidden) {
             // 一次短CSS动画，不开启逐帧循环或清理定时器。
             void board.offsetWidth;
@@ -132,6 +134,7 @@
         if (paused || document.hidden || dialog.open) return;
         const result = Core.moveGame(state, direction);
         if (!result.changed) {
+            lastMessage = null;
             if (result.reason === "limit") {
                 status.textContent = "这份存档已达到数字上限，请重新开始。";
                 return;
@@ -143,7 +146,7 @@
         best = Math.max(best, state.score);
         save();
         publishBest();
-        render(result.gain ? `合并 +${result.gain} 分，当前 ${state.score} 分。` : "已移动，想一想下一步。", result);
+        render(result.gain ? `合并 +${result.gain} 分，当前 ${state.score} 分。` : () => UIcopy.text('移动成功。', '已移动，想一想下一步。'), result);
     }
 
     function undo() {
@@ -170,7 +173,7 @@
         state = Core.continueGame(state);
         paused = false;
         save();
-        render("2048 之后，还有更多可能。继续挑战！");
+        render(() => UIcopy.text('继续合并，挑战更高分数。', '2048 之后，还有更多可能。继续挑战！'));
         focusBoard();
     });
     directions.forEach((button) => button.addEventListener("click", () => move(button.dataset.direction)));
@@ -232,5 +235,6 @@
 
     save();
     publishBest();
+    document.addEventListener('copy-changed', () => render(lastMessage));
     render(raw && !restored ? "上次存档无法读取，已为你开始新的一局。" : "方向键或滑动，开始合并。");
 })();

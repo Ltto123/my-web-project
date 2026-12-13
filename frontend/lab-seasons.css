@@ -201,3 +201,153 @@ html[data-appearance="winter"] .lab-page .lab-art { text-shadow: none; }
   .lab-page .lab-art { transition: none; }
 }
 .lab-page.garden-motion-off .lab-art { transition: none; }
+
+/* 两种文案共用同一组链接。插画和说明也可以点击，按钮说明目的地。 */
+.lab-direct-title { display: none; }
+.lab-page .lab-directory :is(.lab-recent-heading > span, #recent-empty, .lab-filter-status, .lab-record, .lab-tags span, .lab-game-bottom, .lab-footnote p span, .lab-eyebrow) {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--c-text-2);
+  letter-spacing: normal;
+}
+.lab-page .lab-directory :is(.lab-footnote p, .lab-game-description) {
+  font-size: clamp(1.0625rem, 1vw + .35rem, 1.2rem);
+  line-height: 1.7;
+}
+.lab-page .lab-directory .lab-game-title > span { display: none; }
+.lab-page .lab-directory :is(.lab-play, .lab-filters button, .lab-recent-links a, .lab-footnote a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  font-weight: 500;
+}
+.lab-page .lab-directory .lab-play {
+  align-self: flex-start;
+  gap: .75em;
+  padding: .56em 1.1em;
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  margin: 20px 0 0;
+  white-space: nowrap;
+  text-shadow: none;
+}
+.lab-page .lab-directory .lab-game:is(:hover, :focus-visible) .lab-play { background: var(--c-primary-hover); }
+.lab-page .lab-directory .lab-game:active .lab-play { transform: scale(.97); }
+.lab-page .lab-directory .lab-game--featured .lab-record { margin-top: .8em; }
+.lab-page .lab-directory .lab-filters { gap: .5rem; }
+.lab-page .lab-directory .lab-filters button {
+  border: 1px solid var(--c-border);
+  border-radius: 2em;
+  padding: .45em 1em;
+  color: var(--c-text);
+}
+.lab-page .lab-directory .lab-filters button:hover { border-color: var(--c-primary); }
+.lab-page .lab-directory .lab-filters button[aria-pressed="true"] {
+  background: var(--c-primary);
+  border-color: var(--c-primary);
+  color: var(--c-on-primary);
+}
+.lab-page .lab-directory .lab-footnote a, .lab-page .lab-intro-bottom a {
+  text-decoration: underline;
+  text-underline-offset: .25em;
+  color: var(--c-primary);
+}
+.lab-page .lab-intro-bottom { font-size: 1rem; color: var(--c-text-2); }
+.lab-page .lab-directory :is(a, button):focus-visible { outline: 3px solid var(--c-primary); outline-offset: 4px; }
+.lab-page .lab-directory button:disabled { opacity: .6; cursor: not-allowed; }
+.lab-page .lab-directory [hidden] { display: none !important; }
+
+/* 实话版的玩法目录。缩小现有插画，玩法和入口在同一行。 */
+html[data-copy="plain"] .lab-page .lab-direct-title {
+  display: block;
+  font: 500 clamp(2rem, 4vw, 3.5rem)/1.35 var(--font-heading);
+  margin: 0 0 .4em;
+}
+html[data-copy="plain"] .lab-page .lab-directory :is(.lab-recent-subtitle, .lab-eyebrow, .lab-tags, .art-annotation, .coast-caption, .lab-game-bottom > span:first-child) { display: none; }
+html[data-copy="plain"] .lab-page .lab-collection { margin-top: 1.4rem; }
+html[data-copy="plain"] .lab-page .lab-collection-heading { gap: 12px; margin-bottom: 1rem; }
+html[data-copy="plain"] .lab-page .lab-collection-heading h2 { margin: 0; font-size: 1.5rem; }
+html[data-copy="plain"] .lab-page .lab-filter-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1.5rem; }
+html[data-copy="plain"] .lab-page .lab-filter-status { margin: 0; }
+html[data-copy="plain"] .lab-page .lab-directory .lab-games { grid-template-columns: minmax(0,1fr); gap: 0; }
+html[data-copy="plain"] .lab-page .lab-directory .lab-games .lab-game {
+  display: grid;
+  grid-template-columns: clamp(160px, 18vw, 230px) minmax(0,1fr);
+  align-items: center;
+  gap: clamp(1rem, 3vw, 3rem);
+  margin: 0;
+  padding: 1.25rem 0;
+  border: 0;
+  border-top: 1px solid var(--c-border);
+}
+html[data-copy="plain"] .lab-page .lab-directory .lab-game .lab-art {
+  grid-area: 1 / 1;
+  min-height: 0;
+  height: 240px;
+  zoom: .6;
+}
+html[data-copy="plain"] .lab-page .lab-directory .lab-game .lab-game-copy {
+  grid-area: 1 / 2;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: .45rem 1rem;
+  padding: 0;
+}
+html[data-copy="plain"] .lab-page .lab-directory .lab-game h3 {
+  font-size: clamp(1.5rem, 2.3vw, 2rem);
+  font-weight: 500;
+  margin: 0;
+}
+html[data-copy="plain"] .lab-page .lab-directory .lab-game :is(.lab-game-description, .lab-record, .lab-game-bottom) { margin: 0; border: 0; padding: 0; }
+html[data-copy="plain"] .lab-page .lab-directory .lab-game[data-category="leisure"] .lab-game-bottom { display: none; }
+html[data-copy="plain"] .lab-page .lab-directory .lab-game .lab-play {
+  grid-area: 1 / 2 / 4;
+  align-self: center;
+  margin: 0;
+}
+@media (max-width: 1060px) {
+  .lab-page .lab-directory .lab-collection-heading { flex-direction: column; align-items: stretch; }
+  .lab-page .lab-directory .lab-filters { justify-content: flex-start; }
+  .lab-page .lab-directory .lab-filter-wrap { text-align: left; flex-wrap: wrap; justify-content: space-between; }
+}
+@media (max-width: 700px) {
+  .lab-page .lab-directory .lab-filters { gap: .35rem; }
+  .lab-page .lab-directory .lab-filters button { font-size: 1rem; padding-inline: .65rem; min-width: 44px; }
+  .lab-page .lab-directory .lab-recent-heading { flex-wrap: wrap; gap: .25rem 1em; }
+  .lab-page .lab-directory .lab-recent-links a { padding-inline: .8em; gap: .5em; }
+  .lab-page .lab-directory .lab-footnote a { width: auto; margin: 0; }
+  .lab-page .lab-intro-bottom { flex-wrap: wrap; gap: .5rem 1rem; }
+  html[data-copy="plain"] .lab-page .lab-directory .lab-games .lab-game {
+    grid-template-columns: 88px minmax(0,1fr) auto;
+    gap: .7rem .75rem;
+    padding: 1rem 0;
+  }
+  html[data-copy="plain"] .lab-page .lab-directory .lab-game .lab-game-copy { display: contents; }
+  html[data-copy="plain"] .lab-page .lab-directory .lab-game .lab-art { grid-area: 2 / 1; zoom: .33; height: 215px; }
+  html[data-copy="plain"] .lab-page .lab-directory .lab-game :is(h3, .lab-game-title) { grid-area: 1 / 1 / 2 / 3; }
+  html[data-copy="plain"] .lab-page .lab-directory .lab-game .lab-play {
+    grid-area: 1 / 3;
+    gap: .4em;
+    font-size: 1rem;
+    padding-inline: .9em;
+  }
+  html[data-copy="plain"] .lab-page .lab-directory .lab-game .lab-game-description { grid-area: 2 / 2 / 3 / -1; line-height: 1.5; }
+  html[data-copy="plain"] .lab-page .lab-directory .lab-game :is(.lab-record, .lab-game-bottom) { grid-column: 2 / -1; }
+}
+@media (max-width: 365px) {
+  html[data-copy="plain"] .lab-page .lab-directory .lab-filters button { padding-inline: .46em; }
+}
+
+.lab-page .lab-intro .lab-eyebrow, .lab-page .lab-intro .lab-intro-description { font-size: 1.0625rem; }
+.lab-page .lab-directory .lab-art .art-annotation { font-size: 1rem; letter-spacing: normal; bottom: 8px; right: 12px; }
+.lab-page .lab-intro-bottom a { display: inline-flex; min-height: 44px; align-items: center; }
+@media (max-width: 625px) {
+  html[data-copy="plain"] .lab-page .lab-directory { padding-top: 1.5rem; }
+  html[data-copy="plain"] .lab-page .lab-directory .lab-filter-wrap { justify-content: flex-start; }
+  html[data-copy="plain"] .lab-page .lab-directory .lab-filters { justify-content: flex-start; }
+  html[data-copy="plain"] .lab-page .lab-directory .lab-filter-status { text-align: left; }
+  html[data-copy="plain"] .lab-page .lab-directory .lab-game .lab-game-description { text-wrap: pretty; }
+}

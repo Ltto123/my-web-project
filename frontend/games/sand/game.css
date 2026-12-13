@@ -1,0 +1,83 @@
+.sand-shell {
+  --sand-grain: var(--season-gold, var(--arcade-warm));
+  --sand-water: color-mix(in srgb, var(--season-sky, var(--arcade-accent)) 65%, var(--arcade-ink));
+  --sand-stone: color-mix(in srgb, var(--arcade-muted) 68%, var(--arcade-surface));
+  --sand-fire: var(--arcade-danger);
+  --sand-seed: var(--arcade-ink);
+  --sand-plant: var(--season-leaf, var(--arcade-accent));
+  --sand-sky: color-mix(in srgb, var(--arcade-bg) 80%, var(--arcade-surface));
+  font-family: "Times New Roman", "SimSun", "宋体", serif;
+}
+.sand-heading { display: flex; justify-content: space-between; align-items: end; gap: 24px; padding: 32px 0 26px; }
+.sand-heading .arcade-kicker { margin-top: 0; }
+.sand-heading .arcade-description { margin: 0 0 9px; font-size: 1rem; }
+.sand-heading .arcade-title { font-size: clamp(2rem, 5vw, 3.3rem); margin-bottom: 0; }
+.sand-workbench { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 20px; align-items: start; }
+.sand-canvas-panel { min-width: 0; border: 1px solid var(--arcade-line); border-radius: var(--season-radius, 18px); background: var(--arcade-surface); overflow: hidden; }
+.sand-scene-caption, .sand-canvas-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 14px; padding: 14px 18px; font-size: .8rem; color: var(--arcade-muted); }
+.sand-scene-caption { letter-spacing: .05em; }
+.sand-scene-caption > :first-child { color: var(--arcade-ink); }
+#motion-state::before { content: ''; display: inline-block; width: 5px; height: 5px; margin-right: 7px; vertical-align: middle; border-radius: 50%; background: var(--arcade-accent); }
+.sand-stage { position: relative; margin: 0 12px; border: 1px solid var(--arcade-line); background: var(--sand-sky); }
+#sand-canvas { width: 100%; height: auto; aspect-ratio: 8 / 5; display: block; image-rendering: pixelated; touch-action: none; cursor: crosshair; }
+#sand-canvas:focus-visible { outline-offset: 2px; }
+.sand-cursor { position: absolute; pointer-events: none; border: 1px solid var(--arcade-ink); outline: 1px solid var(--arcade-surface); border-radius: 50%; transform: translate(-50%, -50%); }
+.sand-controls { min-width: 0; padding: 18px; border: 1px solid var(--arcade-line); background: var(--arcade-surface); border-radius: var(--season-radius, 18px); }
+.sand-section-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 13px; }
+.sand-section-title h2 { font-size: .9rem; font-weight: 400; margin: 0; }
+.sand-section-title > span { font-size: .6rem; letter-spacing: .08em; color: var(--arcade-muted); }
+.sand-materials { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.sand-materials button { min-height: 44px; padding: 7px 9px; display: flex; align-items: center; gap: 8px; border: 1px solid var(--arcade-line); color: var(--arcade-ink); background: var(--arcade-surface); border-radius: 5px; cursor: pointer; text-align: left; }
+.sand-materials button[aria-pressed="true"] { border-color: var(--arcade-accent); background: var(--arcade-accent-soft); box-shadow: inset 0 0 0 1px var(--arcade-accent); }
+.sand-materials button:hover { background: var(--arcade-accent-soft); }
+.sand-materials small { margin-left: auto; color: var(--arcade-muted); font-size: .65rem; }
+.sand-swatch { display: block; flex: 0 0 12px; height: 12px; background: var(--sand-grain); border-radius: 2px; }
+.sand-swatch--water { background: var(--sand-water); border-radius: 2px 2px 7px 7px; }
+.sand-swatch--stone { background: var(--sand-stone); }
+.sand-swatch--fire { background: var(--sand-fire); border-radius: 0 7px 5px 7px; transform: rotate(45deg) scale(.8); }
+.sand-swatch--seed { background: var(--sand-plant); border-radius: 8px 0 8px 0; }
+.sand-swatch--eraser { background: var(--arcade-surface); border: 1px dashed var(--arcade-muted); }
+.sand-brush-label { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; font-size: .85rem; }
+#brush-value { font-variant-numeric: tabular-nums; }
+#brush { width: 100%; margin: 4px 0 12px; min-height: 32px; accent-color: var(--arcade-accent); cursor: pointer; }
+.sand-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.sand-actions .arcade-button { padding: 8px 5px; font-size: .85rem; }
+.sand-small { color: var(--arcade-muted); font-size: .73rem; margin: 8px 0 18px; }
+.sand-presets { padding-top: 15px; border-top: 1px solid var(--arcade-line); }
+.sand-presets > label { display: block; font-size: .85rem; }
+.sand-presets select { width: 100%; min-height: 44px; border: 1px solid var(--arcade-line); border-radius: 5px; padding: 8px; margin: 8px 0; background: var(--arcade-bg); color: var(--arcade-ink); cursor: pointer; }
+.sand-presets select:hover { border-color: var(--arcade-accent); }
+.sand-confirm { border-top: 1px solid var(--arcade-line); padding-top: 12px; margin-top: 12px; }
+.sand-confirm p { font-size: .8rem; margin: 0 0 10px; }
+.sand-guide { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px; padding: 26px 0; }
+.sand-guide p { margin: 0; color: var(--arcade-muted); font-size: .86rem; }
+.sand-guide span { display: block; color: var(--arcade-accent); font-style: italic; font-size: 1.35rem; line-height: 1.3; }
+.sand-guide strong { display: block; margin: 7px 0; font-size: .95rem; font-weight: 400; color: var(--arcade-ink); }
+.sand-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; border-top: 1px solid var(--arcade-line); padding-top: 17px; font-size: .75rem; color: var(--arcade-muted); }
+@media (max-width: 900px) {
+  .sand-workbench { grid-template-columns: minmax(0, 1fr); }
+  .sand-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; }
+  .sand-section-title, .sand-materials, .sand-brush-label, #brush { grid-column: 1; }
+  .sand-controls > .sand-actions { grid-column: 2; grid-row: 2; align-self: start; }
+  .sand-small { grid-column: 2; grid-row: 3; margin-top: 0; }
+  .sand-presets { grid-column: 2; grid-row: 4 / 6; margin-top: 0; padding-top: 0; border-top: 0; }
+  .sand-confirm { grid-column: 1 / -1; }
+}
+@media (max-width: 540px) {
+  .sand-heading { display: block; padding-top: 22px; }
+  .sand-heading .arcade-description { margin: 16px 0 0; font-size: .9rem; }
+  .sand-heading .arcade-description br { display: none; }
+  .sand-topbar .arcade-kicker { font-size: .65rem; }
+  .sand-controls { display: block; padding: 14px; }
+  .sand-materials { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sand-materials button { gap: 5px; padding-inline: 7px; font-size: .85rem; }
+  .sand-materials small { display: none; }
+  .sand-small { margin: 8px 0 16px; }
+  .sand-presets { border-top: 1px solid var(--arcade-line); padding-top: 14px; }
+  .sand-scene-caption, .sand-canvas-footer { padding: 10px 12px; font-size: .72rem; }
+  .sand-stage { margin-inline: 7px; }
+  .sand-guide { grid-template-columns: minmax(0, 1fr); gap: 18px; padding-block: 23px; }
+  .sand-guide p { padding-left: 36px; position: relative; }
+  .sand-guide span { position: absolute; left: 0; top: 5px; }
+  .sand-guide strong { margin-top: 0; }
+}

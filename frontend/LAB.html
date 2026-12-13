@@ -2,36 +2,40 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <script src="appearance-bootstrap.js?v=20261023s5"></script>
+    <script src="copy-mode.js?v=20261213"></script>
+    <script src="appearance-bootstrap.js?v=20261213"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Ltto 的小游戏实验室：扫雷、鹈鹕骑行、2048、贪吃蛇、打砖块与叠高塔。留一点时间给好玩。" />
-    <title>小游戏实验室 · Ltto</title>
+    <meta name="description" content="Ltto 的休闲实验室：六款小游戏，像素小院、沙粒实验室和声音调配台。留一点时间给好玩。" />
+    <title data-plain="游戏与休闲 · Ltto">休闲实验室 · Ltto</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="style.css?v=20261023u2" />
-    <link rel="stylesheet" href="utopia.css?v=20261023c1" />
-    <link rel="stylesheet" href="studio.css?v=20261023c1" />
-    <link rel="stylesheet" href="arcade.css?v=20261027" />
-    <link rel="stylesheet" href="lab.css?v=20261027" />
-    <link rel="stylesheet" href="seasons.css?v=20261023s5" />
-    <link rel="stylesheet" href="season-hero.css?v=20261023s5" />
-    <link rel="stylesheet" href="appearance.css?v=20261023s5" />
-    <link rel="stylesheet" href="season-atmosphere.css?v=20261023s6" />
-    <link rel="stylesheet" href="lab-seasons.css?v=20261028" />
+    <link rel="stylesheet" href="style.css?v=20261213" />
+    <link rel="stylesheet" href="utopia.css?v=20261213" />
+    <link rel="stylesheet" href="studio.css?v=20261213" />
+    <link rel="stylesheet" href="arcade.css?v=20261213" />
+    <link rel="stylesheet" href="lab.css?v=20261213" />
+    <link rel="stylesheet" href="seasons.css?v=20261213" />
+    <link rel="stylesheet" href="season-hero.css?v=20261213" />
+    <link rel="stylesheet" href="appearance.css?v=20261213" />
+    <link rel="stylesheet" href="season-atmosphere.css?v=20261213" />
+    <link rel="stylesheet" href="lab-seasons.css?v=20261213" />
     <link rel="preload" href="assets/fonts/cormorant-garamond.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="clarity.css?v=20261213" />
   </head>
   <body class="utopia-site lab-page" data-page="lab" data-default-theme="dark">
-    <a class="lab-skip" href="#main-content">跳转到游戏目录</a>
+    <a class="lab-skip" href="#main-content">跳转到玩法目录</a>
     <header class="blog-header lab-header">
       <a class="lab-brand" href="/" aria-label="Ltto，返回博客首页">ltto<span>的小小宇宙</span></a>
+      <button class="section-toggle" id="section-toggle" type="button" aria-controls="main-nav" aria-expanded="false">全部栏目</button>
       <nav id="main-nav" class="lab-nav" aria-label="主导航">
-        <a class="nav-link" href="/">博客</a>
-        <a class="nav-link" href="/personal">个人主页</a>
+        <a class="nav-link" href="/">文章</a>
+        <a class="nav-link" href="/personal">个人动态</a>
         <a class="nav-link" href="/library">资源库</a>
-        <a class="nav-link" href="/vocab">不背单词</a>
+        <a class="nav-link" href="/vocab">背单词</a>
         <a class="nav-link" href="/herb">中药识别</a>
-        <a class="nav-link active" href="/lab" aria-current="page">实验室</a>
+        <a class="nav-link active" href="/lab" aria-current="page">游戏与休闲</a>
       </nav>
       <div class="header-actions lab-actions">
+        <button id="copy-toggle" type="button" data-copy-toggle data-plain="看诗意版">看实话版</button>
         <button id="motion-toggle" class="motion-toggle" type="button" aria-pressed="false" aria-label="暂停装饰动效"><span aria-hidden="true">Ⅱ</span><span class="motion-label">动效</span></button>
         <button class="toggle-btn" id="appearance-btn" type="button">外观</button>
         <button class="toggle-btn lab-theme" id="theme-btn" type="button" aria-label="切换至浅色主题" aria-pressed="true">浅色</button>
@@ -40,106 +44,121 @@
 
     <main id="main-content" class="lab-main" tabindex="-1">
       <section class="lab-intro utopia-hero" aria-labelledby="lab-title">
-        <div class="lab-intro-top"><span>LTTO'S LITTLE PLAYROOM</span><span>好奇心，也需要游乐场。</span><span>EST. 2026 / 06 GAMES</span></div>
+        <div class="lab-intro-top"><span>LTTO'S LITTLE PLAYROOM</span><span>好奇心，也需要游乐场。</span><span>PLAY / CREATE / UNWIND</span></div>
         <div class="lab-display" aria-hidden="true">Play<span>.</span></div>
         <div class="lab-intro-copy">
-          <p class="lab-eyebrow">小游戏实验室 / THE ART OF PLAY</p>
+          <p class="lab-eyebrow">休闲实验室 / THE ART OF PLAY</p>
           <h1 id="lab-title">留一点时间，<br />给<span>好玩。</span></h1>
           <p class="lab-intro-description">把待办清单放在一边。<br />这里的时间，只用来做喜欢的事。</p>
-          <a class="season-enter" href="#game-directory"><span>挑一款，玩一会儿</span><span aria-hidden="true">↘</span></a>
+          <a class="season-enter" href="#game-directory"><span>查看游戏与休闲</span><span aria-hidden="true">↘</span></a>
         </div>
         <figure class="lab-play-orbit" aria-label="自由生长的艺术花园">
           <img src="assets/utopia/botanical.webp" width="1536" height="1024" alt="暗绿花园里自由舒展的植物与花朵" fetchpriority="high" />
           <span class="lab-orbit-label" aria-hidden="true">MAKE ROOM<br />FOR A LITTLE JOY</span>
-          <span class="lab-orbit-number" aria-hidden="true">08</span>
+          <span class="lab-orbit-number" aria-hidden="true">09</span>
         </figure>
         <div class="lab-intro-note">
           <span class="lab-note-mark" aria-hidden="true">✳</span>
           <p>暂时放下待办清单。<br />动动脑，碰碰运气，<br />或只是再来一局。</p>
-          <span class="lab-note-meta">六款小游戏 · 一个人也尽兴</span>
+          <span class="lab-note-meta">六款游戏 · 三处休闲空间</span>
         </div>
-        <div class="lab-intro-bottom"><span>无需登录 · 随时开始</span><span>不赶路，只管尽兴。</span><a href="#game-directory">往下逛 ↓</a></div>
+        <div class="lab-intro-bottom"><span>无需登录 · 随时开始</span><span>不赶路，只管尽兴。</span><a href="#game-directory">浏览目录 ↓</a></div>
       </section>
 
       <div class="lab-directory" id="game-directory" tabindex="-1">
+      <h1 class="lab-direct-title">游戏与休闲</h1>
       <section id="recent-section" class="lab-recent" aria-labelledby="recent-title" hidden>
-        <div class="lab-recent-heading"><h2 id="recent-title">最近玩过</h2><span>接着上次的好心情</span></div>
+        <div class="lab-recent-heading"><h2 id="recent-title">最近玩过</h2><span class="lab-recent-subtitle">接着上次的好心情</span></div>
         <div id="recent-games" class="lab-recent-links"></div>
-        <p id="recent-empty">还没有游玩记录，挑一款喜欢的开始吧。</p>
+        <p id="recent-empty" data-plain="还没有游玩记录。">还没有游玩记录，挑一个喜欢的开始吧。</p>
       </section>
 
       <section class="lab-collection" aria-labelledby="collection-title">
         <div class="lab-collection-heading">
-          <div><p class="lab-eyebrow">THE LITTLE COLLECTION</p><h2 id="collection-title">今天，玩点什么？</h2></div>
+          <div><p class="lab-eyebrow">THE LITTLE COLLECTION</p><h2 id="collection-title" data-plain="玩法目录">今天，玩点什么？</h2></div>
           <div class="lab-filter-wrap">
             <div id="game-filters" class="lab-filters" role="group" aria-label="按玩法筛选" hidden>
               <button type="button" data-filter="all" aria-pressed="true">全部</button>
-              <button type="button" data-filter="puzzle" aria-pressed="false">动动脑</button>
-              <button type="button" data-filter="reaction" aria-pressed="false">练反应</button>
-              <button type="button" data-filter="rhythm" aria-pressed="false">找节奏</button>
+              <button type="button" data-filter="puzzle" aria-pressed="false" data-plain="益智">动动脑</button>
+              <button type="button" data-filter="reaction" aria-pressed="false" data-plain="反应">练反应</button>
+              <button type="button" data-filter="rhythm" aria-pressed="false" data-plain="节奏">找节奏</button>
+              <button type="button" data-filter="leisure" aria-pressed="false" data-plain="休闲">慢慢玩</button>
             </div>
-            <p id="filter-status" class="lab-filter-status" aria-live="polite">共 6 款游戏</p>
+            <p id="filter-status" class="lab-filter-status" aria-live="polite">6 款游戏 · 3 处休闲空间</p>
           </div>
         </div>
 
         <div class="lab-games" id="game-collection">
-          <a class="lab-game lab-game--featured" href="games/pelican/index.html" data-game-card="pelican" data-category="reaction" aria-labelledby="pelican-title">
+          <a class="lab-game lab-game--wide lab-game--garden" href="games/garden/index.html" data-game-card="garden" data-category="leisure" aria-labelledby="garden-title garden-action">
+            <div class="lab-art lab-art--garden" aria-hidden="true"><div class="mini-courtyard"><i class="courtyard-path"></i><i class="courtyard-bed courtyard-bed--one"></i><i class="courtyard-bed courtyard-bed--two"></i><i class="courtyard-tree"></i><i class="courtyard-bench"></i><i class="courtyard-lamp"></i></div><span class="art-annotation">留一角，给自己的小日子。</span></div>
+            <div class="lab-game-copy"><p class="lab-eyebrow">一个慢慢长大的地方</p><div class="lab-game-title"><h3 id="garden-title">像素小院</h3></div><p class="lab-game-description" data-plain="选植物和摆件布置小院，浇水能让植物长得更快。">种一盆薄荷，摆一把椅子。把游戏里的小小成就，安放进自己的院子。</p><div class="lab-game-bottom"><span>自由布置 · 游戏纪念物</span><span>不赶时间，随时回来</span></div><span class="lab-play" id="garden-action">布置小院 <span aria-hidden="true">→</span></span></div>
+          </a>
+          <a class="lab-game" href="games/sand/index.html" data-game-card="sand" data-category="leisure" aria-labelledby="sand-title sand-action">
+            <div class="lab-art lab-art--sand" aria-hidden="true"><div class="mini-sandbox"><i class="sandbox-stream"></i><i class="sandbox-dune"></i><i class="sandbox-wall"></i><i class="sandbox-water"></i><i class="sandbox-plant"></i></div><span class="art-annotation">一捧沙，也有自己的世界。</span></div>
+            <div class="lab-game-copy"><p class="lab-eyebrow">随手造一个小世界</p><div class="lab-game-title"><h3 id="sand-title">沙粒实验室</h3></div><p class="lab-game-description" data-plain="在画布上撒沙、倒水、种植物，观察它们的变化。">让沙落下，让水绕过石墙。再种下一点绿意，看这个小世界如何变化。</p><div class="lab-game-bottom"><span>沙 · 水 · 火 · 植物</span><span>自由涂画</span></div><span class="lab-play" id="sand-action">打开画布 <span aria-hidden="true">→</span></span></div>
+          </a>
+          <a class="lab-game" href="games/sound/index.html" data-game-card="sound" data-category="leisure" aria-labelledby="sound-title sound-action">
+            <div class="lab-art lab-art--sound" aria-hidden="true"><div class="mini-mixer"><i></i><i></i><i></i><i></i></div><span class="art-annotation">把雨声，调成喜欢的样子。</span></div>
+            <div class="lab-game-copy"><p class="lab-eyebrow">给耳朵放个假</p><div class="lab-game-title"><h3 id="sound-title">声音调配台</h3></div><p class="lab-game-description" data-plain="把雨声、鸟鸣等录音混在一起，调节音量，保存配方。">从鸟鸣、翻书到雨打窗沿。挑几段真实录音，调出自己的声音风景。</p><div class="lab-game-bottom"><span>声音库 · 自由混音 · 保存配方</span><span>点击后播放</span></div><span class="lab-play" id="sound-action">调配声音 <span aria-hidden="true">→</span></span></div>
+          </a>
+          <a class="lab-game lab-game--featured" href="games/pelican/index.html" data-game-card="pelican" data-category="reaction" aria-labelledby="pelican-title pelican-action">
             <div class="lab-game-copy">
               <p class="lab-eyebrow"><span class="lab-index">01</span> 一场海边小旅行</p>
               <h3 id="pelican-title">鹈鹕骑行</h3>
-              <p class="lab-game-description">踩着薄荷绿单车，沿海岸追风。<br />换道、跳跃，顺路收集一袋小鱼。</p>
+              <p class="lab-game-description" data-plain="左右换道、跳过路锥、收集小鱼。可选短途或无尽模式。">踩着薄荷绿单车，沿海岸追风。换道、跳跃，顺路收集一袋小鱼。</p>
               <div class="lab-tags"><span>三维骑行</span><span>轻松 / 无尽挑战</span></div>
-              <span class="lab-play">去海边兜风 <span aria-hidden="true">↗</span></span>
-              <span class="lab-record" data-record="pelican">个人纪录 · 等你出发</span>
+              <span class="lab-play" id="pelican-action"><span data-plain="开始骑行">去海边兜风</span> <span aria-hidden="true">→</span></span>
+              <span class="lab-record" data-record="pelican">还没有骑行纪录</span>
             </div>
             <div class="lab-art lab-art--coast" aria-hidden="true">
               <span class="coast-sun"></span><span class="coast-cloud"></span><span class="coast-island"></span>
               <span class="coast-road"></span><span class="coast-lighthouse"></span>
               <div class="coast-rider"><i class="coast-wheel coast-wheel--one"></i><i class="coast-wheel coast-wheel--two"></i><i class="coast-frame"></i><i class="coast-bird"></i></div>
-              <span class="coast-caption">PELICAN COAST<br /><small>海风刚刚好。</small></span>
+              <span class="coast-caption">PELICAN COAST<small>海风刚刚好。</small></span>
             </div>
           </a>
 
-          <a class="lab-game" href="games/minesweeper/index.html" data-game-card="minesweeper" data-category="puzzle" aria-labelledby="minesweeper-title">
+          <a class="lab-game" href="games/minesweeper/index.html" data-game-card="minesweeper" data-category="puzzle" aria-labelledby="minesweeper-title minesweeper-action">
             <div class="lab-art lab-art--mines" aria-hidden="true"><div class="mini-mines"><i>1</i><i>1</i><i></i><i></i><i></i><i>1</i><i>2</i><i class="is-flag">⚑</i><i></i><i></i><i>2</i><i class="is-closed"></i><i class="is-closed"></i><i class="is-closed"></i><i></i><i class="is-closed"></i><i class="is-closed"></i><i class="is-closed"></i><i class="is-closed"></i><i></i></div><span class="art-annotation">一格，一点线索。</span></div>
-            <div class="lab-game-copy"><p class="lab-eyebrow"><span class="lab-index">02</span> 经典推理</p><div class="lab-game-title"><h3 id="minesweeper-title">扫雷</h3><span aria-hidden="true">↗</span></div><p class="lab-game-description">从数字里找到安全的小径，慢慢清空整张棋盘。</p><div class="lab-game-bottom"><span>三档难度</span><span class="lab-record" data-record="minesweeper">还没有用时纪录</span></div></div>
+            <div class="lab-game-copy"><p class="lab-eyebrow"><span class="lab-index">02</span> 经典推理</p><div class="lab-game-title"><h3 id="minesweeper-title">扫雷</h3></div><p class="lab-game-description" data-plain="根据数字判断雷的位置，点开所有安全格。">从数字里找到安全的小径，慢慢清空整张棋盘。</p><div class="lab-game-bottom"><span>三档难度</span><span class="lab-record" data-record="minesweeper">还没有用时纪录</span></div><span class="lab-play" id="minesweeper-action">打开扫雷 <span aria-hidden="true">→</span></span></div>
           </a>
 
-          <a class="lab-game" href="games/2048/index.html" data-game-card="2048" data-category="puzzle" aria-labelledby="merge-title">
+          <a class="lab-game" href="games/2048/index.html" data-game-card="2048" data-category="puzzle" aria-labelledby="merge-title 2048-action">
             <div class="lab-art lab-art--merge" aria-hidden="true"><div class="mini-merge"><i>2</i><i>8</i><i>4</i><i>16</i><i>64</i><i>32</i><i>128</i><i>256</i><i>2048</i></div><span class="art-annotation">让小数字，慢慢长大。</span></div>
-            <div class="lab-game-copy"><p class="lab-eyebrow"><span class="lab-index">03</span> 数字合并</p><div class="lab-game-title"><h3 id="merge-title">2048</h3><span aria-hidden="true">↗</span></div><p class="lab-game-description">轻轻一滑，把相同的数字合在一起。下一步，留给灵感。</p><div class="lab-game-bottom"><span>可撤销 · 自动存档</span><span class="lab-record" data-record="2048">还没有分数纪录</span></div></div>
+            <div class="lab-game-copy"><p class="lab-eyebrow"><span class="lab-index">03</span> 数字合并</p><div class="lab-game-title"><h3 id="merge-title">2048</h3></div><p class="lab-game-description" data-plain="滑动棋盘合并相同数字，拼出 2048。">轻轻一滑，把相同的数字合在一起。下一步，留给灵感。</p><div class="lab-game-bottom"><span>可撤销 · 自动存档</span><span class="lab-record" data-record="2048">还没有分数纪录</span></div><span class="lab-play" id="2048-action">打开棋盘 <span aria-hidden="true">→</span></span></div>
           </a>
 
-          <a class="lab-game" href="games/snake/index.html" data-game-card="snake" data-category="reaction" aria-labelledby="snake-title">
+          <a class="lab-game" href="games/snake/index.html" data-game-card="snake" data-category="reaction" aria-labelledby="snake-title snake-action">
             <div class="lab-art lab-art--snake" aria-hidden="true"><div class="mini-snake"><i></i><i></i><i></i><i></i><i></i><i></i><i class="snake-head"></i><i class="snake-food"></i></div><span class="art-annotation">转个弯，还能更长一点。</span></div>
-            <div class="lab-game-copy"><p class="lab-eyebrow"><span class="lab-index">04</span> 熟悉的老朋友</p><div class="lab-game-title"><h3 id="snake-title">贪吃蛇</h3><span aria-hidden="true">↗</span></div><p class="lab-game-description">吃一口，长一截。走得稳一点，给自己多留一点余地。</p><div class="lab-game-bottom"><span>经典 / 轻松穿墙</span><span class="lab-record" data-record="snake">还没有长度纪录</span></div></div>
+            <div class="lab-game-copy"><p class="lab-eyebrow"><span class="lab-index">04</span> 熟悉的老朋友</p><div class="lab-game-title"><h3 id="snake-title">贪吃蛇</h3></div><p class="lab-game-description" data-plain="控制方向吃食物，避开自己的身体。可以选择穿墙模式。">吃一口，长一截。走得稳一点，给自己多留一点余地。</p><div class="lab-game-bottom"><span>经典 / 轻松穿墙</span><span class="lab-record" data-record="snake">还没有长度纪录</span></div><span class="lab-play" id="snake-action">打开游戏 <span aria-hidden="true">→</span></span></div>
           </a>
 
-          <a class="lab-game" href="games/breakout/index.html" data-game-card="breakout" data-category="reaction" aria-labelledby="breakout-title">
+          <a class="lab-game" href="games/breakout/index.html" data-game-card="breakout" data-category="reaction" aria-labelledby="breakout-title breakout-action">
             <div class="lab-art lab-art--bricks" aria-hidden="true"><div class="mini-bricks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="brick-trail"></span><span class="brick-ball"></span><span class="brick-paddle"></span><span class="art-annotation">接住它，再清掉一整排。</span></div>
-            <div class="lab-game-copy"><p class="lab-eyebrow"><span class="lab-index">05</span> 清屏的快乐</p><div class="lab-game-title"><h3 id="breakout-title">打砖块</h3><span aria-hidden="true">↗</span></div><p class="lab-game-description">找准反弹角度，让小球穿过砖墙，接住偶然掉落的惊喜。</p><div class="lab-game-bottom"><span>短关卡 · 趣味道具</span><span class="lab-record" data-record="breakout">还没有分数纪录</span></div></div>
+            <div class="lab-game-copy"><p class="lab-eyebrow"><span class="lab-index">05</span> 清屏的快乐</p><div class="lab-game-title"><h3 id="breakout-title">打砖块</h3></div><p class="lab-game-description" data-plain="移动挡板接球，反弹小球打掉所有砖块。">找准反弹角度，让小球穿过砖墙，接住偶然掉落的惊喜。</p><div class="lab-game-bottom"><span>短关卡 · 趣味道具</span><span class="lab-record" data-record="breakout">还没有分数纪录</span></div><span class="lab-play" id="breakout-action">打开游戏 <span aria-hidden="true">→</span></span></div>
           </a>
 
-          <a class="lab-game lab-game--wide" href="games/stack/index.html" data-game-card="stack" data-category="rhythm" aria-labelledby="stack-title">
+          <a class="lab-game lab-game--wide" href="games/stack/index.html" data-game-card="stack" data-category="rhythm" aria-labelledby="stack-title stack-action">
             <div class="lab-art lab-art--stack" aria-hidden="true"><div class="mini-stack"><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="art-annotation">就在这一刻，落下。</span></div>
-            <div class="lab-game-copy"><p class="lab-eyebrow"><span class="lab-index">06</span> 一指节奏</p><div class="lab-game-title"><h3 id="stack-title">叠高塔</h3><span aria-hidden="true">↗</span></div><p class="lab-game-description">看准，点一下。把眼前的小小方块，叠成属于你的高塔。</p><div class="lab-game-bottom"><span>点击即玩 · 完美落点</span><span class="lab-record" data-record="stack">还没有层数纪录</span></div></div>
+            <div class="lab-game-copy"><p class="lab-eyebrow"><span class="lab-index">06</span> 一指节奏</p><div class="lab-game-title"><h3 id="stack-title">叠高塔</h3></div><p class="lab-game-description" data-plain="看准时机点一下，叠好方块。错开的部分会掉下去。">看准，点一下。把眼前的小小方块，叠成属于你的高塔。</p><div class="lab-game-bottom"><span>点击即玩 · 完美落点</span><span class="lab-record" data-record="stack">还没有层数纪录</span></div><span class="lab-play" id="stack-action">打开游戏 <span aria-hidden="true">→</span></span></div>
           </a>
         </div>
       </section>
 
-      <aside class="lab-footnote"><span aria-hidden="true">✳</span><p>不用登录，选一个就能玩。<br /><span>游玩记录保存在当前浏览器，换设备后不会同步。</span></p><a href="#main-content">再挑一款 ↑</a></aside>
+      <aside class="lab-footnote"><span aria-hidden="true">✳</span><p>不用登录，选一个就能玩。<br /><span>游玩记录保存在当前浏览器，换设备后不会同步。</span></p><a href="#game-directory" data-plain="返回目录 ↑">再逛一逛 ↑</a></aside>
       </div>
     </main>
 
-    <footer class="garden-footer lab-footer"><div><a class="lab-brand" href="/">ltto<span>的小小宇宙</span></a><p>让好奇心，偶尔也放个假。</p></div><nav aria-label="页脚导航"><a href="/">博客</a><a href="/personal">个人主页</a><a href="/library">资源库</a><a href="/vocab">不背单词</a><a href="/herb">中药识别</a><a href="/lab" aria-current="page">实验室</a></nav><p class="lab-copyright">© 2026 LTTO · MADE FOR A LITTLE JOY</p></footer>
-    <script src="common.js?v=20261027"></script>
-    <script src="app-shell.js?v=20261023i2"></script>
-    <script src="arcade.js?v=20261027"></script>
-    <script src="lab.js?v=20261027"></script>
-    <script src="utopia.js?v=20261023s5"></script>
-    <script src="appearance.js?v=20261023s5"></script>
-    <script src="season-hero.js?v=20261028lab"></script>
-    <script src="season-decor.js?v=20261028lab"></script>
-    <script src="season-atmosphere.js?v=20261024s7"></script>
+    <footer class="garden-footer lab-footer"><div><a class="lab-brand" href="/">ltto<span>的小小宇宙</span></a><p>让好奇心，偶尔也放个假。</p></div><nav aria-label="页脚导航"><a href="/">文章</a><a href="/personal">个人动态</a><a href="/library">资源库</a><a href="/vocab">背单词</a><a href="/herb">中药识别</a><a href="/lab" aria-current="page">游戏与休闲</a></nav><p class="lab-copyright" data-plain="© 2026 Ltto">© 2026 LTTO · MADE FOR A LITTLE JOY</p></footer>
+    <script src="common.js?v=20261213"></script>
+    <script src="app-shell.js?v=20261213"></script>
+    <script src="arcade.js?v=20261213"></script>
+    <script src="lab.js?v=20261213"></script>
+    <script src="utopia.js?v=20261213"></script>
+    <script src="appearance.js?v=20261213"></script>
+    <script src="season-hero.js?v=20261213"></script>
+    <script src="season-decor.js?v=20261213"></script>
+    <script src="season-atmosphere.js?v=20261213"></script>
+  <script src="clarity.js?v=20261213"></script>
   </body>
 </html>

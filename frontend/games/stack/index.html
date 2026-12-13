@@ -2,21 +2,22 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
+    <script src="../../copy-mode.js?v=20261213"></script>
     <script src="../../appearance-bootstrap.js?v=20261023s5"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#f5f1e8">
-    <title>叠高塔 · Ltto 小游戏实验室</title>
+    <title data-plain="叠高塔 · 游戏与休闲 · Ltto">叠高塔 · Ltto 小游戏实验室</title>
     <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../../arcade.css?v=20261027">
     <link rel="stylesheet" href="game.css?v=20261027">
   <link rel="stylesheet" href="../../seasons.css?v=20261023s5">
-  <link rel="stylesheet" href="../../arcade-theme.css?v=20261028s1">
-  <script src="../../arcade-theme.js?v=20261028s1" defer></script>
+  <link rel="stylesheet" href="../../arcade-theme.css?v=20261213">
+  <script src="../../arcade-theme.js?v=20261213" defer></script>
 </head>
 <body class="arcade-game utopia-site" data-game="stack">
     <div class="arcade-shell stack-shell">
         <header class="arcade-topbar">
-            <a class="arcade-brand" href="../../lab">← 返回实验室</a>
+            <a class="arcade-brand" href="../../lab" data-plain="← 返回游戏与休闲">← 返回实验室</a><button type="button" data-copy-toggle data-plain="看诗意版">看实话版</button>
             <span class="arcade-kicker">A LITTLE HIGHER</span>
         </header>
         <main class="stack-layout">
@@ -44,11 +45,11 @@
             <aside class="stack-notes">
                 <p class="arcade-kicker">节奏 / 专注 / 一点点运气</p>
                 <h1 class="arcade-title">叠高塔</h1>
-                <p class="stack-intro">把此刻，<br>稳稳地放在上一层。</p>
+                <p class="stack-intro" data-plain="方块对齐时点一下或按空格放下。没有重叠的部分会掉落。">把此刻，稳稳地放在上一层。</p>
                 <p class="stack-status" id="status" role="status" aria-live="polite">准备好了就开始。没有时间限制。</p>
                 <div class="stack-width"><div><span>剩余宽度</span><span id="width-label">100%</span></div><meter id="width-meter" min="0" max="200" value="200" aria-label="剩余平台宽度">100%</meter></div>
                 <div class="stack-rules" id="rules">
-                    <h2>简单三步</h2>
+                    <h2 data-plain="玩法说明">简单三步</h2>
                     <ol>
                         <li>看准横移的方块，点击画布、按钮，或按空格落下。</li>
                         <li>没对齐的部分会掉落；完全错开，这一局就结束。</li>
@@ -60,8 +61,8 @@
             </aside>
         </main>
     </div>
-    <script src="../../arcade.js?v=20261027"></script>
+    <script src="../../arcade.js?v=20261213"></script>
     <script src="core.js?v=20261027"></script>
-    <script src="game.js?v=20261027"></script>
+    <script src="game.js?v=20261213"></script>
 </body>
 </html>

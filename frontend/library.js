@@ -88,7 +88,9 @@ async function submitResource(form) {
     if (session === currentUser?.token) {
       form.reset();
       if (typeof GardenUI !== 'undefined') GardenUI.closePanel('#upload-section');
-      loadResources(currentCategory);
+      currentCategory = category;
+      refreshCategoryBar();
+      loadResources(category);
       showToast("上传成功！", "success");
     }
   } catch (err) {
@@ -117,7 +119,13 @@ async function toggleResourceStar(resourceId) {
         resource.star_count = result.data.star_count;
         resource.starred = result.data.starred;
       }
-      renderResourceList();
+      const button = document.querySelector(`#resource-list [data-id="${resourceId}"][data-action="star"]`);
+      if (button) {
+        button.classList.toggle("starred", result.data.starred);
+        button.setAttribute("aria-pressed", String(result.data.starred));
+        button.querySelector(".star-label").textContent = result.data.starred ? "已收藏" : "收藏";
+        button.querySelector(".star-count").textContent = result.data.star_count;
+      }
       showToast(result.data.starred ? "已收藏" : "已取消收藏", "success");
     }
   } catch (error) {
@@ -129,32 +137,54 @@ async function toggleResourceStar(resourceId) {
    文件预览
    =================================================================== */
 function getFileExtension(name) {
-  return (name || "").split(".").pop().toLowerCase();
+  return (name || "").match(/\.([\w+-]{1,12})$/)?.[1].toLowerCase() || "";
 }
+const PREVIEW_IMAGE_TYPES = ["jpg", "jpeg", "png", "gif", "webp", "svg", "bmp"];
+const PREVIEW_TEXT_TYPES = ["txt", "md", "csv", "json", "xml", "yaml", "log"];
 function isPreviewableType(ext) {
-  return [
-    "pdf",
-    "jpg",
-    "jpeg",
-    "png",
-    "gif",
-    "webp",
-    "svg",
-    "bmp",
-    "txt",
-    "md",
-    "csv",
-    "json",
-    "xml",
-    "yaml",
-    "log",
-    "html",
-    "htm",
-  ].includes(ext);
+  return PREVIEW_IMAGE_TYPES.includes(ext) || PREVIEW_TEXT_TYPES.includes(ext) || ["pdf", "html", "htm"].includes(ext);
+}
+
+// 大文件只预览开头，下载始终提供原文件。关闭弹窗时立即停止读取。
+async function loadPreviewText(modal, fileUrl, controller) {
+  const note = modal.querySelector(".preview-note");
+  const timeout = setTimeout(() => controller.abort(), 20000);
+  try {
+    const response = await fetch(fileUrl, { signal: controller.signal });
+    if (!response.ok) throw new Error("无法打开文件");
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let remaining = 2 * 1024 * 1024;
+    let text = "";
+    let partial = false;
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      text += decoder.decode(value.subarray(0, remaining), { stream: true });
+      remaining -= value.byteLength;
+      if (remaining < 0) {
+        partial = true;
+        await reader.cancel();
+        break;
+      }
+    }
+    if (!modal.isConnected) return;
+    const body = document.createElement("pre");
+    body.className = "preview-text";
+    body.textContent = text + (partial ? "" : decoder.decode());
+    note.after(body);
+    if (partial) note.textContent = "仅预览前 2 MB，下载后可查看全文。";
+    else if (!body.textContent) note.textContent = "文件为空。";
+    else note.remove();
+  } catch {
+    if (modal.isConnected) note.textContent = "文件无法预览，请下载后查看。";
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 async function openResourcePreview(resource, opener = document.activeElement) {
-  const fileUrl = safeFileUrl(resource.file_url);
+  const fileUrl = resource.file_url && safeFileUrl(resource.file_url);
   if (!fileUrl) { showToast('资源地址无效，无法预览'); return; }
   const escapedUrl = escapeHtml(fileUrl);
   const requestId = ++resourcePreviewId;
@@ -168,22 +198,14 @@ async function openResourcePreview(resource, opener = document.activeElement) {
   let previewHtml = "";
   if (ext === "pdf")
     previewHtml = `<iframe src="${escapedUrl}" class="preview-iframe" title="${escapeHtml(resource.title)}" sandbox="allow-same-origin"></iframe>`;
-  else if (["jpg", "jpeg", "png", "gif", "webp", "svg", "bmp"].includes(ext))
+  else if (PREVIEW_IMAGE_TYPES.includes(ext))
     previewHtml = `<img src="${escapedUrl}" class="preview-img" alt="${escapeHtml(resource.title)}" />`;
-  else if (["txt", "md", "csv", "json", "xml", "yaml", "log"].includes(ext)) {
-    const timeout = setTimeout(() => controller.abort(), 20000);
-    try {
-      const r = await fetch(fileUrl, { signal: controller.signal });
-      if (!r.ok) throw new Error('文件不存在或暂时不可用');
-      const text = await r.text();
-      previewHtml = `<pre class="preview-text">${escapeHtml(text)}</pre>`;
-    } catch {
-      previewHtml = `<p class="preview-error">无法加载文件内容</p>`;
-    } finally { clearTimeout(timeout); }
-  } else if (["html", "htm"].includes(ext))
+  else if (PREVIEW_TEXT_TYPES.includes(ext))
+    previewHtml = '<p class="preview-note" role="status">正在加载文件…</p>';
+  else if (["html", "htm"].includes(ext))
     previewHtml = `<iframe src="${escapedUrl}" class="preview-iframe" title="${escapeHtml(resource.title)}" sandbox="" referrerpolicy="no-referrer"></iframe>`;
   else
-    previewHtml = `<div class="preview-unsupported"><span class="preview-unsupported-icon">📄</span><p>暂不支持预览此类型文件</p><p class="preview-hint">可下载后查看</p></div>`;
+    previewHtml = `<div class="preview-unsupported"><p>暂不支持预览此类型文件</p><p class="preview-hint">可下载后查看</p></div>`;
   if (requestId !== resourcePreviewId) return;
   activeResourceModal?.remove();
   activeResourceModal = modal;
@@ -194,30 +216,36 @@ async function openResourcePreview(resource, opener = document.activeElement) {
       <div class="preview-body">${previewHtml}</div>
       <div class="preview-footer">
         <span class="preview-file-info">${escapeHtml(resource.file_name)} · ${escapeHtml(resource.category)}</span>
-        <a href="${escapedUrl}" class="toggle-btn" download rel="noopener" style="text-decoration:none;">下载文件 ↓</a>
+        <a href="${escapedUrl}" class="toggle-btn reading-btn reading-primary" download="${escapeHtml(resource.file_name)}" rel="noopener">下载文件 ↓</a>
       </div>
     </div>`;
   document.body.appendChild(modal);
-  modal
-    .querySelector(".custom-modal-close")
-    .addEventListener("click", () => modal.remove());
-  const previewImg = modal.querySelector(".preview-img");
-  if (previewImg) {
-    let scale = 1;
-    previewImg.style.transform = `scale(${scale})`;
-    previewImg.style.transformOrigin = "top center";
-    previewImg.style.cursor = "zoom-in";
-    previewImg.addEventListener("wheel", (e) => {
-      e.preventDefault();
-      scale += e.deltaY > 0 ? -0.15 : 0.15;
-      scale = Math.min(Math.max(scale, 0.3), 5);
-      previewImg.style.transform = `scale(${scale})`;
-      previewImg.style.cursor = scale > 1 ? "zoom-out" : "zoom-in";
-    });
+  function closePreview() {
+    controller.abort();
+    modal.remove();
+    if (activeResourceModal === modal) activeResourceModal = null;
   }
-  modal.addEventListener("click", (e) => {
-    if (e.target === modal) modal.remove();
-  });
+  modal.addEventListener("dialog-dismiss", closePreview);
+  modal.querySelector(".custom-modal-close").addEventListener("click", closePreview);
+  modal.addEventListener("click", e => { if (e.target === modal) closePreview(); });
+  if (PREVIEW_TEXT_TYPES.includes(ext)) await loadPreviewText(modal, fileUrl, controller);
+  const previewImg = modal.querySelector(".preview-img");
+  if (previewImg && PREVIEW_IMAGE_TYPES.includes(ext)) {
+    const zoom = document.createElement("button");
+    zoom.className = "reading-btn preview-zoom";
+    zoom.type = "button";
+    zoom.textContent = "放大图片";
+    zoom.setAttribute("aria-pressed", "false");
+    modal.querySelector(".preview-footer").insertBefore(zoom, modal.querySelector(".preview-footer a"));
+    const toggleZoom = () => {
+      const enlarged = previewImg.classList.toggle("enlarged");
+      zoom.textContent = enlarged ? "缩小图片" : "放大图片";
+      zoom.setAttribute("aria-pressed", String(enlarged));
+    };
+    zoom.addEventListener("click", toggleZoom);
+    previewImg.addEventListener("click", toggleZoom);
+  }
+
 }
 
 /* ===================================================================
@@ -227,36 +255,38 @@ function renderResourceList() {
   const list = document.querySelector("#resource-list");
   if (!list) return;
   if (!resources.length) {
-    list.innerHTML = '<div class="studio-empty"><span class="studio-empty-mark" aria-hidden="true">↗</span><h3>为下一次发现，留一个位置。</h3><p>这个分类还没有资源，换一个分类看看。</p></div>';
+    list.innerHTML = '<div class="studio-empty"><span class="studio-empty-mark" aria-hidden="true">↗</span><h3 data-plain="暂无资源。">为下一次发现，留一个位置。</h3><p class="reading-poetic">这个分类还没有资源，换一个分类看看。</p></div>';
     return;
   }
-  const categoryLabels = {
-    PPT: "📊",
-    课件: "📖",
-    学习笔记: "📝",
-    电子书: "📚",
-    其他: "📁",
-  };
   let html = "";
   for (const r of resources) {
-    const starClass = r.starred ? "starred" : "";
-    const starText = r.starred ? "★" : "☆";
-    const deleteBtnHtml = isOwner()
-      ? `<button class="delete-card-btn" data-id="${r.id}">删除</button>`
+    const ext = getFileExtension(r.file_name);
+    const url = r.file_url && safeFileUrl(r.file_url);
+    const preview = url && isPreviewableType(ext)
+      ? `<button type="button" class="reading-btn preview-btn" data-id="${r.id}" aria-haspopup="dialog" data-plain="预览">翻阅资源 ↗</button>`
       : "";
-    const catIcon = categoryLabels[r.category] || "📁";
+    const download = url
+      ? `<a class="reading-btn reading-primary" href="${escapeHtml(url)}" download="${escapeHtml(r.file_name || r.title)}" rel="noopener">下载文件 ↓</a>`
+      : '<span>文件地址无效</span>';
     html += `
       <article class="blog-card">
-        <div class="card-meta">
-          <span class="card-date">${formatPostDate(r.created_at)}</span>
-          <button type="button" class="star-btn-card ${starClass}" data-id="${r.id}" data-action="star" aria-label="${r.starred ? '取消收藏' : '收藏资源'}">${starText} <span class="star-count">${r.star_count || 0}</span></button>
+        <div class="reading-copy">
+          <div class="card-meta">
+            <span class="resource-type">${escapeHtml(ext.toUpperCase() || "文件")}</span>
+            <span>${escapeHtml(r.category)}</span>
+            <span class="card-date">${formatPostDate(r.created_at)}</span>
+          </div>
+          <h2 class="card-title">${escapeHtml(r.title)}</h2>
+          ${r.description ? `<div class="card-content markdown-body">${convertForPreview(r.description)}</div>` : ""}
         </div>
-        <span class="resource-type" aria-hidden="true">${escapeHtml(getFileExtension(r.file_name).toUpperCase() || "FILE")}</span><h2 class="card-title">${escapeHtml(r.title)}</h2>
-        <p class="card-content">${convertForPreview(r.description || "")}</p>
-        <span class="category-badge">${escapeHtml(r.category)}</span>
-        <div class="card-footer">
-          <button class="toggle-btn preview-btn" data-id="${r.id}">翻阅资源 ↗</button>
-          ${deleteBtnHtml}
+        <div class="card-footer reading-actions">
+          ${preview}
+          ${download}
+          <button type="button" class="star-btn-card reading-btn ${r.starred ? "starred" : ""}" data-id="${r.id}" data-action="star" aria-pressed="${Boolean(r.starred)}">
+            <span class="star-label">${r.starred ? "已收藏" : "收藏"}</span>
+            <span class="star-count">${r.star_count || 0}</span>
+          </button>
+          ${isOwner() ? `<button type="button" class="delete-card-btn" data-id="${r.id}">删除资源</button>` : ""}
         </div>
       </article>`;
   }
@@ -270,6 +300,7 @@ function refreshCategoryBar() {
   document.querySelectorAll(".category-bar .cat-btn").forEach((btn) => {
     const cat = btn.getAttribute("data-cat");
     btn.classList.toggle("active", cat === currentCategory);
+    btn.setAttribute("aria-pressed", String(cat === currentCategory));
   });
 }
 
@@ -277,6 +308,8 @@ function refreshCategoryBar() {
 document.querySelector(".category-bar")?.addEventListener("click", (e) => {
   const btn = e.target.closest(".cat-btn");
   if (!btn) return;
+  resourcePreviewId++;
+  resourcePreviewController?.abort();
   currentCategory = btn.getAttribute("data-cat") || "";
   refreshCategoryBar();
   loadResources(currentCategory);
@@ -302,7 +335,7 @@ function initInteractions() {
           return;
         }
         const id = deleteBtn.getAttribute("data-id");
-        if (deleteBtn.disabled || !await (typeof GardenUI !== "undefined" ? GardenUI.confirm({title:"移出这份珍藏？",message:"资源记录会被删除，此操作无法撤销。",confirmText:"删除资源",danger:true}) : confirm("确定删除？"))) return;
+        if (deleteBtn.disabled || !await (typeof GardenUI !== "undefined" ? GardenUI.confirm({title:UIcopy.text("删除这份资源？","移出这份珍藏？"),message:"资源记录会被删除，此操作无法撤销。",confirmText:"删除资源",danger:true}) : confirm("确定删除？"))) return;
         deleteBtn.disabled = true;
         try {
           await requestJson(`${API_BASE}/api/v1/resources/${id}`, {
@@ -317,7 +350,10 @@ function initInteractions() {
       const starBtn = e.target.closest("[data-action='star']");
       if (starBtn) {
         e.stopPropagation();
-        await toggleResourceStar(parseInt(starBtn.getAttribute("data-id")));
+        if (starBtn.disabled) return;
+        starBtn.disabled = true;
+        try { await toggleResourceStar(Number(starBtn.dataset.id)); }
+        finally { starBtn.disabled = false; }
         return;
       }
       const previewBtn = e.target.closest(".preview-btn");
@@ -325,9 +361,9 @@ function initInteractions() {
         const id = parseInt(previewBtn.getAttribute("data-id"));
         const resource = resources.find((r) => r.id === id);
         if (resource && !previewBtn.disabled) {
-          previewBtn.disabled = true; previewBtn.textContent = "正在展开…";
+          previewBtn.disabled = true; previewBtn.setAttribute("aria-busy", "true");
           try { await openResourcePreview(resource, previewBtn); }
-          finally { previewBtn.disabled = false; previewBtn.textContent = "翻阅资源 ↗"; }
+          finally { previewBtn.disabled = false; previewBtn.removeAttribute("aria-busy"); }
         }
         return;
       }

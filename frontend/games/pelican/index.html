@@ -2,22 +2,23 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
+  <script src="../../copy-mode.js?v=20261213"></script>
   <script src="../../appearance-bootstrap.js?v=20261023s5"></script>
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f5f0e5">
-  <title>鹈鹕海岸慢骑 · 小游戏实验室</title>
+  <title data-plain="鹈鹕骑行 · 游戏与休闲 · Ltto">鹈鹕海岸慢骑 · 小游戏实验室</title>
   <meta name="description" content="骑上薄荷绿单车，跟着小鱼走。1.2公里轻松模式与无尽海岸挑战，免费单人浏览器游戏。">
   <link rel="icon" href="../../favicon.svg">
   <link rel="stylesheet" href="../../arcade.css?v=20261027">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="../../seasons.css?v=20261023s5">
-  <link rel="stylesheet" href="../../arcade-theme.css?v=20261028s1">
-  <script src="../../arcade-theme.js?v=20261028s1" defer></script>
+  <link rel="stylesheet" href="../../arcade-theme.css?v=20261213">
+  <script src="../../arcade-theme.js?v=20261213" defer></script>
 </head>
 <body class="arcade-game utopia-site" data-game="pelican">
 <main class="coast-shell">
-  <header class="coast-topbar"><a href="../../lab">← 返回实验室</a><span>PELICAN COAST / 02</span><span>个人最佳 · 仅此浏览器</span></header>
-  <section class="heading"><div><p class="eyebrow">一只鹈鹕，一辆单车，一路海风</p><h1>鹈鹕<span>海岸慢骑</span></h1></div><p>今天不赶路。<br>去捡一些小鱼与好心情。</p></section>
+  <header class="coast-topbar"><a href="../../lab" data-plain="← 返回游戏与休闲">← 返回实验室</a><button type="button" data-copy-toggle data-plain="看诗意版">看实话版</button><span>PELICAN COAST / 02</span><span>个人最佳 · 仅此浏览器</span></header>
+  <section class="heading"><div><p class="eyebrow">一只鹈鹕，一辆单车，一路海风</p><h1>鹈鹕<span data-plain="骑行">海岸慢骑</span></h1></div><p data-plain="左右换道，跳过路锥，避开木箱，收集小鱼。">今天不赶路。去捡一些小鱼与好心情。</p></section>
   <div class="ride-toolbar">
     <label for="mode">骑行路线 <select id="mode"><option value="easy">轻松 · 1.2 km</option><option value="challenge">挑战 · 无尽海岸</option></select></label>
     <p id="best-summary">个人最佳：0 分</p>
@@ -27,7 +28,7 @@
     <div id="scene" aria-label="鹈鹕骑着薄荷绿单车穿过海岸公路的三维场景"></div>
     <section id="intro" class="intro-card">
       <span class="eyebrow">A LITTLE RIDE. A LOVELY TIDE.</span>
-      <h2>把烦恼，<br>骑进海风里。</h2>
+      <h2 data-plain="骑行规则">把烦恼，骑进海风里。</h2>
       <p id="mode-description">到达 1,200 米的灯塔，享受一趟轻松骑行。</p>
       <p class="intro-rule">跟着普通小鱼走，总有安全路线。<br>低路锥可跳跃，高木箱请换道。</p>
       <button id="start" class="primary" disabled>正在装好单车…</button>
@@ -41,12 +42,12 @@
     <p id="toast" class="toast" role="status" hidden></p>
     <div id="route" class="route" hidden><span id="route-label">灯塔终点 · 1.2 km</span><progress id="progress" max="1200" value="0" aria-label="骑行进度"></progress></div>
     <div id="touch-controls" class="touch-controls" hidden aria-label="骑行控制"><div><button id="left" aria-label="向左换道">←</button><button id="right" aria-label="向右换道">→</button></div><button id="jump" aria-label="跳跃">↑ <small>跳跃</small></button></div>
-    <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden><section class="modal-card"><span class="eyebrow">TAKE A LITTLE BREATH</span><h2 id="modal-title">海风等你一会儿。</h2><p id="modal-description"></p><p id="result" hidden></p><p id="best-result" hidden></p><button id="continue" class="primary">继续骑行</button><button id="restart">重新出发</button><button id="choose-mode" hidden>换一条路线</button></section></div>
+    <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden><section class="modal-card"><span class="eyebrow">TAKE A LITTLE BREATH</span><h2 id="modal-title">海风等你一会儿。</h2><p id="modal-description"></p><p id="result" hidden></p><p id="best-result" hidden></p><button id="continue" class="primary">继续骑行</button><button id="restart" data-plain="重新开始">重新出发</button><button id="choose-mode" hidden data-plain="重新选路线">换一条路线</button></section></div>
   </section>
-  <section class="rules" aria-label="玩法说明"><p><b>怎么骑</b><br><kbd>←</kbd> <kbd>→</kbd> / A、D 换道；<kbd>空格</kbd> / W 跳跃；P / Esc 暂停。手机可点按钮或在画面左右、向上滑动。</p><p><b>冒一点险，多一点收获</b><br>普通小鱼 +1；路锥上方的大金鱼需要跳跃，奖励 +3。高木箱无法跳过。3 颗爱心，碰撞后保护 1.6 秒。</p><p><b>两种海风</b><br>轻松路线 1,200 米结束；挑战每 300 米分段提速，最高 28 m/s。积分＝米数＋小鱼×10，纪录按模式分开。离开画面自动暂停。</p></section>
+  <section class="rules" aria-label="玩法说明"><p><b>怎么骑</b><br><kbd>←</kbd> <kbd>→</kbd> / A、D 换道；<kbd>空格</kbd> / W 跳跃；P / Esc 暂停。手机可点按钮或在画面左右、向上滑动。</p><p><b data-plain="得分与碰撞">冒一点险，多一点收获</b><br>普通小鱼 +1；路锥上方的大金鱼需要跳跃，奖励 +3。高木箱无法跳过。3 颗爱心，碰撞后保护 1.6 秒。</p><p><b data-plain="两种路线">两种海风</b><br>轻松路线 1,200 米结束；挑战每 300 米分段提速，最高 28 m/s。积分＝米数＋小鱼×10，纪录按模式分开。离开画面自动暂停。</p></section>
   <p class="footnote">所有计算与个人纪录都在你的浏览器中。暂停会停下画面；刷新页面开始新一局。需要支持 WebGL 2 的浏览器。</p>
 </main>
-<script src="../../arcade.js?v=20261027"></script>
-<script type="module">import('./main.js').catch(error=>{console.error(error);const el=document.getElementById('load-error');el.hidden=false;el.textContent='三维画面未能加载，请刷新或使用支持 WebGL 2 的浏览器。';document.getElementById('start').textContent='暂时无法出发';});</script>
+<script src="../../arcade.js?v=20261213"></script>
+<script type="module">import('./main.js?v=20261213').catch(error=>{console.error(error);const el=document.getElementById('load-error');el.hidden=false;el.textContent='三维画面未能加载，请刷新或使用支持 WebGL 2 的浏览器。';document.getElementById('start').textContent='暂时无法出发';});</script>
 </body>
 </html>

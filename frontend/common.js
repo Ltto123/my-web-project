@@ -155,19 +155,40 @@ function openAuthModal(tab) {
   switchAuthTab(tab || "login");
 }
 
+function concealAuthPasswords(clear = false) {
+  document.querySelectorAll("#auth-modal .studio-password").forEach(wrapper => {
+    const input = wrapper.querySelector("input");
+    const toggle = wrapper.querySelector("button");
+    if (!input || !toggle) return;
+    input.type = "password";
+    if (clear) input.value = "";
+    toggle.textContent = "显示";
+    toggle.setAttribute("aria-label", "显示密码");
+    toggle.setAttribute("aria-pressed", "false");
+  });
+}
+
 function closeAuthModal() {
+  concealAuthPasswords(true);
   const modal = document.querySelector("#auth-modal");
   if (modal) modal.classList.add("hidden");
   clearAuthErrors();
 }
 
 function switchAuthTab(tab) {
+  concealAuthPasswords();
   const heading = document.querySelector('#auth-heading');
-  if (heading) heading.textContent = tab === 'register' ? '从这里，开始。' : '好久不见。';
+  if (heading) {
+    heading.dataset.plain = tab === 'register' ? '注册账号' : '登录';
+    heading.dataset.poetic = tab === 'register' ? '从这里，开始。' : '好久不见。';
+    heading.textContent = globalThis.UIcopy?.plain === false ? heading.dataset.poetic : heading.dataset.plain;
+  }
   const loginForm = document.querySelector("#login-form");
   const registerForm = document.querySelector("#register-form");
   const loginTab = document.querySelector("#auth-tab-login");
   const registerTab = document.querySelector("#auth-tab-register");
+  loginTab?.setAttribute("aria-pressed", String(tab !== "register"));
+  registerTab?.setAttribute("aria-pressed", String(tab === "register"));
   if (tab === "register") {
     loginForm?.classList.add("hidden");
     registerForm?.classList.remove("hidden");
@@ -253,7 +274,7 @@ function updateAuthUI() {
   if (isLoggedIn()) {
     userArea?.classList.remove("hidden");
     guestArea?.classList.add("hidden");
-    if (welcome && currentUser.username) welcome.textContent = "👋 " + currentUser.username;
+    if (welcome && currentUser.username) welcome.textContent = currentUser.username;
   } else {
     userArea?.classList.add("hidden");
     guestArea?.classList.remove("hidden");
@@ -282,12 +303,12 @@ async function loadSiteConfig() {
    G. 公共导航
    =================================================================== */
 const NAV_ITEMS = [
-  { href: "/", label: "博客", icon: "📝" },
-  { href: "/personal", label: "个人主页", icon: "👤" },
+  { href: "/", label: "文章", icon: "📝" },
+  { href: "/personal", label: "个人动态", icon: "👤" },
   { href: "/library", label: "资源库", icon: "📚" },
-  { href: "/vocab", label: "不背单词", icon: "📖" },
+  { href: "/vocab", label: "背单词", icon: "📖" },
   { href: "/herb", label: "中药识别", icon: "🌿" },
-  { href: "/lab", label: "实验室", icon: "" },
+  { href: "/lab", label: "游戏与休闲", icon: "" },
 ];
 
 function renderMainNav() {
@@ -476,7 +497,7 @@ function renderMarkdown(text) {
 }
 
 function renderCommentsList(comments) {
-  if (!comments.length) return '<p class="comments-empty">暂无评论，来抢沙发吧～</p>';
+  if (!comments.length) return '<p class="comments-empty" data-plain="暂无评论。">暂无评论，来抢沙发吧～</p>';
   return comments
     .map(
       (comment) => `
@@ -521,13 +542,21 @@ function initMarkdownToolbar(textareaId) {
       const marker = btn.getAttribute("data-md");
       if (!marker) return;
       const start = ta.selectionStart, end = ta.selectionEnd;
-      const text = ta.value;
-      if (marker.includes("\n")) {
-        ta.value = text.slice(0, start) + marker + text.slice(end);
+      const selected = ta.value.slice(start, end);
+      const prefixLine = ['### ', '- ', '> '].includes(marker);
+      if (prefixLine) {
+        const first = ta.value.slice(0, start).lastIndexOf('\n') + 1;
+        const lines = ta.value.slice(first, end).replace(/^(?!$)/gm, marker);
+        ta.setRangeText(lines || marker, first, end, 'end');
+      } else if (marker === '[text](url)') {
+        const label = selected || '链接文字';
+        ta.setRangeText('[' + label + '](https://)', start, end, 'end');
+        const from = start + label.length + 3;
+        ta.setSelectionRange(from, from + 8);
       } else {
-        const sel = text.slice(start, end);
-        ta.value = text.slice(0, start) + marker + sel + marker + text.slice(end);
+        wrapSelection(ta, marker.startsWith('$$') ? '$$' : marker.trim());
       }
+      if (prefixLine || marker === '[text](url)') ta.dispatchEvent(new Event('input', { bubbles: true }));
       ta.focus();
     });
   });
@@ -539,8 +568,13 @@ function initMarkdownToolbar(textareaId) {
 
 function wrapSelection(ta, marker) {
   const s = ta.selectionStart, e = ta.selectionEnd;
-  const t = ta.value;
-  ta.value = t.slice(0, s) + marker + t.slice(s, e) + marker + t.slice(e);
+  const block = marker === '$$' || marker === '```';
+  const prefix = block ? marker + '\n' : marker;
+  const suffix = block ? '\n' + marker : marker;
+  const value = ta.value.slice(s, e);
+  ta.setRangeText(prefix + value + suffix, s, e, 'end');
+  ta.setSelectionRange(s + prefix.length, e + prefix.length);
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
 /* ===================================================================

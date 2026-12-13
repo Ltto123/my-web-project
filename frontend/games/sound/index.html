@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#efefe6">
+  <title data-plain="声音调配台 · 游戏与休闲 · Ltto">声音调配台 · Ltto 休闲实验室</title>
+  <script src="../../copy-mode.js?v=20261213"></script>
+  <script src="../../appearance-bootstrap.js?v=20261023s5"></script>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../arcade.css?v=20261027">
+  <link rel="stylesheet" href="sound.css?v=20261116">
+  <link rel="stylesheet" href="../../seasons.css?v=20261023s5">
+  <link rel="stylesheet" href="../../arcade-theme.css?v=20261213">
+  <script src="../../arcade-theme.js?v=20261213" defer></script>
+</head>
+<body class="arcade-game utopia-site" data-game="sound">
+  <a class="sound-skip" href="#mixer-title">跳到声音素材</a>
+  <main class="arcade-shell sound-shell">
+    <nav class="arcade-topbar" aria-label="页面导航">
+      <a class="arcade-brand" href="../../lab" data-plain="← 返回游戏与休闲">← 返回实验室</a><button type="button" data-copy-toggle data-plain="看诗意版">看实话版</button>
+      <span class="arcade-kicker">A LITTLE QUIET / 03</span>
+    </nav>
+
+    <header class="sound-heading">
+      <div>
+        <p class="arcade-kicker">THE LISTENING ROOM</p>
+        <h1 class="arcade-title">声音调配台</h1>
+        <p class="arcade-description" data-plain="选一个预设或自己搭配录音，调节音量，保存混音。">听见雨滴，也听见翻书。把生活里的声音，调成喜欢的样子。</p>
+      </div>
+      <p class="sound-margin-note">不必完成什么，<br>只是安静待一会儿。</p>
+    </header>
+
+    <section class="sound-player arcade-panel" aria-labelledby="scene-title">
+      <div class="sound-scene" id="sound-scene">
+        <div class="sound-scene-caption"><span data-plain="当前混音">此刻的风景</span><span id="scene-number">01 / 03</span></div>
+        <svg class="sound-landscape" viewBox="0 0 580 360" aria-hidden="true" focusable="false">
+          <defs>
+            <pattern id="sound-rain-lines" width="42" height="57" patternUnits="userSpaceOnUse">
+              <path d="M30 5l-7 16M10 35l-5 12" class="scene-thin"/>
+            </pattern>
+            <clipPath id="sound-window"><path d="M82 56h416v213H82z"/></clipPath>
+          </defs>
+          <path class="scene-paper" d="M36 29h508v279H36z"/>
+          <g clip-path="url(#sound-window)">
+            <path class="scene-tint" d="M82 56h416v213H82z"/>
+            <circle cx="412" cy="105" r="29" class="scene-sun"/>
+            <path class="scene-hills" d="M62 210Q126 138 206 198T354 184T522 206v80H62z"/>
+            <g id="scene-ocean" class="scene-ocean">
+              <path class="scene-paper" d="M72 221q65-16 129-4t123 0t182 2v69H72z"/>
+              <path class="scene-line" d="M99 237q46-10 88 0t90 0M327 240q38-10 78 0t81-2M147 256q54-10 107 0M350 260q42-9 83 0"/>
+            </g>
+            <rect id="scene-rain" class="scene-rain" x="82" y="56" width="416" height="213" fill="url(#sound-rain-lines)"/>
+            <g id="scene-wind" class="scene-wind scene-line">
+              <path d="M106 118h89q27 0 27-15t-19-11M121 135h128q21 0 21 15t-19 11M101 150h75"/>
+              <path d="M349 168q13-15 30-6q-10 18-30 6M310 123q17-13 31 0q-14 14-31 0"/>
+            </g>
+          </g>
+          <path class="scene-frame" d="M77 51h426v223H77zM290 52v222M77 181h426M64 282h452"/>
+          <path class="scene-line" d="M45 310h490M98 323h89M396 325h114"/>
+          <g class="scene-books">
+            <path class="scene-paper scene-outline" d="M111 269h92v12h-92zM120 257h79v12h-79z"/>
+            <path class="scene-line" d="M128 263h59M118 275h71"/>
+            <path class="scene-cup" d="M229 244h34v30q-17 15-34 0z"/>
+            <path class="scene-line" d="M264 250h8q13 13-7 18M224 284h47M239 231q-6-6 0-12M251 232q7-7 1-14"/>
+          </g>
+          <g class="scene-plant">
+            <path class="scene-line" d="M106 302v-71M107 265q-27-10-30-35q28 2 30 35M108 252q5-26 30-28q-4 22-30 28"/>
+            <path class="scene-cup" d="M88 278h36l-5 25H93z"/>
+          </g>
+          <g class="scene-brazier">
+            <path class="scene-cup" d="M363 281h81q-3 25-40 25t-41-25"/>
+            <path class="scene-line" d="M382 302l-6 18M426 302l6 18"/>
+            <path class="scene-line" d="M382 281l43-9M383 273l40 8"/>
+            <g id="scene-fire" class="scene-fire">
+              <path class="scene-flame" d="M392 278q-23-19-5-42q0 17 10 14q0-21 13-37q-1 22 15 36q17 23-9 32z"/>
+              <path class="scene-paper" d="M401 279q-13-11 2-27q-1 10 8 16q8 9-4 13z"/>
+            </g>
+          </g>
+        </svg>
+        <p class="sound-scene-foot">窗边，留一个位置给自己。</p>
+      </div>
+
+      <div class="sound-console">
+        <p class="arcade-kicker">NOW LISTENING</p>
+        <h2 id="scene-title">雨夜书房</h2>
+        <p class="sound-scene-description" id="scene-description">窗外细雨，屋内一点暖意。</p>
+        <div class="sound-play-row">
+          <button class="arcade-button arcade-button--primary sound-play" id="play-toggle" type="button" aria-pressed="false">
+            <span id="play-symbol" aria-hidden="true">▷</span><span id="play-label">开始聆听</span>
+          </button>
+          <span class="sound-state" id="sound-state">尚未播放</span>
+        </div>
+        <p class="sound-status" id="play-status" role="status" aria-live="polite">点击播放，让声音轻轻进来。</p>
+        <div class="sound-master">
+          <div class="sound-range-heading"><label for="master-level">总音量</label><output id="master-value" for="master-level">55%</output></div>
+          <input id="master-level" type="range" min="0" max="100" step="1" value="55" aria-valuetext="55%">
+          <div class="sound-range-ends" aria-hidden="true"><span data-plain="小声">安静一点</span><span data-plain="大声">清晰一点</span></div>
+        </div>
+        <div class="sound-timer">
+          <label for="sleep-timer">定时停止</label>
+          <select id="sleep-timer"><option value="0">不设定时</option><option value="15">15 分钟</option><option value="30">30 分钟</option><option value="60">60 分钟</option></select>
+          <span id="timer-status">随时可以暂停。</span>
+        </div>
+        <p class="sound-small-note" data-plain="首次播放需要加载录音。离开页面后会暂停，回来后点「继续播放」。">首次聆听需稍等片刻。离开页面会暂停，回来后点击继续。</p>
+      </div>
+    </section>
+
+    <section class="sound-recipes" aria-labelledby="recipes-title">
+      <div class="sound-section-heading"><h2 id="recipes-title" data-plain="预设配方">从一幅风景开始</h2><p data-plain="选择预设后，可以单独调整每种声音的音量。">选一份配方，再添一点自己的心情。</p></div>
+      <div class="sound-preset-grid" id="preset-list"></div>
+    </section>
+
+    <section class="sound-mixer" aria-labelledby="mixer-title">
+      <div class="sound-section-heading"><h2 id="mixer-title" tabindex="-1" data-plain="声音素材">给每一种声音留些空间</h2><p id="library-summary">声音素材正在准备。</p></div>
+      <div class="sound-library-tools">
+        <label class="sound-search" for="sound-search"><span data-plain="搜索声音">寻找声音</span><input id="sound-search" type="search" placeholder="试试鸟鸣、翻书、雨滴…" maxlength="80" autocomplete="off"></label>
+        <div class="sound-library-actions">
+          <button class="arcade-button sound-filter" id="selected-filter" type="button" aria-pressed="false">只看已选 <span id="selected-count">0</span></button>
+          <button class="arcade-button" id="clear-mix" type="button">全部清空</button>
+        </div>
+      </div>
+      <div class="sound-categories" id="category-list" role="group" aria-label="声音分类"></div>
+      <div class="sound-solo-note" id="solo-panel" hidden><p id="solo-status"></p><button class="arcade-button" id="exit-solo" type="button">回到混音</button></div>
+      <p class="sound-results" id="filter-status" role="status" aria-live="polite"></p>
+      <div class="sound-track-grid" id="track-list"></div>
+      <div class="sound-empty" id="empty-library" hidden><p id="empty-message">没有找到这个声音。</p><button class="arcade-button" id="reset-filters" type="button">查看全部声音</button></div>
+      <p class="sound-mixer-help">拖动滑块调音量。想先听清一层声音，点「单独试听」；听完再回到混音。</p>
+    </section>
+
+    <section class="sound-save" aria-labelledby="save-title">
+      <div><h2 id="save-title" data-plain="保存混音">留住这一刻</h2><p id="save-status" role="status" aria-live="polite">可以在这台设备上保存一份自己的声音配方。</p></div>
+      <div class="sound-save-actions"><button class="arcade-button" id="save-mix" type="button" data-plain="保存当前配方">保存这份配方</button><button class="arcade-button" id="restore-mix" type="button" disabled>恢复我的配方</button></div>
+    </section>
+    <footer class="sound-footer"><span>真实声音，随心调配。<a href="CREDITS.md" target="_blank" rel="noopener">素材来源 ↗</a></span><a href="../../lab" data-plain="返回游戏与休闲 →">返回实验室 ↗</a></footer>
+    <noscript><p class="arcade-panel">请开启 JavaScript 后使用声音调配台。页面不会自动播放声音。</p></noscript>
+  </main>
+  <aside class="sound-dock" id="sound-dock" aria-label="播放控制" hidden>
+    <div class="sound-dock-info"><strong id="dock-title">雨夜书房</strong><span id="dock-status">尚未播放</span></div>
+    <button class="arcade-button" id="dock-solo" type="button" hidden>回到混音</button>
+    <button class="arcade-button arcade-button--primary" id="dock-play" type="button" aria-pressed="false">开始聆听</button>
+  </aside>
+  <script src="sound-catalog.js?v=20261116"></script>
+  <script src="sound-core.js?v=20261213"></script>
+  <script src="sound.js?v=20261213"></script>
+  <script src="../../arcade.js?v=20261213"></script>
+</body>
+</html>

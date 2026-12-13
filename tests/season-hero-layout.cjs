@@ -5,14 +5,15 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 
 (async () => {
-  const browser = await chromium.launch({ channel:'chrome', headless:true });
+  const browser = await chromium.launch({ ...(process.env.CHROMIUM_PATH ? { executablePath:process.env.CHROMIUM_PATH } : { channel:'chrome' }), headless:true, args:['--no-proxy-server','--disable-background-networking'] });
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   const output = path.resolve('.tmp/season-hero');
   fs.mkdirSync(output, { recursive:true });
   try {
-    await page.goto('http://127.0.0.1:8766/');
+    await page.addInitScript(() => localStorage.setItem('blog_copy_mode','poetic'));
+    await page.goto(process.env.SEASON_ORIGIN || 'http://127.0.0.1:8766/');
     await page.emulateMedia({ reducedMotion:'reduce' });
     const results = [];
     for (const season of ['spring','summer','autumn','winter']) {

@@ -22,6 +22,7 @@
     let cells = [];
     let focusIndex = 0;
     let restoredNotice = false;
+    let backgroundPause = false;
 
     function storage(action, key, value) {
         if (!storageAvailable) return null;
@@ -183,12 +184,18 @@
         ui['flag-mode'].setAttribute('aria-pressed', String(flagMode));
         ui['flag-mode'].textContent = `插旗模式：${flagMode ? '开' : '关'}`;
         ui['pause-cover'].hidden = !paused;
+        if (paused) {
+            ui['pause-title'].textContent = restoredNotice ? UIcopy.text('已恢复上次的棋盘', '棋盘还在，继续推理')
+                : backgroundPause ? UIcopy.text('已自动暂停', '先替你按下暂停') : UIcopy.text('已暂停', '休息一下');
+            ui['pause-description'].textContent = restoredNotice ? '已找回经过校验的残局，离开期间没有计时。'
+                : backgroundPause ? '离开页面期间不计时，回来后继续。' : '计时已停止，棋盘为你保留。';
+        }
         ui.stage.classList.toggle('is-paused', paused);
         ui.board.inert = paused;
         ui.status.dataset.outcome = game.status;
         const best = bestTimes[game.mode];
         ui.best.textContent = best === undefined ? '—' : formatTime(best);
-        ui.best.title = best === undefined ? '完成这一难度，留下第一个纪录。' : `${(best / 1000).toFixed(3)} 秒`;
+        ui.best.title = best === undefined ? UIcopy.text('当前难度还没有通关纪录。', '完成这一难度，留下第一个纪录。') : `${(best / 1000).toFixed(3)} 秒`;
         if (note) ui.status.textContent = note;
         else if (paused) ui.status.textContent = restoredNotice ? '已恢复上次的残局，点击“继续游戏”接着玩。' : '已暂停，点击“继续游戏”回到棋盘。';
         else if (game.status === 'ready') ui.status.textContent = '点开任意格子开始，第一步和周围一圈都安全。';
@@ -204,8 +211,7 @@
         if (value) {
             stopClock();
             paused = true;
-            ui['pause-title'].textContent = reason === 'background' ? '先替你按下暂停' : '休息一下';
-            ui['pause-description'].textContent = reason === 'background' ? '离开页面期间不计时，回来后继续。' : '计时已停止，棋盘为你保留。';
+            backgroundPause = reason === 'background';
         } else {
             if (document.hidden) return;
             paused = false;
@@ -330,10 +336,6 @@
         elapsedMs = restored.elapsedMs;
         paused = game.status === 'playing';
         restoredNotice = paused;
-        if (paused) {
-            ui['pause-title'].textContent = '棋盘还在，继续推理';
-            ui['pause-description'].textContent = '已找回经过校验的残局，离开期间没有计时。';
-        }
     } else if (raw) {
         storage('remove', SAVE_KEY);
         notice = '上次存档不完整，已为你准备一张新棋盘。';
@@ -341,5 +343,6 @@
     ui.difficulty.value = game.mode;
     buildBoard();
     renderBoard();
+    document.addEventListener('copy-changed', () => renderStatus());
     renderStatus(notice);
 })();

@@ -93,6 +93,7 @@
       toggle.setAttribute('aria-label',reduced.matches ? '已遵循系统减少动态效果设置' : active ? '暂停装饰动效' : '播放装饰动效');
       toggle.querySelector('span').textContent = active ? 'Ⅱ' : '▷';
       toggle.disabled = reduced.matches;
+      document.dispatchEvent(new CustomEvent('motion-changed'));
     }
     schedule();
   }
@@ -101,6 +102,15 @@
     safeStorage.setItem('garden_motion_paused',String(paused));
     syncMotion();
   });
+  function restoreMotion() {
+    safeStorage.sync('garden_motion_paused');
+    paused = safeStorage.getItem('garden_motion_paused') === 'true';
+    syncMotion();
+  }
+  window.addEventListener('storage', event => {
+    if (event.key === 'garden_motion_paused' || event.key === null) restoreMotion();
+  });
+  window.addEventListener('pageshow', event => { if (event.persisted) restoreMotion(); });
   reduced.addEventListener('change',syncMotion);
   document.addEventListener('visibilitychange',schedule);
   document.addEventListener('appearance-changed',schedule);

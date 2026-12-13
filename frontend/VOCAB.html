@@ -2,38 +2,44 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <script src="appearance-bootstrap.js?v=20261023s5"></script>
+    <script src="copy-mode.js?v=20261213"></script>
+    <script src="appearance-bootstrap.js?v=20261213"></script>
     <meta name="description" content="Ltto的个人博客 - 中药识别、不背单词、资源库、个人动态" />
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>不背单词 - ltto的博客</title>
-    <link rel="stylesheet" href="style.css?v=20261023u2" />
+    <title data-plain="背单词 - Ltto 的博客">不背单词 - Ltto 的博客</title>
+    <link rel="stylesheet" href="style.css?v=20261213" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 
-<link rel="stylesheet" href="utopia.css?v=20261023c1" />
-    <link rel="stylesheet" href="studio.css?v=20261023c1" />
-    <link rel="stylesheet" href="vocab-studio.css?v=20261023-import-progress" />
+<link rel="stylesheet" href="utopia.css?v=20261213" />
+    <link rel="stylesheet" href="studio.css?v=20261213" />
+    <link rel="stylesheet" href="vocab-studio.css?v=20261213" />
     <link rel="preload" href="assets/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/fonts/cormorant-garamond.woff2" as="font" type="font/woff2" crossorigin />
-      <link rel="stylesheet" href="seasons.css?v=20261023s5" />
-    <link rel="stylesheet" href="season-hero.css?v=20261023s5" />
-    <link rel="stylesheet" href="appearance.css?v=20261023s5" />
-      <link rel="stylesheet" href="season-atmosphere.css?v=20261023s6" />
+      <link rel="stylesheet" href="seasons.css?v=20261213" />
+    <link rel="stylesheet" href="season-hero.css?v=20261213" />
+    <link rel="stylesheet" href="appearance.css?v=20261213" />
+      <link rel="stylesheet" href="season-atmosphere.css?v=20261213" />
+  <link rel="stylesheet" href="clarity.css?v=20261213" />
+  <link rel="stylesheet" href="study.css?v=20261213" />
   </head>
   <body class="utopia-site dark-theme utopia-inner" data-page="vocab" data-default-theme="dark">
     <a href="#main-content" class="skip-link">跳转到主内容</a>
 
     <header class="blog-header">
-      <a class="logo" href="/" aria-label="Ltto 的乌托邦，返回首页"><span class="brand-name">ltto<sup aria-hidden="true">✳</sup></span><span class="brand-descriptor">DIGITAL<br />GARDEN</span></a>
+      <a class="logo" href="/" aria-label="Ltto，返回博客首页"><span class="brand-name">ltto<sup aria-hidden="true">✳</sup></span><span class="brand-descriptor">DIGITAL<br />GARDEN</span></a>
+      <button class="section-toggle" id="section-toggle" type="button" aria-controls="main-nav" aria-expanded="false">全部栏目</button>
       <nav id="main-nav" class="blog-nav" aria-label="主导航">
-        <a href="/" class="nav-link">博客</a>
-        <a href="/personal" class="nav-link">个人主页</a>
+        <a href="/" class="nav-link">文章</a>
+        <a href="/personal" class="nav-link">个人动态</a>
         <a href="/library" class="nav-link">资源库</a>
-        <a href="/vocab" class="nav-link active" aria-current="page">不背单词</a>
+        <a href="/vocab" class="nav-link active" aria-current="page">背单词</a>
         <a href="/herb" class="nav-link">中药识别</a>
-        <a href="/lab" class="nav-link">实验室</a>
+        <a href="/lab" class="nav-link">游戏与休闲</a>
       </nav>
-      <div class="header-actions"><button id="motion-toggle" class="motion-toggle" type="button" aria-pressed="false" aria-label="暂停装饰动效"><span aria-hidden="true">Ⅱ</span><span class="motion-label">动效</span></button>
+      <div class="header-actions"><button id="copy-toggle" type="button" data-copy-toggle data-plain="看诗意版">看实话版</button>
+        <button id="motion-toggle" class="motion-toggle" type="button" aria-pressed="false" aria-label="暂停装饰动效"><span aria-hidden="true">Ⅱ</span><span class="motion-label">动效</span></button>
+        <button id="appearance-btn" type="button" class="toggle-btn appearance-trigger">外观</button>
         <div id="auth-user-area" class="auth-user-area hidden">
           <span id="auth-welcome" class="auth-welcome"></span>
           <button
@@ -41,7 +47,7 @@
             class="toggle-btn toggle-btn-outline"
             type="button"
           >
-            退出登录
+            退出<span class="logout-detail">登录</span>
           </button>
         </div>
         <div id="auth-guest-area" class="auth-guest-area">
@@ -66,38 +72,39 @@
       <section id="vocab-intro" class="intro-section inner-intro">
         <span class="inner-display" aria-hidden="true">WORD / BY WORD</span>
         <div class="intro-copy"><span class="section-kicker">THE LANGUAGE STUDIO · 语言练习室</span>
-          <h1>不背单词</h1><p>把陌生的词，变成自己的语言。<br />从你自己的单词表，开始今天的小小练习。</p>
+          <h1 data-plain="背单词">不背单词</h1><p class="study-poetic">把陌生的词，变成自己的语言。<br />从你自己的单词表，开始今天的小小练习。</p>
         </div>
       </section>
 
-      <section id="vocab-upload-section" class="publish-form-container hidden" data-studio-panel aria-label="导入单词集">
-        <p class="vocab-panel-note">带上你的单词表，释义与例句交给 AI 补全。</p>
-        <div class="form-field vocab-file-field" data-file-custom>
-          <input type="file" id="vocab-file-input" class="vocab-file-input" aria-describedby="vocab-file-help vocab-file-name" />
-          <label for="vocab-file-input" class="vocab-file-picker"><span class="vocab-file-symbol" aria-hidden="true">↗</span><strong>选择一份单词表</strong><span id="vocab-file-name">点击选择文件</span><small id="vocab-file-help">XLSX / CSV / TXT / JSON / MD / PDF / DOCX，最大 5 MB</small></label>
-        </div>
-        <div class="form-field"><label for="vocab-set-name">给词集起个名字 <span class="vocab-field-optional">可选</span></label>
-          <input type="text" id="vocab-set-name" class="form-input" placeholder="留空则使用文件名，例如：英语四 · Unit 01" />
-        </div>
-        <p class="vocab-import-note">导入后可在词集卡片查看环节、AI 进度与耗时，关闭工作台或刷新页面后仍可查看。1000 词以内以 5 分钟内完成为目标；超时会显示原因。</p>
-        <button id="vocab-upload-btn" class="toggle-btn" type="button">开始解析 <span aria-hidden="true">↗</span></button>
+      <section id="vocab-upload-section" class="publish-form-container hidden" data-studio-panel aria-label="导入单词集" data-plain-label="导入单词表">
         <div id="vocab-upload-status" class="hidden vocab-upload-feedback" role="status" aria-live="polite"></div>
         <button id="vocab-import-start" class="toggle-btn hidden" type="button">开始学习新词集 →</button>
+        <p class="vocab-panel-note" data-plain="上传单词表，AI 会补全缺少的释义和例句。">带上你的单词表，释义与例句交给 AI 补全。</p>
+        <div class="form-field vocab-file-field" data-file-custom>
+          <input type="file" id="vocab-file-input" class="vocab-file-input" aria-describedby="vocab-file-help vocab-file-name" />
+          <label for="vocab-file-input" class="vocab-file-picker"><strong data-plain="选择单词表">选择一份单词表</strong><span id="vocab-file-name" aria-live="polite">未选择文件</span><span id="vocab-file-help">XLSX / CSV / TXT / JSON / MD / PDF / DOCX，最大 5 MB</span></label>
+        </div>
+        <div class="form-field"><label for="vocab-set-name"><span data-plain="词集名称">给词集起个名字</span> <span class="vocab-field-optional">可选</span></label>
+          <input type="text" id="vocab-set-name" class="form-input" data-plain-placeholder="留空则使用文件名" placeholder="留空则使用文件名，例如：英语四 · Unit 01" />
+        </div>
+        <p class="vocab-import-note" data-plain="开始导入后可以关闭窗口，回到「我的词集」查看进度。">导入后可在词集卡片查看环节、AI 进度与耗时，关闭工作台或刷新页面后仍可查看。1000 词以内以 5 分钟内完成为目标；超时会显示原因。</p>
+        <button id="vocab-upload-btn" class="toggle-btn" type="button" data-plain="开始导入">开始解析</button>
       </section>
 
       <section id="vocab-sets-section" aria-labelledby="vocab-shelf-title">
         <div class="vocab-shelf-toolbar"><div><span class="section-kicker">YOUR COLLECTION</span><h2 id="vocab-shelf-title">我的词集 <span id="vocab-shelf-count"></span></h2></div>
-          <button id="vocab-import-open" class="toggle-btn vocab-import-open" type="button" aria-haspopup="dialog">导入单词集 <span aria-hidden="true">＋</span></button>
+          <button id="vocab-import-open" class="toggle-btn toggle-btn-outline vocab-import-open hidden" type="button" aria-haspopup="dialog"><span aria-hidden="true">＋</span><span data-plain="导入单词表">导入单词集</span></button>
         </div>
         <div id="vocab-sets-grid" class="blog-grid"></div>
-        <p class="vocab-shelf-footnote">每次专注一个词，进步就会慢慢发生。</p>
+        <p class="vocab-shelf-footnote study-poetic">每次专注一个词，进步就会慢慢发生。</p>
       </section>
 
       <section id="vocab-learn-section" class="publish-form-container hidden" tabindex="-1" aria-labelledby="vocab-set-title">
-        <div class="vocab-study-top"><button id="vocab-back-btn" class="toggle-btn toggle-btn-outline" type="button">← 我的词集</button><span class="section-kicker">FOCUS SESSION</span><span id="vocab-study-position"></span></div>
+        <div class="vocab-study-top"><button id="vocab-back-btn" class="toggle-btn toggle-btn-outline" type="button" data-plain="返回我的词集">← 我的词集</button><span class="section-kicker">FOCUS SESSION</span><span id="vocab-study-position"></span></div>
         <div class="vocab-session-heading"><h2 id="vocab-set-title"></h2><span id="vocab-progress-text"></span></div>
         <div class="vocab-progress-bar" role="progressbar" id="vocab-session-progress" aria-label="本轮学习进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="vocab-progress-fill" class="vocab-progress-fill" style="width: 0%"></div></div>
-        <div class="vocab-mode-tabs" aria-label="学习方式"><button type="button" class="vocab-mode-tab active" data-mode="learn" aria-pressed="true">单词卡片</button><button type="button" class="vocab-mode-tab" data-mode="spelling" aria-pressed="false">拼写练习</button><button type="button" class="vocab-mode-tab" data-mode="review" aria-pressed="false">温习生词</button></div>
+        <div class="vocab-mode-tabs" role="group" aria-label="学习方式"><button type="button" class="vocab-mode-tab active" data-mode="learn" aria-pressed="true">单词卡片</button><button type="button" class="vocab-mode-tab" data-mode="spelling" aria-pressed="false">拼写练习</button><button type="button" class="vocab-mode-tab" data-mode="review" aria-pressed="false" data-plain="复习生词">温习生词</button></div>
+        <p id="vocab-study-error" class="study-error hidden" role="alert"></p>
         <div id="vocab-card-area">
           <div class="vocab-card-scene"><div class="vocab-card-inner" id="vocab-card-inner"><div class="vocab-card-face vocab-card-front" id="vocab-card-front" aria-hidden="false"></div><div class="vocab-card-face vocab-card-back" id="vocab-card-back" aria-hidden="true"></div></div></div>
           <button id="vocab-peek-btn" class="vocab-peek-btn" type="button" aria-pressed="false">查看释义 <kbd>Space</kbd></button>
@@ -106,14 +113,14 @@
           <p class="vocab-shortcut-hint">← / → 选择左 / 右操作 · 空格查看释义 · Esc 返回词集</p>
         </div>
         <div id="vocab-spell-area" class="hidden"><div class="vocab-spelling-area"><span class="section-kicker">PUT IT INTO WORDS</span><div class="vocab-spelling-def"><div class="vocab-def-zh" id="spell-def-zh"></div><div class="vocab-def-en" id="spell-def-en"></div></div><div id="spell-pos-tag" class="vocab-pos-tag"></div>
-          <label class="vocab-spell-label" for="spell-input">用英文写下你的答案</label><input type="text" class="vocab-spell-input" id="spell-input" placeholder="Type your answer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-describedby="spell-result" />
+          <label class="vocab-spell-label" for="spell-input" data-plain="输入英文单词或短语">用英文写下你的答案</label><input type="text" class="vocab-spell-input" id="spell-input" placeholder="Type your answer" data-plain-placeholder="输入答案" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-describedby="spell-result" />
           <div class="vocab-spell-result" id="spell-result" role="status" aria-live="polite"></div><div class="vocab-spell-actions"><button type="button" class="vocab-rate-btn again" id="btn-spell-skip">先跳过</button><button type="button" class="toggle-btn" id="btn-spell-submit">确认答案 <kbd>↵</kbd></button></div><p class="vocab-shortcut-hint">Enter 确认答案 · Esc 返回词集</p></div></div>
-        <div id="vocab-review-empty" class="hidden vocab-session-empty"><span class="vocab-complete-icon" aria-hidden="true">✳</span><h3>暂时没有生词需要温习</h3><p>在卡片中选择「还不熟悉」的词，会在这里等你。</p><button id="vocab-review-learn" class="toggle-btn" type="button">开始一轮卡片练习 →</button></div>
-        <div id="vocab-complete-area" class="hidden"><div class="vocab-complete"><span class="section-kicker">A LITTLE MORE, EVERY DAY</span><div class="vocab-complete-icon" aria-hidden="true">✳</div><h3 id="vocab-complete-title">这一轮，完成了。</h3><p id="vocab-complete-stats" role="status" aria-live="polite"></p><div class="vocab-complete-actions"><button type="button" class="toggle-btn toggle-btn-outline" id="btn-vocab-restart">再来一轮</button><button type="button" class="toggle-btn" id="btn-vocab-spell-start">继续拼写练习 →</button></div></div></div>
+        <div id="vocab-review-empty" class="hidden vocab-session-empty"><span class="vocab-complete-icon" aria-hidden="true">✳</span><h3 data-plain="没有待复习的生词">暂时没有生词需要温习</h3><p data-plain="在单词卡片中选择「还不熟悉」，即可加入复习。">在卡片中选择「还不熟悉」的词，会在这里等你。</p><button id="vocab-review-learn" class="toggle-btn" type="button" data-plain="练习单词卡片">开始一轮卡片练习 →</button></div>
+        <div id="vocab-complete-area" class="hidden"><div class="vocab-complete"><span class="section-kicker">A LITTLE MORE, EVERY DAY</span><div class="vocab-complete-icon" aria-hidden="true">✳</div><h3 id="vocab-complete-title" data-plain="卡片练习已完成">这一轮，完成了。</h3><p id="vocab-complete-stats" role="status" aria-live="polite"></p><div class="vocab-complete-actions"><button type="button" class="toggle-btn toggle-btn-outline" id="btn-vocab-restart">再来一轮</button><button type="button" class="toggle-btn" id="btn-vocab-spell-start">继续拼写练习 →</button></div></div></div>
       </section>
     </main>
 
-    <footer class="blog-footer garden-footer"><div class="footer-top"><a href="/" class="footer-wordmark" aria-label="Ltto 的乌托邦首页">Ltto<span aria-hidden="true">✳</span></a><p>A SMALL CORNER.<br />AN INFINITE UNIVERSE.<br /><span>一隅天地，无限可能。</span></p><nav aria-label="页脚导航"><a href="/">文字档案</a><a href="/personal">日常切片</a><a href="/library">灵感藏书室</a><a href="/vocab">语言的形状</a><a href="/herb">草木之间</a><a href="/lab">小游戏实验室</a></nav></div><div class="footer-bottom"><span>© 2026 LTTO · 记录 / 收藏 / 生长</span><span>MADE OF CURIOSITY & A LITTLE WONDER</span><a href="#main-content">BACK TO TOP ↑</a></div></footer>
+    <footer class="blog-footer garden-footer"><div class="footer-top"><a href="/" class="footer-wordmark" aria-label="Ltto 的乌托邦首页" data-plain-label="Ltto 博客首页">Ltto<span aria-hidden="true">✳</span></a><p>A SMALL CORNER.<br />AN INFINITE UNIVERSE.<br /><span>一隅天地，无限可能。</span></p><nav aria-label="页脚导航"><a href="/">文章</a><a href="/personal">个人动态</a><a href="/library">资源库</a><a href="/vocab">背单词</a><a href="/herb">中药识别</a><a href="/lab">游戏与休闲</a></nav></div><div class="footer-bottom"><span data-plain="© 2026 Ltto">© 2026 LTTO · 记录 / 收藏 / 生长</span><span>MADE OF CURIOSITY & A LITTLE WONDER</span><a href="#main-content">返回顶部 ↑</a></div></footer>
 
     <!-- Auth Modal (identical to all pages) -->
     <div id="auth-modal" class="auth-modal-overlay hidden">
@@ -195,14 +202,15 @@
     </div>
 
     <script src="vendor/purify.min.js?v=3.4.12"></script>
-    <script src="common.js?v=20261027arcade"></script>
-    <script src="app-shell.js?v=20261023i2"></script>
-    <script src="studio.js?v=20261023i2"></script>
-    <script src="vocab.js?v=20261023-import-progress"></script>
-  <script src="utopia.js?v=20261023s5"></script>
-      <script src="appearance.js?v=20261023s5"></script>
-    <script src="season-hero.js?v=20261023s5"></script>
-    <script src="season-decor.js?v=20261023s5"></script>
-      <script src="season-atmosphere.js?v=20261024s7"></script>
+    <script src="common.js?v=20261213"></script>
+    <script src="app-shell.js?v=20261213"></script>
+    <script src="studio.js?v=20261213"></script>
+    <script src="vocab.js?v=20261213"></script>
+  <script src="utopia.js?v=20261213"></script>
+      <script src="appearance.js?v=20261213"></script>
+    <script src="season-hero.js?v=20261213"></script>
+    <script src="season-decor.js?v=20261213"></script>
+      <script src="season-atmosphere.js?v=20261213"></script>
+  <script src="clarity.js?v=20261213"></script>
   </body>
 </html>

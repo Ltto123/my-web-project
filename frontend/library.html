@@ -2,37 +2,43 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <script src="appearance-bootstrap.js?v=20261023s5"></script>
+    <script src="copy-mode.js?v=20261213"></script>
+    <script src="appearance-bootstrap.js?v=20261213"></script>
     <meta name="description" content="Ltto的个人博客 - 中药识别、不背单词、资源库、个人动态" />
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>资源库 - ltto的博客</title>
-    <link rel="stylesheet" href="style.css?v=20261023u2" />
+    <title data-plain="资源库 · Ltto 的博客">资源库 - ltto的博客</title>
+    <link rel="stylesheet" href="style.css?v=20261213" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 
-  <link rel="stylesheet" href="utopia.css?v=20261023c1" />
-    <link rel="stylesheet" href="studio.css?v=20261023c1" />
+  <link rel="stylesheet" href="utopia.css?v=20261213" />
+    <link rel="stylesheet" href="studio.css?v=20261213" />
     <link rel="preload" href="assets/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/fonts/cormorant-garamond.woff2" as="font" type="font/woff2" crossorigin />
-      <link rel="stylesheet" href="seasons.css?v=20261023s5" />
-    <link rel="stylesheet" href="season-hero.css?v=20261023s5" />
-    <link rel="stylesheet" href="appearance.css?v=20261023s5" />
-      <link rel="stylesheet" href="season-atmosphere.css?v=20261023s6" />
+      <link rel="stylesheet" href="seasons.css?v=20261213" />
+    <link rel="stylesheet" href="season-hero.css?v=20261213" />
+    <link rel="stylesheet" href="appearance.css?v=20261213" />
+      <link rel="stylesheet" href="season-atmosphere.css?v=20261213" />
+  <link rel="stylesheet" href="clarity.css?v=20261213" />
+  <link rel="stylesheet" href="reading.css?v=20261213" />
   </head>
   <body class="utopia-site dark-theme utopia-inner" data-page="library" data-default-theme="dark">
     <a href="#main-content" class="skip-link">跳转到主内容</a>
 
     <header class="blog-header">
-      <a class="logo" href="/" aria-label="Ltto 的乌托邦，返回首页"><span class="brand-name">ltto<sup aria-hidden="true">✳</sup></span><span class="brand-descriptor">DIGITAL<br />GARDEN</span></a>
+      <a class="logo" href="/" aria-label="Ltto，返回博客首页"><span class="brand-name">ltto<sup aria-hidden="true">✳</sup></span><span class="brand-descriptor">DIGITAL<br />GARDEN</span></a>
+      <button class="section-toggle" id="section-toggle" type="button" aria-controls="main-nav" aria-expanded="false">全部栏目</button>
       <nav id="main-nav" class="blog-nav" aria-label="主导航">
-        <a href="/" class="nav-link">博客</a>
-        <a href="/personal" class="nav-link">个人主页</a>
+        <a href="/" class="nav-link">文章</a>
+        <a href="/personal" class="nav-link">个人动态</a>
         <a href="/library" class="nav-link active" aria-current="page">资源库</a>
-        <a href="/vocab" class="nav-link">不背单词</a>
+        <a href="/vocab" class="nav-link">背单词</a>
         <a href="/herb" class="nav-link">中药识别</a>
-        <a href="/lab" class="nav-link">实验室</a>
+        <a href="/lab" class="nav-link">游戏与休闲</a>
       </nav>
-      <div class="header-actions"><button id="motion-toggle" class="motion-toggle" type="button" aria-pressed="false" aria-label="暂停装饰动效"><span aria-hidden="true">Ⅱ</span><span class="motion-label">动效</span></button>
+      <div class="header-actions"><button id="copy-toggle" type="button" data-copy-toggle data-plain="看诗意版">看实话版</button>
+        <button id="motion-toggle" class="motion-toggle" type="button" aria-pressed="false" aria-label="暂停装饰动效"><span aria-hidden="true">Ⅱ</span><span class="motion-label">动效</span></button>
+        <button id="appearance-btn" type="button" class="toggle-btn appearance-trigger">外观</button>
         <div id="auth-user-area" class="auth-user-area hidden">
           <span id="auth-welcome" class="auth-welcome"></span>
           <button
@@ -40,7 +46,7 @@
             class="toggle-btn toggle-btn-outline"
             type="button"
           >
-            退出登录
+            退出<span class="logout-detail">登录</span>
           </button>
         </div>
         <div id="auth-guest-area" class="auth-guest-area">
@@ -61,7 +67,7 @@
       </div>
     </header>
 
-    <main id="main-content" class="library-layout">
+    <main id="main-content" class="library-layout" tabindex="-1">
       <aside class="library-sidebar">
         <div class="sidebar-brand">
           <div class="sidebar-crown" aria-hidden="true">藏</div>
@@ -71,37 +77,43 @@
         </div>
       </aside>
       <div class="library-main">
-      <section class="intro-section inner-intro"><span class="inner-display" aria-hidden="true">THE / COLLECTION</span>
+      <div class="reading-heading">
+        <section class="intro-section inner-intro"><span class="inner-display" aria-hidden="true">THE / COLLECTION</span>
         <div class="intro-copy">
           <span class="section-kicker">资源珍藏</span>
-          <h1>王的宝库</h1>
+          <h1 data-plain="资源库">王的宝库</h1>
           <p>把有用的课件、笔记与资料放在一起，留给下一次需要的时候。</p>
         </div>
 
       </section>
+        <div class="studio-toolbar"><div><span class="studio-eyebrow">COLLECTED WITH CURIOSITY</span><h2>每一份，皆有所得。</h2></div><button type="button" class="studio-primary hidden" data-owner-only data-open-studio="#upload-section" data-studio-title="添一份珍藏。" data-studio-eyebrow="THE COLLECTION" aria-haspopup="dialog" data-plain="上传资源">添加资源 ↗</button></div>
+      </div>
         <!-- 上传表单：仅博主可见 -->
         <section id="upload-section" data-studio-panel class="publish-form-container hidden">
           <h3 class="publish-form-title">上传资源</h3>
           <form id="resource-form">
             <div class="form-field">
+              <label for="resource-title">资源标题</label>
               <input
                 type="text"
                 id="resource-title" aria-label="资源标题"
-                placeholder="资源标题..."
+                placeholder="输入资源标题"
                 required
                 class="form-input"
               />
             </div>
             <div class="form-field">
+              <label for="resource-desc">资源描述（可选）</label>
               <textarea
                 id="resource-desc" aria-label="资源描述"
-                placeholder="资源描述（可选）..."
+                placeholder="介绍文件内容"
                 rows="2"
                 class="form-input form-textarea"
               ></textarea>
             </div>
             <div class="form-field">
-              <select id="resource-category" aria-label="资源分类" class="form-input">
+              <label for="resource-category">资源分类</label>
+              <select id="resource-category" required aria-label="资源分类" class="form-input">
                 <option value="">选择分类</option>
                 <option value="PPT">PPT</option>
                 <option value="课件">课件</option>
@@ -111,6 +123,7 @@
               </select>
             </div>
             <div class="form-field">
+              <label for="resource-file">资源文件</label>
               <input
                 type="file"
                 id="resource-file" aria-label="资源文件"
@@ -124,15 +137,15 @@
           </form>
         </section>
 
-        <div class="studio-toolbar"><div><span class="studio-eyebrow">COLLECTED WITH CURIOSITY</span><h2>每一份，皆有所得。</h2></div><button type="button" class="studio-primary hidden" data-owner-only data-open-studio="#upload-section" data-studio-title="添一份珍藏。" data-studio-eyebrow="THE COLLECTION">添加资源 ↗</button></div>
+
         <!-- 分类筛选 -->
-        <div class="category-bar">
-          <button class="cat-btn active" data-cat="">全部</button>
-          <button class="cat-btn" data-cat="PPT">PPT</button>
-          <button class="cat-btn" data-cat="课件">课件</button>
-          <button class="cat-btn" data-cat="学习笔记">学习笔记</button>
-          <button class="cat-btn" data-cat="电子书">电子书</button>
-          <button class="cat-btn" data-cat="其他">其他</button>
+        <div class="category-bar" role="group" aria-label="按资源分类筛选">
+          <button type="button" aria-controls="resource-list" class="cat-btn active" data-cat="">全部</button>
+          <button type="button" aria-controls="resource-list" class="cat-btn" data-cat="PPT">PPT</button>
+          <button type="button" aria-controls="resource-list" class="cat-btn" data-cat="课件">课件</button>
+          <button type="button" aria-controls="resource-list" class="cat-btn" data-cat="学习笔记">学习笔记</button>
+          <button type="button" aria-controls="resource-list" class="cat-btn" data-cat="电子书">电子书</button>
+          <button type="button" aria-controls="resource-list" class="cat-btn" data-cat="其他">其他</button>
         </div>
 
         <div id="resource-list" class="blog-grid"></div>
@@ -140,7 +153,7 @@
       <!-- .library-main -->
     </main>
 
-    <footer class="blog-footer garden-footer"><div class="footer-top"><a href="/" class="footer-wordmark" aria-label="Ltto 的乌托邦首页">Ltto<span aria-hidden="true">✳</span></a><p>A SMALL CORNER.<br />AN INFINITE UNIVERSE.<br /><span>一隅天地，无限可能。</span></p><nav aria-label="页脚导航"><a href="/">文字档案</a><a href="/personal">日常切片</a><a href="/library">灵感藏书室</a><a href="/vocab">语言的形状</a><a href="/herb">草木之间</a><a href="/lab">小游戏实验室</a></nav></div><div class="footer-bottom"><span>© 2026 LTTO · 记录 / 收藏 / 生长</span><span>MADE OF CURIOSITY & A LITTLE WONDER</span><a href="#main-content">BACK TO TOP ↑</a></div></footer>
+    <footer class="blog-footer garden-footer"><div class="footer-top"><a href="/" class="footer-wordmark" aria-label="Ltto 的乌托邦首页" data-plain-label="Ltto 博客首页">Ltto<span aria-hidden="true">✳</span></a><p>A SMALL CORNER.<br />AN INFINITE UNIVERSE.<br /><span>一隅天地，无限可能。</span></p><nav aria-label="页脚导航"><a href="/">文章</a><a href="/personal">个人动态</a><a href="/library">资源库</a><a href="/vocab">背单词</a><a href="/herb">中药识别</a><a href="/lab">游戏与休闲</a></nav></div><div class="footer-bottom"><span data-plain="© 2026 Ltto">© 2026 LTTO · 记录 / 收藏 / 生长</span><span>MADE OF CURIOSITY & A LITTLE WONDER</span><a href="#main-content">返回顶部 ↑</a></div></footer>
 
     <!-- 登录 / 注册弹窗 -->
     <div id="auth-modal" class="auth-modal-overlay hidden">
@@ -222,14 +235,15 @@
     </div>
 
     <script src="vendor/purify.min.js?v=3.4.12"></script>
-    <script src="common.js?v=20261027arcade"></script>
-    <script src="app-shell.js?v=20261023i2"></script>
-    <script src="studio.js?v=20261023i2"></script>
-    <script src="library.js?v=20261023i2"></script>
-  <script src="utopia.js?v=20261023s5"></script>
-      <script src="appearance.js?v=20261023s5"></script>
-    <script src="season-hero.js?v=20261023s5"></script>
-    <script src="season-decor.js?v=20261023s5"></script>
-      <script src="season-atmosphere.js?v=20261024s7"></script>
+    <script src="common.js?v=20261213"></script>
+    <script src="app-shell.js?v=20261213"></script>
+    <script src="studio.js?v=20261213"></script>
+    <script src="library.js?v=20261213"></script>
+  <script src="utopia.js?v=20261213"></script>
+      <script src="appearance.js?v=20261213"></script>
+    <script src="season-hero.js?v=20261213"></script>
+    <script src="season-decor.js?v=20261213"></script>
+      <script src="season-atmosphere.js?v=20261213"></script>
+  <script src="clarity.js?v=20261213"></script>
   </body>
 </html>

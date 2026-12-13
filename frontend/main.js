@@ -3,11 +3,11 @@
  * 依赖 common.js：常量、工具函数、认证、主题、上传
  */
 
-const HOT_LIKE_THRESHOLD = 1;
 let blogPosts = [];
 let pagination = { page: 1, total_pages: 1, total: 0, search: "" };
 let postsRequest = 0;
 let postsController;
+let searchTimer;
 
 /* ===================================================================
    页面特有：博客列表 / 详情 / 评论 / 点赞 / 删除 / 发布 / 搜索
@@ -47,7 +47,12 @@ async function loadPostsFromServer(search, page) {
       renderBlogGrid();
       renderPagination();
       const count = document.querySelector("#post-count");
-      if (count) count.textContent = search ? `找到 ${pagination.total} 篇` : `${pagination.total} 篇记录`;
+      if (count) count.textContent = search ? `找到 ${pagination.total} 篇` : `共 ${pagination.total} 篇`;
+      const filtered = Boolean(pagination.search);
+      for (const [id, hidden] of [["clear-search", !filtered], ["garden-write-btn", filtered], ["latest-heading", filtered], ["search-heading", !filtered]]) {
+        const item = document.querySelector(`#${id}`);
+        if (item) item.hidden = hidden;
+      }
     } else {
       renderLoadError(grid, "加载失败，请重试。", () => loadPostsFromServer(search, page));
     }
@@ -84,28 +89,31 @@ function updatePostInList(postId, data) {
 function renderBlogGrid() {
   const grid = document.querySelector("#blog-grid");
   if (!grid) return;
-  if (!blogPosts.length) { grid.innerHTML = `<p class="empty-posts">${pagination.search ? "没有找到相关文章，试试其他关键词。" : "还没有文章，第一篇记录正在路上。"}</p>`; return; }
+  if (!blogPosts.length) { grid.innerHTML = `<p class="empty-posts">${pagination.search ? "没有找到相关文章，试试其他关键词。" : '<span data-plain="暂无文章。">还没有文章，第一篇记录正在路上。</span>'}</p>`; return; }
   let html = "";
   for (const post of blogPosts) {
-    const preview = typeof convertForPreview === "function" ? convertForPreview(post.content) : plainTextSummary(post.content, 150);
-    const hotBadge = post.is_hot ? '<span class="hot-badge">读者关注 / IN FOCUS</span>' : "";
+    const preview = escapeHtml(plainTextSummary(post.content, 180));
+    const hotBadge = post.is_hot ? '<span class="hot-badge" data-plain="热门">读者关注 / IN FOCUS</span>' : "";
     const deleteBtnHtml = canDeletePost(post)
       ? `<button class="delete-card-btn" data-id="${post.id}">删除文章</button>`
       : "";
     html += `
       <article class="blog-card" data-id="${post.id}">
-        ${hotBadge}
-        <div class="card-meta">
-          <span class="card-author">${escapeHtml(post.author)}</span>
-          <span class="card-date">${formatPostDate(post.created_at)}</span>
-        </div>
-        <h2 class="card-title"><button type="button" class="card-open-btn" data-id="${post.id}" aria-haspopup="dialog">${escapeHtml(post.title)}</button></h2>
-        <div class="card-content markdown-body card-content-preview">${preview}</div>
-        <div class="card-footer">
+        <div class="reading-copy">
+          <div class="card-meta">
+            ${hotBadge}
+            <span class="card-author">${escapeHtml(post.author)}</span>
+            <span class="card-date">${formatPostDate(post.created_at)}</span>
+          </div>
+          <h2 class="card-title"><button type="button" class="card-open-btn" data-id="${post.id}" aria-haspopup="dialog">${escapeHtml(post.title)}</button></h2>
+          <p class="card-content card-content-preview">${preview}</p>
           <span class="card-stats">
-            <span>${post.like_count || 0} 次共鸣</span>
-            <span>${post.comment_count || 0} 条回响</span>
+            <span>${post.like_count || 0} <span data-plain="次点赞">次共鸣</span></span>
+            <span>${post.comment_count || 0} <span data-plain="条评论">条回响</span></span>
           </span>
+        </div>
+        <div class="card-footer reading-actions">
+          <button type="button" class="reading-btn read-full-btn" aria-label="阅读全文《${escapeHtml(post.title)}》" aria-haspopup="dialog">阅读全文<span aria-hidden="true">→</span></button>
           ${deleteBtnHtml}
         </div>
       </article>`;
@@ -124,7 +132,8 @@ function renderPagination() {
   let old = document.querySelector(".pagination");
   if (old) old.remove();
 
-  const nav = document.createElement("div");
+  const nav = document.createElement("nav");
+  nav.setAttribute("aria-label", "文章分页");
   nav.className = "pagination";
   const p = pagination;
 
@@ -145,25 +154,24 @@ function renderPagination() {
   nav.addEventListener("click", (e) => {
     const btn = e.target.closest("button");
     if (!btn || btn.disabled) return;
-    if (btn.textContent.includes("上一页")) loadPostsFromServer(p.search, p.page - 1);
-    else if (btn.textContent.includes("下一页")) loadPostsFromServer(p.search, p.page + 1);
-    else {
-      const pg = parseInt(btn.getAttribute("data-page"));
-      if (pg) loadPostsFromServer(p.search, pg);
-    }
+    const page = btn.dataset.page ? Number(btn.dataset.page) : p.page + (btn.textContent.includes("上一页") ? -1 : 1);
+    if (page === p.page) return;
+    loadPostsFromServer(p.search, page).then(() => {
+      if (pagination.page === page && pagination.search === p.search) document.querySelector("#journal-title")?.focus();
+    });
   });
 
   container.insertAdjacentElement("afterend", nav);
 }
 
 /* ---------- 详情弹窗 ---------- */
-async function openDetailModal(postId) {
+async function openDetailModal(postId, opener = ".card-open-btn") {
   document.querySelector('[data-blog-detail]')?.remove();
   const modal = document.createElement("div");
   modal.className = "custom-modal-overlay reader-overlay";
   modal.dataset.blogDetail = String(postId);
-  modal.restoreFocusTarget = () => document.querySelector(`.blog-card[data-id="${postId}"] .card-open-btn`);
-  modal.innerHTML = '<div class="custom-modal-content"><div class="reader-bar"><span>LTTO / FIELD NOTES</span><button class="custom-modal-close" type="button" aria-label="关闭文章">×</button></div><div class="detail-loading" role="status">正在打开文章…</div></div>';
+  modal.restoreFocusTarget = () => document.querySelector(`.blog-card[data-id="${postId}"] ${opener}`);
+  modal.innerHTML = '<div class="custom-modal-content"><div class="reader-bar"><span data-plain="文章正文">LTTO / FIELD NOTES</span><button class="custom-modal-close" type="button" aria-label="关闭文章">×</button></div><div class="detail-loading" role="status">正在打开文章…</div></div>';
   modal.addEventListener("click", event => {
     if (event.target === modal || event.target.closest(".custom-modal-close")) modal.remove();
   });
@@ -180,13 +188,13 @@ async function openDetailModal(postId) {
     if (results[1].status === "fulfilled") comments = results[1].value;
     else commentsFailed = true;
   } catch (error) {
-    if (modal.isConnected) renderLoadError(modal.querySelector(".detail-loading"), error.message, () => openDetailModal(postId));
+    if (modal.isConnected) renderLoadError(modal.querySelector(".detail-loading"), error.message, () => openDetailModal(postId, opener));
     return;
   }
   updatePostInList(postId, post);
   modal.innerHTML = `
     <div class="custom-modal-content">
-      <div class="reader-bar"><span>LTTO / FIELD NOTES</span><button class="custom-modal-close" type="button" aria-label="关闭文章">×</button></div>
+      <div class="reader-bar"><span data-plain="文章正文">LTTO / FIELD NOTES</span><button class="custom-modal-close" type="button" aria-label="关闭文章">×</button></div>
       <article>
         <div class="modal-meta">
           <span class="card-author">${escapeHtml(post.author)}</span>
@@ -195,26 +203,28 @@ async function openDetailModal(postId) {
         <h1 class="modal-title">${escapeHtml(post.title)}</h1>
         <div class="modal-body markdown-body">${renderMarkdown(post.content)}</div>
         <div class="modal-stats">
-          <span><span id="modal-like-count">${post.like_count || 0}</span> 次共鸣</span>
-          <span><span id="modal-comment-count">${post.comment_count || 0}</span> 条回响</span>
+          <span><span id="modal-like-count">${post.like_count || 0}</span> <span data-plain="次点赞">次共鸣</span></span>
+          <span><span id="modal-comment-count">${post.comment_count || 0}</span> <span data-plain="条评论">条回响</span></span>
         </div>
       </article>
       <div class="modal-actions">
-        <button id="modal-like-btn" class="like-btn ${post.liked ? "liked" : ""}" type="button">
-          ${post.liked ? "已共鸣 · ♥" : "与我共鸣 ♡"}
+        <button id="modal-like-btn" class="like-btn ${post.liked ? "liked" : ""}" aria-pressed="${Boolean(post.liked)}" type="button">
+          ${post.liked ? "已点赞" : "点赞"}
         </button>
+        <button type="button" class="reading-btn jump-comments">查看评论 ↓</button>
       </div>
-      <section class="comments-section">
+      <section class="comments-section" tabindex="-1">
         <h3 class="comments-title">评论 (${comments.length})</h3>
         <div id="comments-list" class="comments-list">${commentsFailed ? '<p role="status">评论暂时未能加载。<button class="retry-comments toggle-btn toggle-btn-outline" type="button">重试</button></p>' : renderCommentsList(comments)}</div>
-        <div class="comment-login ${isLoggedIn() ? 'hidden' : ''}" data-comment-login><span>一个念头，也许会引出另一个。</span><button type="button" class="studio-secondary">登录后回应 ↗</button></div>
         <form id="comment-form" class="comment-form">
+          <div class="comment-login ${isLoggedIn() ? 'hidden' : ''}" data-comment-login><span class="reading-poetic">一个念头，也许会引出另一个。</span><button type="button" class="studio-secondary" data-plain="登录后评论">登录后回应 ↗</button></div>
+          <label class="comment-label" for="comment-input">写评论</label>
           <textarea
             id="comment-input"
             class="form-input form-textarea"
-            rows="3" aria-label="评论内容"
+            rows="3" required
             maxlength="500"
-            placeholder="${isLoggedIn() ? "写下你的评论..." : "登录后可评论"}"
+            placeholder="${isLoggedIn() ? "最多 500 字" : "登录后可评论"}"
             ${isLoggedIn() ? "" : "disabled"}
           ></textarea>
           <button type="submit" class="toggle-btn comment-submit-btn" ${isLoggedIn() ? "" : "disabled"}>
@@ -229,8 +239,13 @@ async function openDetailModal(postId) {
   panel.setAttribute("aria-label", post.title);
   panel.tabIndex = -1;
   panel.focus({ preventScroll: true });
-  modal.querySelector(".retry-comments")?.addEventListener("click", () => openDetailModal(postId));
+  modal.querySelector(".retry-comments")?.addEventListener("click", () => openDetailModal(postId, opener));
 
+  modal.querySelector(".jump-comments").addEventListener("click", () => {
+    const section = modal.querySelector(".comments-section");
+    section.focus({ preventScroll: true });
+    section.scrollIntoView({ block: "start" });
+  });
   const likeBtn = modal.querySelector("#modal-like-btn");
   likeBtn.addEventListener("click", async () => {
     if (likeBtn.disabled) return;
@@ -246,7 +261,8 @@ async function openDetailModal(postId) {
       const { like_count, liked, is_hot } = result.data;
       modal.querySelector("#modal-like-count").textContent = like_count;
       likeBtn.classList.toggle("liked", liked);
-      likeBtn.textContent = liked ? "已共鸣 · ♥" : "与我共鸣 ♡";
+      likeBtn.setAttribute("aria-pressed", String(liked));
+      likeBtn.textContent = liked ? "已点赞" : "点赞";
       updatePostInList(postId, { like_count, liked, is_hot });
       renderBlogGrid();
       showToast(liked ? "已点赞" : "已取消点赞", "success");
@@ -261,7 +277,7 @@ async function openDetailModal(postId) {
     if (!isLoggedIn()) { showToast("请先登录后再评论。"); openAuthModal("login"); return; }
     const input = modal.querySelector("#comment-input");
     const content = input.value.trim();
-    if (!content) return;
+    if (!content) { showToast("请先填写评论。"); input.focus(); return; }
     const submit = e.target.querySelector('button[type="submit"]');
     if (submit.disabled) return;
     submit.disabled = true;
@@ -301,18 +317,21 @@ function initInteractions() {
       if (deleteBtn.disabled) return;
       if (!isLoggedIn()) { showToast("请先登录后再删除文章。"); openAuthModal("login"); return; }
       const targetId = deleteBtn.getAttribute("data-id");
-      if (!await (typeof GardenUI !== "undefined" ? GardenUI.confirm({title:"让这篇文字离开？",message:"文章及其评论会被永久删除。",confirmText:"删除文章",danger:true}) : confirm("确定要永久删除这篇文章吗？"))) return;
+      if (!await (typeof GardenUI !== "undefined" ? GardenUI.confirm({title:UIcopy.text("删除这篇文章？","让这篇文字离开？"),message:"文章及其评论会被永久删除。",confirmText:"删除文章",danger:true}) : confirm("确定要永久删除这篇文章吗？"))) return;
       deleteBtn.disabled = true;
       try {
         const result = await requestJson(`${API_BASE}/api/v1/posts/${targetId}`, { method: "DELETE", headers: getAuthHeaders() });
-        if (result.code === 0) await loadPostsFromServer();
+        if (result.code === 0) await loadPostsFromServer(pagination.search, blogPosts.length === 1 ? Math.max(1, pagination.page - 1) : pagination.page);
         else showToast("删除失败：" + result.msg);
       } catch (error) { showToast(error.message || "网络错误，删除失败。"); }
       finally { deleteBtn.disabled = false; }
       return;
     }
     const clickedCard = e.target.closest(".blog-card");
-    if (clickedCard) openDetailModal(parseInt(clickedCard.getAttribute("data-id")));
+    if (clickedCard && (e.target.closest("button") || !window.getSelection()?.toString())) {
+      const opener = e.target.closest(".read-full-btn") ? ".read-full-btn" : ".card-open-btn";
+      openDetailModal(Number(clickedCard.dataset.id), opener);
+    }
   });
 
   document.querySelector("#publish-section")?.classList.toggle("hidden", !isLoggedIn());
@@ -323,7 +342,7 @@ function initInteractions() {
     if (!isLoggedIn()) { openAuthModal("login"); return; }
     const title = document.querySelector("#post-title").value.trim();
     const content = document.querySelector("#post-content").value.trim();
-    if (!title || !content) return;
+    if (!title || !content) { showToast("请填写文章标题和正文。"); return; }
     const submit = e.target.querySelector('button[type="submit"]');
     if (submit.disabled) return;
     submit.disabled = true;
@@ -340,23 +359,40 @@ function initInteractions() {
       if (sessionToken !== currentUser?.token) return;
       if (document.querySelector("#post-title").value === titleValue && document.querySelector("#post-content").value === contentValue) e.target.reset();
       document.querySelector("#post-author").value = currentUser?.username || "";
+      clearTimeout(searchTimer);
+      if (searchInput) searchInput.value = "";
       await loadPostsFromServer();
       if (typeof GardenUI !== "undefined") GardenUI.closePanel("#publish-section");
       showToast("文章已发布", "success");
     } catch (error) { showToast(error.message || "网络错误"); }
-    finally { submit.disabled = false; submit.textContent = "立即发布文章"; }
+    finally { submit.disabled = false; submit.textContent = "发布文章"; }
   });
 
   document.querySelector("#login-prompt-btn")?.addEventListener("click", () => openAuthModal("login"));
-  let searchTimer;
   const searchInput = document.querySelector("#search-input");
-  const search = () => { clearTimeout(searchTimer); loadPostsFromServer(searchInput?.value.trim() || "", 1); };
+  const search = () => {
+    clearTimeout(searchTimer);
+    loadPostsFromServer(searchInput?.value.trim() || "", 1);
+  };
   document.querySelector("#search-btn")?.addEventListener("click", search);
+  document.querySelector("#clear-search")?.addEventListener("click", () => {
+    searchInput.value = "";
+    searchInput.focus();
+    search();
+  });
   searchInput?.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) search(); });
   searchInput?.addEventListener("input", (e) => { clearTimeout(searchTimer); if (!e.isComposing) searchTimer = setTimeout(search, 320); });
   searchInput?.addEventListener("compositionstart", () => clearTimeout(searchTimer));
   searchInput?.addEventListener("compositionend", () => { clearTimeout(searchTimer); searchTimer = setTimeout(search, 320); });
 
+  const syncWriteLabel = () => {
+    const label = document.querySelector("#write-label");
+    if (!label) return;
+    label.textContent = isLoggedIn() ? UIcopy.text("写文章", "写下一篇") : UIcopy.text("登录后写文章", "登录后写下一篇");
+  };
+  document.addEventListener("auth-changed", syncWriteLabel);
+  document.addEventListener("copy-changed", syncWriteLabel);
+  syncWriteLabel();
   initMarkdownToolbar("#post-content");
 }
 
@@ -369,10 +405,12 @@ async function init() {
   // Register auth-changed listener BEFORE any await — ensures it catches
   // login events that fire while loadSiteConfig / loadPostsFromServer are pending
   document.addEventListener("auth-changed", () => {
+    clearTimeout(searchTimer);
     document.querySelector("#publish-section")?.classList.toggle("hidden", !isLoggedIn());
     document.querySelector("#login-prompt-section")?.classList.toggle("hidden", isLoggedIn());
     document.querySelector("#post-author").value = currentUser?.username || "";
-    loadPostsFromServer(pagination.search, pagination.page);
+    const query = document.querySelector("#search-input")?.value.trim() || "";
+    loadPostsFromServer(query, query === pagination.search ? pagination.page : 1);
   });
   await loadSiteConfig();
   updateAuthUI();
