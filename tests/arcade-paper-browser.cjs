@@ -1,4 +1,4 @@
-// 离线读取九款游戏的运行资源。阻止外部请求，不写入真实存档。
+// 离线读取游戏与休闲空间的运行资源。阻止外部请求，不写入真实存档。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -6,7 +6,7 @@ const path = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || path.join(os.homedir(), '.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'));
 const root = path.resolve(__dirname, '../frontend');
 const origin = 'http://127.0.0.1:8991';
-const slugs = ['minesweeper','pelican','2048','snake','breakout','stack','garden','sand','sound'];
+const { GAME_IDS: slugs } = require('../frontend/arcade.js');
 
 async function run() {
   const browser = await chromium.launch({
@@ -67,7 +67,7 @@ async function run() {
       }
     }
     assert.deepEqual(errors,[]);
-    console.log('Arcade typography passed: 9 games × 3 widths × 2 copy modes × 5 appearances.');
+    console.log(`Arcade typography passed: ${slugs.length} games × 3 widths × 2 copy modes × 5 appearances.`);
   } finally { await browser.close(); }
 }
 run().catch(error=>{ console.error(error); process.exitCode=1; });

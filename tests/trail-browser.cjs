@@ -44,6 +44,7 @@ async function run() {
       localStorage.setItem('ltto.visit.card', now - 1000);
       localStorage.setItem('ltto.visit.personal', now - 10000);
       localStorage.setItem('ltto.arcade.meta.v2.recent.sound', now - 5000);
+      localStorage.setItem('ltto.arcade.meta.v2.recent.tree', now - 3000);
       localStorage.setItem('ltto.arcade.meta.v2.best.2048', '123');
       localStorage.setItem('ltto.arcade.meta.v2.recent.sand', 'Infinity');
       localStorage.setItem('ltto.arcade.meta.v2.recent.pelican', now + 86400000);
@@ -52,13 +53,15 @@ async function run() {
       return String(now - 5000);
     });
     await open('trail');
-    assert.equal(await page.locator('.trail-map [data-stop]').count(), 24);
-    assert.equal(await page.locator('.trail-map .visited').count(), 4);
+    assert.equal(await page.locator('.trail-map [data-stop]').count(), 25);
+    assert.equal(await page.locator('.trail-map .visited').count(), 5);
+    assert.equal(await page.locator('[data-stop=tree].visited').getAttribute('href'), '/games/tree/index.html');
+    assert.equal(await page.locator('[data-stop=tree]').textContent(), '心愿圣诞树');
     assert.equal(await page.locator('[data-stop=herb]').getAttribute('href'), '/herb');
     assert.equal(await page.locator('[data-stop=sound]').getAttribute('href'), '/games/sound/index.html');
     await page.locator('.trail-clear').click();
     await page.locator('.trail-ask button').first().click();
-    assert.equal(await page.locator('.trail-map .visited').count(), 4);
+    assert.equal(await page.locator('.trail-map .visited').count(), 5);
     await page.locator('.trail-clear').click();
     await page.locator('.trail-ask [data-confirm]').click();
     assert.equal(await page.locator('.trail-map .visited').count(), 0);

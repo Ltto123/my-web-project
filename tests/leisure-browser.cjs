@@ -8,7 +8,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || bundled);
 const origin = process.env.LEISURE_ORIGIN || 'http://127.0.0.1:8765';
 const output = process.env.LEISURE_OUTPUT || path.join(os.tmpdir(), 'ltto-leisure-preview');
 const themes = ['art', 'spring', 'summer', 'autumn', 'winter'];
-const slugs = ['garden', 'sand', 'sound'];
+const slugs = ['garden', 'sand', 'sound', 'tree'];
 const checks = [];
 const check = (value, label) => { assert.ok(value, label); checks.push(label); };
 fs.mkdirSync(output, { recursive: true });
@@ -94,14 +94,16 @@ async function run() {
     const page = await context.newPage();
     await page.goto(origin + '/lab');
     await page.waitForLoadState('networkidle');
-    check(await page.locator('[data-game-card]').count() === 9, 'Hub contains six games and three leisure entries');
+    check(await page.locator('[data-game-card]').count() === 6 + slugs.length, 'Hub contains six games and four leisure entries');
     await page.locator('[data-filter="leisure"]').click();
-    check(await page.locator('[data-game-card]:visible').count() === 3, 'Leisure filter shows three entries');
-    check(await page.locator('#filter-status').textContent() === '共 3 处休闲空间', 'Leisure filter uses accurate count');
+    check(await page.locator('[data-game-card]:visible').count() === slugs.length, 'Leisure filter shows four entries');
+    check(await page.locator('[data-game-card]:visible').first().getAttribute('href') === 'games/tree/index.html', 'Wish tree leads the leisure section');
+    check(await page.locator('#filter-status').textContent() === '共 4 处休闲空间', 'Leisure filter uses accurate count');
     check(!requested.some(url => /\/games\//.test(url)), 'Hub does not preload any games or sound');
     await page.locator('#game-directory').scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(output, 'leisure-hub.png') });
     await page.getByRole('button', { name: '全部', exact: true }).click();
+    check(await page.locator('#filter-status').textContent() === '6 款游戏 · 4 处休闲空间', 'All entries have an accurate count');
     if (process.argv.includes('--hub-only')) return;
 
     for (const width of [1280, 320]) {
@@ -115,7 +117,7 @@ async function run() {
         await page.waitForLoadState('networkidle');
         await page.locator('[data-filter="leisure"]').click();
         check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `Hub/${appearance}/${tone}/${width}: no horizontal overflow`);
-        check(await page.locator('[data-game-card]:visible').count() === 3, `Hub/${appearance}/${tone}/${width}: leisure entries visible`);
+        check(await page.locator('[data-game-card]:visible').count() === slugs.length, `Hub/${appearance}/${tone}/${width}: leisure entries visible`);
         for (const slug of slugs) {
           await page.goto(`${origin}/games/${slug}/index.html`);
           await page.waitForLoadState('networkidle');
@@ -138,6 +140,7 @@ async function run() {
     await sibling.close();
     await page.goto(origin + '/lab');
     check(await page.locator('#recent-games a').count() === 3, 'Recent visits include leisure pages');
+    check(await page.locator('#recent-games a[href="games/tree/index.html"]').innerText().then(text => text.includes('心愿圣诞树')), 'Recently played includes the wish tree');
     check(await page.locator('#recent-games').innerText().then(text => text.includes('像素小院') && text.includes('声音调配台')), 'Recent visit labels use leisure titles');
     await page.close();
 

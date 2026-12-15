@@ -18,7 +18,7 @@ from unittest.mock import Mock, patch
 ROOT = Path(__file__).resolve().parents[1]
 BEGIN = "# BEGIN ARCADE_QA_EXCLUDES"
 END = "# END ARCADE_QA_EXCLUDES"
-SLUGS = ("minesweeper", "pelican", "2048", "snake", "breakout", "stack", "garden", "sand", "sound")
+SLUGS = ("minesweeper", "pelican", "2048", "snake", "breakout", "stack", "tree", "garden", "sand", "sound")
 QA_NAMES = (
     "tests/core.test.cjs", "tests/desktop.png", "qa/report.json", "node_modules/fake/index.js",
     "core.test.cjs", "browser.test.js", "test-browser.mjs", "run-browser-tests.cjs",
@@ -68,6 +68,15 @@ def runtime_closure(frontend):
                 for name in ("spring-v5.webp", "sea.webp", "autumn-v2.webp", "winter-v2.webp")]
     pending += [frontend / "assets" / "utopia" / "botanical.webp"]
     pending += [frontend / "games" / slug / "index.html" for slug in SLUGS]
+    # 场景大图、预览图和挂件图集由脚本载入。校验现有五景，并涵盖后续新增的 WebP。
+    tree = frontend / "games" / "tree"
+    tree_images = {"charms.webp"} | {
+        scene + suffix for scene in ("forest", "berry", "frost", "hearth", "stars")
+        for suffix in (".webp", "-mini.webp")
+    }
+    tree_images.update(f"{scene}-mobile.webp" for scene in ("berry", "frost", "hearth", "stars"))
+    pending.extend(tree / name for name in tree_images)
+    pending.extend(tree.glob("*.webp"))
     # 这些资源通过季节脚本在运行时拼接 URL，静态 HTML/CSS 引用无法覆盖。
     pending += [frontend / "assets" / "seasons" / name for name in SEASON_DYNAMIC_ASSETS]
     # 声音录音按用户选择才加载，仍是运行依赖；署名必须一起发布。

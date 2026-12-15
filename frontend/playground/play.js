@@ -3,7 +3,7 @@
   'use strict';
   const $ = selector => document.querySelector(selector);
   const page = document.body.dataset.page;
-  const version = '?v=20261213c';
+  const version = '?v=20261214';
   const resources = new Map();
   function load(path) {
     if (resources.has(path)) return resources.get(path);

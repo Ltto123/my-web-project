@@ -1,18 +1,9 @@
 /* 静态玩法目录：按操作更新，无游戏预加载、轮询或动画循环。 */
 (function () {
   'use strict';
-  const games = [
-    { id: 'pelican', title: '鹈鹕骑行' },
-    { id: 'minesweeper', title: '扫雷' },
-    { id: '2048', title: '2048' },
-    { id: 'snake', title: '贪吃蛇' },
-    { id: 'breakout', title: '打砖块' },
-    { id: 'stack', title: '叠高塔' },
-    { id: 'garden', title: '像素小院' },
-    { id: 'sand', title: '沙粒实验室' },
-    { id: 'sound', title: '声音调配台' }
-  ];
   const cards = Array.from(document.querySelectorAll('[data-game-card]'));
+  const byId = new Map(cards.map(card => [card.dataset.gameCard, card]));
+  const leisureCount = cards.filter(card => card.dataset.category === 'leisure').length;
   const filters = document.querySelector('#game-filters');
   const status = document.querySelector('#filter-status');
   const recentSection = document.querySelector('#recent-section');
@@ -39,7 +30,9 @@
         if (!card.hidden) count++;
       }
       for (const item of filters.querySelectorAll('button')) item.setAttribute('aria-pressed', String(item === button));
-      if (status) status.textContent = category === 'all' ? '6 款游戏 · 3 处休闲空间' : category === 'leisure' ? `共 ${count} 处休闲空间` : `共 ${count} 款游戏`;
+      if (status) status.textContent = category === 'all'
+        ? `${cards.length - leisureCount} 款游戏 · ${leisureCount} 处休闲空间`
+        : category === 'leisure' ? `共 ${count} 处休闲空间` : `共 ${count} 款游戏`;
     });
   }
 
@@ -53,12 +46,12 @@
     const fragment = document.createDocumentFragment();
     let count = 0;
     for (const recent of window.Arcade.getRecent().slice(0, 3)) {
-      const game = games.find(item => item.id === recent.id);
-      if (!game) continue;
+      const card = byId.get(recent.id);
+      if (!card) continue;
       const link = document.createElement('a');
-      link.href = `games/${game.id}/index.html`;
+      link.href = card.getAttribute('href');
       const title = document.createElement('span');
-      title.textContent = game.title;
+      title.textContent = card.querySelector('h3').textContent;
       const arrow = document.createElement('span');
       arrow.textContent = '→';
       arrow.setAttribute('aria-hidden', 'true');

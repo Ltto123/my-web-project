@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <base href="/games/tree/">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#082a40">
+  <title>心愿圣诞树 · Ltto 休闲实验室</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <script src="../../copy-mode.js?v=20261213"></script>
+  <script src="../../appearance-bootstrap.js?v=20261213"></script>
+  <link rel="stylesheet" href="../../paper.css?v=20261213b">
+  <link rel="stylesheet" href="tree.css">
+  <link rel="stylesheet" href="music.css">
+  <link rel="stylesheet" href="workshop.css">
+  <link rel="stylesheet" href="wand.css">
+  <script src="../../common.js?v=20261213" defer></script>
+  <script src="../../arcade.js?v=20261214" defer></script>
+  <script src="../../arcade-theme.js?v=20261213" defer></script>
+  <script src="ornaments.js" defer></script>
+  <script src="pet.js" defer></script>
+  <script src="music.js" defer></script>
+  <script src="workshop.js" defer></script>
+  <script src="stage.js" defer></script>
+  <script src="tree.js" defer></script>
+  <script src="wand.js" defer></script>
+</head>
+<body data-game="tree">
+  <main id="world">
+    <section id="stage" aria-label="圣诞树，点击挂件查看心愿">
+      <canvas id="land" aria-hidden="true"></canvas>
+      <div id="branches"></div>
+      <canvas id="flakes" aria-hidden="true"></canvas>
+      <button id="pet" class="secret" aria-label="摸摸小狗" title="摸摸小狗"></button>
+      <button id="star" class="secret" aria-label="点亮树顶星星" title="点点星星，等一辆雪橇"></button>
+      <header id="heading">
+        <a href="../../lab" class="arcade-brand"><i data-i="back"></i>返回实验室</a>
+        <h1 id="title">心愿圣诞树</h1>
+        <button id="invitation" hidden></button>
+      </header>
+      <div class="quick" aria-label="圣诞树工具">
+        <button id="music" class="glass round" title="环境音" aria-label="环境音"><i data-i="note"></i></button>
+        <button id="camera" class="glass round" title="保存纪念图" aria-label="保存纪念图"><i data-i="camera"></i></button>
+        <button id="settings" class="glass round" title="我的树与设置" aria-label="我的树与设置"><i data-i="menu"></i></button>
+      </div>
+      <div class="ground">
+        <button id="scene" class="glass"><i data-i="land"></i><span>雪夜森林</span><i data-i="chevron"></i></button>
+        <button id="automatic" class="glass"><i data-i="spark"></i>自动装饰</button>
+      </div>
+      <div id="placement" tabindex="0" role="group" aria-label="选择树枝。用鼠标或手指拖动，方向键微调，回车确认。" hidden></div>
+      <output id="hint" hidden>点树枝或拖动挂件选位置</output>
+    </section>
+
+    <aside id="shelf" aria-label="挂件和心愿">
+      <section id="palette">
+        <div class="special">
+          <h2 class="sheet-heading"><i class="holly"></i>我的小挂件<i class="holly"></i></h2>
+          <div id="favorites"></div>
+          <button id="custom" class="outline"><i data-i="photo"></i>用照片做挂件<i data-i="plus"></i></button>
+        </div>
+        <section class="collection">
+          <div class="row">
+            <h3>装饰盒</h3>
+            <button id="category"><span>经典圣诞</span><i data-i="down"></i></button>
+          </div>
+          <div id="catalog"></div>
+          <div class="pager">
+            <button id="prev" title="上一组" aria-label="上一组"><i data-i="left"></i></button>
+            <div id="dots"></div>
+            <button id="next" title="下一组" aria-label="下一组"><i data-i="right"></i></button>
+          </div>
+        </section>
+        <footer>
+          <button class="outline" id="letters"><i data-i="mail"></i>心愿簿<span id="amount">0</span></button>
+          <button class="primary" id="share"><i data-i="share"></i>邀请朋友</button>
+        </footer>
+      </section>
+      <section id="editor" hidden>
+        <div id="chosen"></div>
+        <h2 id="chosen-name"></h2>
+        <p class="sub">在树上点一下，或拖动挂件选位置。</p>
+        <div class="adjust">
+          <label>大小<input id="scale" type="range" min="0.55" max="2.1" step="0.05"><output id="scaletext"></output></label>
+          <label>旋转<input id="angle" type="range" min="-45" max="45" step="1"><output id="angletext"></output></label>
+        </div>
+        <button id="write" class="primary"><i data-i="mail"></i>写下心愿</button>
+        <button id="hang" class="outline">直接挂上</button>
+        <button id="cancel">取消</button>
+      </section>
+    </aside>
+  </main>
+  <div id="notice" role="status" aria-live="polite" hidden></div>
+  <dialog id="sheet" aria-labelledby="modal-title">
+    <div class="row modal-top"><h2 id="modal-title"></h2><button id="close" aria-label="关闭"><i data-i="close"></i></button></div>
+    <div id="contents"></div>
+    <p id="feedback" role="alert" hidden></p>
+  </dialog>
+  <noscript>请启用 JavaScript，再来装饰圣诞树。</noscript>
+</body>
+</html>

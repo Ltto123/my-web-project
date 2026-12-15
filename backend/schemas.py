@@ -1,5 +1,5 @@
-from pydantic import BaseModel, ConfigDict, Field, field_validator
-from typing import Any, List, Optional
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from typing import Annotated, Any, List, Optional
 
 
 class HttpResponseSchema(BaseModel):
@@ -28,6 +28,66 @@ class PostcardSchema(BaseModel):
         ):
             raise ValueError("请输入一行有效的文字")
         return value
+
+
+class _TreeInput(BaseModel):
+    model_config = ConfigDict(
+        strict=True, extra="forbid", allow_inf_nan=False, str_strip_whitespace=True
+    )
+
+
+class TreeSettings(_TreeInput):
+    name: str = Field(default="心愿圣诞树", min_length=1, max_length=32)
+    invitation: str = Field(default="", max_length=120)
+    scene: str = Field(default="forest", pattern=r"^[a-z0-9_-]{1,32}$")
+    seed: int = Field(default=0, ge=0, le=4294967295)
+    accepting: bool = True
+
+
+class ItemPosition(_TreeInput):
+    x: float = Field(default=0.5, ge=0, le=1)
+    y: float = Field(default=0.5, ge=0, le=1)
+    scale: float = Field(default=1.0, ge=0.3, le=3)
+    rotation: float = Field(default=0.0, ge=-360, le=360)
+
+
+MAX_TREE_ITEMS = 80
+MAX_TREE_IMAGE_BYTES = 96 * 1024
+TreeImage = Annotated[str, Field(max_length=4 * (MAX_TREE_IMAGE_BYTES // 3) + 24)]
+TreeChoice = Annotated[str, Field(min_length=1, max_length=60)]
+
+
+class TreeItemInput(ItemPosition):
+    kind: str = Field(pattern=r"^[A-Za-z0-9_-]{1,48}$")
+    nickname: str = Field(default="", max_length=24)
+    anonymous: bool = False
+    private: bool = False
+    unlock_at: Optional[int] = Field(default=None, ge=0, le=253402300799999)
+    message: str = Field(default="", max_length=500)
+    question: str = Field(default="", max_length=120)
+    hint: str = Field(default="", max_length=100)
+    choices: list[TreeChoice] = Field(default_factory=list, max_length=6)
+    answer: str = Field(default="", max_length=100)
+    image: Optional[TreeImage] = None
+    gift: Optional[TreeImage] = None
+
+    @model_validator(mode="after")
+    def validate_question(self):
+        if bool(self.question) != bool(self.answer) or self.hint and not self.question:
+            raise ValueError("问题和答案请一起填写。")
+        if self.choices:
+            options = {choice.casefold() for choice in self.choices}
+            if len(options) < 2 or len(options) != len(self.choices) or self.answer.casefold() not in options:
+                raise ValueError("请填写不同的选项并选择正确答案。")
+        return self
+
+
+class TreeCreateInput(TreeSettings):
+    items: list[TreeItemInput] = Field(default_factory=list, max_length=MAX_TREE_ITEMS)
+
+
+class TreeOpenInput(_TreeInput):
+    answer: str = Field(default="", max_length=100)
 
 
 class PasswordInputSchema(BaseModel):

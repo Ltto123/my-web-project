@@ -128,6 +128,8 @@
 .lab-page #back-to-top { display: none; }
 /* 新空间只展示静态小景；模拟与音频都在进入页面后加载。 */
 .lab-page .lab-art--garden { background: var(--arcade-accent-soft); }
+.lab-page .lab-directory .lab-art.lab-art--tree { align-self: center; width: 100%; height: auto; min-height: 0; aspect-ratio: 640 / 427; background: var(--arcade-accent-soft); }
+.lab-art--tree img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 .mini-courtyard { position: relative; width: min(76%, 320px); aspect-ratio: 1.42; background: var(--lab-tile); border: 8px solid var(--arcade-surface); transform: rotate(-5deg); box-shadow: 12px 12px 0 color-mix(in srgb, var(--arcade-ink) 12%, transparent); }
 .mini-courtyard > i { position: absolute; display: block; font-style: normal; }
 .courtyard-path { inset: 0 40%; background: var(--lab-sand); }

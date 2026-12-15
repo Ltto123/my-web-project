@@ -1,8 +1,11 @@
 from datetime import datetime, timezone
 import os
 
-from sqlalchemy import create_engine, Column, Integer, String, Text, DateTime, ForeignKey, UniqueConstraint, text
-from sqlalchemy.orm import sessionmaker, declarative_base, Session
+from sqlalchemy import (
+    Boolean, Column, DateTime, ForeignKey, Integer, JSON, LargeBinary, String,
+    Text, UniqueConstraint, create_engine, event, text,
+)
+from sqlalchemy.orm import deferred, sessionmaker, declarative_base, Session
 
 # ── 数据库连接 ──
 SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL", "").strip() or "sqlite:///./blog.db"
@@ -12,7 +15,6 @@ engine = create_engine(
 )
 
 # Enable WAL mode for concurrent read/write (background threads + HTTP requests)
-from sqlalchemy import event
 @event.listens_for(engine, "connect")
 def _set_sqlite_pragma(dbapi_connection, connection_record):
     cursor = dbapi_connection.cursor()
@@ -69,6 +71,45 @@ class PostcardModel(Base):
     fingerprint = Column(String(64), unique=True, nullable=False)
     payload = Column(Text, nullable=False)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True, nullable=False)
+
+
+class WishTreeModel(Base):
+    """每棵树有独立的分享短码，只有登录的树主能修改设置。"""
+    __tablename__ = "wish_trees"
+
+    code = Column(String(12), primary_key=True)
+    owner_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(32), nullable=False)
+    invitation = Column(String(120), nullable=False)
+    scene = Column(String(32), nullable=False)
+    seed = Column(Integer, nullable=False)
+    accepting = Column(Boolean, nullable=False)
+    created_at = Column(Integer, nullable=False)
+
+
+class WishItemModel(Base):
+    """公开外观和封存的礼物分开，浏览整棵树时不取图片和信件正文。"""
+    __tablename__ = "wish_items"
+
+    id = Column(String(12), primary_key=True)
+    tree_code = Column(String(12), ForeignKey("wish_trees.code", ondelete="CASCADE"), index=True, nullable=False)
+    created_at = Column(Integer, nullable=False)
+    kind = Column(String(48), nullable=False)
+    position = Column(JSON, nullable=False)
+    nickname = Column(String(24), nullable=False)
+    anonymous = Column(Boolean, nullable=False)
+    private = Column(Boolean, nullable=False)
+    unlock_at = Column(Integer, nullable=True)
+    question = Column(String(120), nullable=False)
+    choices = Column(JSON, nullable=False)
+    hint = Column(String(100), nullable=False)
+    has_message = Column(Boolean, nullable=False)
+    has_image = Column(Boolean, nullable=False)
+    has_gift = Column(Boolean, nullable=False)
+    answer_digest = deferred(Column(LargeBinary, nullable=True))
+    message = deferred(Column(Text, nullable=False), group="letter")
+    gift = deferred(Column(LargeBinary, nullable=True), group="letter")
+    image = deferred(Column(LargeBinary, nullable=True))
 
 
 class LikeModel(Base):

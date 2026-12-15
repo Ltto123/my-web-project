@@ -5,14 +5,14 @@
     <script src="copy-mode.js?v=20261213"></script>
     <script src="appearance-bootstrap.js?v=20261213"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Ltto 的休闲实验室：六款小游戏，像素小院、沙粒实验室和声音调配台。留一点时间给好玩。" />
+    <meta name="description" content="Ltto 的休闲实验室有六款小游戏，还有心愿圣诞树、像素小院、沙粒实验室和声音调配台。" />
     <title data-plain="游戏与休闲 · Ltto">休闲实验室 · Ltto</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="style.css?v=20261213b" />
     <link rel="stylesheet" href="utopia.css?v=20261213b" />
     <link rel="stylesheet" href="studio.css?v=20261213b" />
     <link rel="stylesheet" href="arcade.css?v=20261213" />
-    <link rel="stylesheet" href="lab.css?v=20261213" />
+    <link rel="stylesheet" href="lab.css?v=20261214" />
     <link rel="stylesheet" href="seasons.css?v=20261213" />
     <link rel="stylesheet" href="season-hero.css?v=20261213b" />
     <link rel="stylesheet" href="appearance.css?v=20261213" />
@@ -56,12 +56,12 @@
         <figure class="lab-play-orbit" aria-label="自由生长的艺术花园">
           <img src="assets/utopia/botanical.webp" width="1536" height="1024" alt="暗绿花园里自由舒展的植物与花朵" fetchpriority="high" />
           <span class="lab-orbit-label" aria-hidden="true">MAKE ROOM<br />FOR A LITTLE JOY</span>
-          <span class="lab-orbit-number" aria-hidden="true">09</span>
+          <span class="lab-orbit-number" aria-hidden="true">10</span>
         </figure>
         <div class="lab-intro-note">
           <span class="lab-note-mark" aria-hidden="true">✳</span>
           <p>暂时放下待办清单。<br />动动脑，碰碰运气，<br />或只是再来一局。</p>
-          <span class="lab-note-meta">六款游戏 · 三处休闲空间</span>
+          <span class="lab-note-meta">六款游戏 · 四处休闲空间</span>
         </div>
         <div class="lab-intro-bottom"><span>无需登录 · 随时开始</span><span>不赶路，只管尽兴。</span><a href="#game-directory">浏览目录 ↓</a></div>
       </section>
@@ -85,11 +85,23 @@
               <button type="button" data-filter="rhythm" aria-pressed="false" data-plain="节奏">找节奏</button>
               <button type="button" data-filter="leisure" aria-pressed="false" data-plain="休闲">慢慢玩</button>
             </div>
-            <p id="filter-status" class="lab-filter-status" aria-live="polite">6 款游戏 · 3 处休闲空间</p>
+            <p id="filter-status" class="lab-filter-status" aria-live="polite">6 款游戏 · 4 处休闲空间</p>
           </div>
         </div>
 
         <div class="lab-games" id="game-collection">
+          <a class="lab-game lab-game--wide" href="games/tree/index.html" data-game-card="tree" data-category="leisure" aria-labelledby="tree-title tree-action">
+            <div class="lab-art lab-art--tree" aria-hidden="true">
+              <img src="assets/tree-cover.webp" width="640" height="427" loading="lazy" decoding="async" alt="" />
+            </div>
+            <div class="lab-game-copy">
+              <p class="lab-eyebrow">一棵装满回忆的树</p>
+              <div class="lab-game-title"><h3 id="tree-title">心愿圣诞树</h3></div>
+              <p class="lab-game-description" data-plain="用照片做挂件，邀请朋友留言。可以定时拆信，也能答题解锁。">把喜欢的照片挂上树，给朋友留一道只有你们懂的谜题。等到约好的那天，再一起拆信。</p>
+              <div class="lab-game-bottom"><span>自制挂件 · 定时拆信</span><span>一个人玩，或邀请朋友</span></div>
+              <span class="lab-play" id="tree-action">装饰圣诞树 <span aria-hidden="true">→</span></span>
+            </div>
+          </a>
           <a class="lab-game lab-game--wide lab-game--garden" href="games/garden/index.html" data-game-card="garden" data-category="leisure" aria-labelledby="garden-title garden-action">
             <div class="lab-art lab-art--garden" aria-hidden="true"><div class="mini-courtyard"><i class="courtyard-path"></i><i class="courtyard-bed courtyard-bed--one"></i><i class="courtyard-bed courtyard-bed--two"></i><i class="courtyard-tree"></i><i class="courtyard-bench"></i><i class="courtyard-lamp"></i></div><span class="art-annotation">留一角，给自己的小日子。</span></div>
             <div class="lab-game-copy"><p class="lab-eyebrow">一个慢慢长大的地方</p><div class="lab-game-title"><h3 id="garden-title">像素小院</h3></div><p class="lab-game-description" data-plain="选植物和摆件布置小院，浇水能让植物长得更快。">种一盆薄荷，摆一把椅子。把游戏里的小小成就，安放进自己的院子。</p><div class="lab-game-bottom"><span>自由布置 · 游戏纪念物</span><span>不赶时间，随时回来</span></div><span class="lab-play" id="garden-action">布置小院 <span aria-hidden="true">→</span></span></div>
@@ -146,21 +158,21 @@
         </div>
       </section>
 
-      <aside class="lab-footnote"><span aria-hidden="true">✳</span><p>不用登录，选一个就能玩。<br /><span>游玩记录保存在当前浏览器，换设备后不会同步。</span></p><a href="#game-directory" data-plain="返回目录 ↑">再逛一逛 ↑</a></aside>
+      <aside class="lab-footnote"><span aria-hidden="true">✳</span><p>不用登录，选一个就能玩。<br /><span>游玩记录保存在当前浏览器。登录后可以分享圣诞树，邀请朋友一起装饰。</span></p><a href="#game-directory" data-plain="返回目录 ↑">再逛一逛 ↑</a></aside>
       </div>
     </main>
 
     <footer class="garden-footer lab-footer"><div><a class="lab-brand" href="/">ltto<span>的小小宇宙</span></a><p>让好奇心，偶尔也放个假。</p></div><nav aria-label="页脚导航"><a href="/">文章</a><a href="/personal">个人动态</a><a href="/library">资源库</a><a href="/vocab">背单词</a><a href="/herb">中药识别</a><a href="/lab" aria-current="page">游戏与休闲</a></nav><p class="lab-copyright" data-plain="© 2026 Ltto">© 2026 LTTO · MADE FOR A LITTLE JOY</p></footer>
     <script src="common.js?v=20261213"></script>
     <script src="app-shell.js?v=20261213a"></script>
-    <script src="arcade.js?v=20261213"></script>
-    <script src="lab.js?v=20261213"></script>
+    <script src="arcade.js?v=20261214"></script>
+    <script src="lab.js?v=20261214"></script>
     <script src="utopia.js?v=20261213a"></script>
     <script src="appearance.js?v=20261213"></script>
     <script src="season-hero.js?v=20261213"></script>
     <script src="season-decor.js?v=20261213"></script>
     <script src="season-atmosphere.js?v=20261213a"></script>
   <script src="clarity.js?v=20261213"></script>
-    <script src="playground/play.js?v=20261213c"></script>
+    <script src="playground/play.js?v=20261214"></script>
   </body>
 </html>

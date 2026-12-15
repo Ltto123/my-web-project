@@ -1,0 +1,174 @@
+/* DIY 工坊使用树页面现有的外观变量。 */
+dialog.tw-workshop {
+    --tw-pad: clamp(14px, 3vw, 24px);
+    --tw-check: color-mix(in srgb, var(--line) 35%, transparent);
+    --tw-sky: rgb(25 66 61);
+    --tw-star: rgb(255 228 182);
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 0;
+    width: min(720px, 96vw);
+    max-width: 100%;
+    max-height: 94vh;
+    max-height: 94dvh;
+    overflow: hidden;
+    background: var(--paper);
+    color: var(--ink);
+    font: 16px/1.5 var(--paper-body, "Times New Roman", SimSun, "宋体", serif);
+    box-shadow: 0 18px 80px rgb(0 0 0 / .27);
+}
+dialog.tw-workshop:has(.tw-editor[hidden]) { width: min(460px, 96vw); }
+dialog.tw-workshop[open] { display: flex; flex-direction: column; }
+.tw-workshop::backdrop { background: rgb(3 13 23 / .58); }
+.tw-workshop [hidden] { display: none !important; }
+.tw-workshop, .tw-workshop * { box-sizing: border-box; }
+.tw-workshop :is(p, h2) { margin: 0; }
+.tw-workshop :is(h2, button, a, input) { font-family: inherit; }
+.tw-workshop h2 { color: var(--ink); font-size: 23px; font-weight: 700; }
+.tw-workshop .tw-top, .tw-workshop .tw-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    flex: none;
+    gap: 8px;
+    padding: 10px var(--tw-pad);
+    background: var(--panel);
+}
+.tw-workshop .tw-top { border-bottom: 1px solid var(--line); }
+.tw-workshop .tw-footer { border-top: 1px solid var(--line); }
+.tw-workshop .tw-body {
+    padding: var(--tw-pad);
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--line) transparent;
+    scrollbar-width: thin;
+}
+.tw-workshop button {
+    min-width: 0;
+    padding: 7px 12px;
+    color: var(--ink);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    cursor: pointer;
+    line-height: 1.35;
+    font-size: 16px;
+    min-height: 42px;
+}
+.tw-workshop button[data-close] {
+    width: 42px;
+    padding: 0;
+    border-color: transparent;
+    font: 28px/1 "Times New Roman", serif;
+}
+.tw-workshop button[aria-pressed=true] {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--soft);
+    font-weight: 700;
+}
+.tw-workshop button[data-save] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+    padding-inline: 22px;
+    font-weight: bold;
+}
+.tw-workshop :is(button, input, a, canvas):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.tw-workshop :is(button, input, a):active:not(:disabled) { transform: scale(.97); }
+.tw-workshop :is(button, input):disabled { opacity: .5; cursor: not-allowed; }
+.tw-workshop button.tw-pick {
+    width: 100%;
+    display: grid;
+    gap: 8px;
+    padding: 30px 12px;
+    justify-items: center;
+    border: 1px dashed var(--accent);
+    background: var(--soft);
+    color: var(--accent);
+}
+.tw-workshop .tw-pick strong { font-size: 19px; }
+.tw-workshop :is(.tw-pick span, .tw-info, .tw-help) {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
+}
+.tw-workshop .tw-info { margin-top: 14px; }
+.tw-workshop .tw-msg:not(:empty) { color: var(--ink); font-size: 15px; margin-top: 10px; }
+.tw-workshop a { display: inline-block; color: var(--accent); text-underline-offset: 3px; text-decoration: underline; }
+.tw-workshop .tw-editor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "crop sample" "crop options" "move options";
+    align-items: start;
+    gap: 12px var(--tw-pad);
+}
+.tw-workshop .tw-pictures { display: contents; }
+.tw-workshop canvas { display: block; aspect-ratio: 1; max-width: 100%; height: auto; }
+.tw-workshop [data-crop] {
+    width: 100%;
+    grid-area: crop;
+    touch-action: none;
+    background: repeating-conic-gradient(var(--tw-check) 0% 25%, transparent 0% 50%) 0 0 / 20px 20px var(--panel);
+    cursor: grab;
+    outline: 1px solid var(--line);
+    border-radius: 4px;
+}
+.tw-workshop [data-crop]:active { cursor: grabbing; }
+.tw-workshop [data-crop].tw-erasing { cursor: crosshair; }
+.tw-workshop .tw-sample {
+    grid-area: sample;
+    width: 100%;
+    border-radius: 12px;
+    background-color: var(--tw-sky);
+    background-image: radial-gradient(circle, rgb(255 223 153 / .25) 0 1px, transparent 1.5px);
+    background-size: 37px 37px;
+    color: var(--tw-star);
+    font-size: 14px;
+    display: grid;
+    place-items: center;
+    padding: 9px;
+    gap: 6px;
+}
+.tw-workshop [data-result] { width: 128px; filter: drop-shadow(0 3px 3px rgb(0 0 0 / .28)); }
+.tw-workshop .tw-move { grid-area: move; display: grid; gap: 6px; }
+.tw-workshop .tw-options { grid-area: options; display: grid; gap: 10px; align-self: center; }
+.tw-workshop .tw-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.tw-workshop .tw-row button { padding-inline: 2px; font-size: 15px; }
+.tw-workshop :is(.tw-slider, .tw-toggles, .tw-toggles label) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+}
+.tw-workshop .tw-toggles { justify-content: space-between; }
+.tw-workshop .tw-toggles label { cursor: pointer; }
+.tw-workshop input { cursor: pointer; margin: 0; accent-color: var(--accent); }
+.tw-workshop input[type=range] { width: auto; min-width: 36px; height: 35px; flex: 1; padding: 0; }
+.tw-workshop input[type=checkbox] { width: 18px; height: 18px; }
+.tw-workshop output { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 3em; text-align: right; }
+@media (hover: hover) {
+    .tw-workshop button:hover:not(:disabled) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+    .tw-workshop a:hover { text-decoration-thickness: 2px; }
+}
+@media (max-width: 655px) {
+    .tw-workshop .tw-editor {
+        grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+        grid-template-areas: "crop sample" "move move" "options options";
+        gap: 10px;
+    }
+    .tw-workshop .tw-sample { align-self: stretch; grid-template-rows: 1fr auto; padding: 7px; }
+    .tw-workshop .tw-options { gap: 5px; }
+    .tw-workshop .tw-move { gap: 3px; }
+    .tw-workshop .tw-info { margin-top: 8px; }
+    .tw-workshop :is(.tw-top, .tw-footer) { padding-block: 6px; }
+    .tw-workshop .tw-body { padding-block: 12px; }
+}
+@media (max-height: 480px) {
+    .tw-workshop [data-crop] { max-width: 60vh; place-self: center; }
+    .tw-workshop :is(.tw-top, .tw-footer) { padding-block: 3px; }
+}

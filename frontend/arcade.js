@@ -11,7 +11,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
   const STORAGE_KEY = 'ltto.arcade.meta.v2';
-  const GAME_IDS = ['minesweeper', 'pelican', '2048', 'snake', 'breakout', 'stack', 'garden', 'sand', 'sound'];
+  const GAME_IDS = ['minesweeper', 'pelican', '2048', 'snake', 'breakout', 'stack', 'tree', 'garden', 'sand', 'sound'];
   const MAX_MODES = 16;
   const validId = id => GAME_IDS.includes(id);
   const validNumber = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= Number.MAX_SAFE_INTEGER;

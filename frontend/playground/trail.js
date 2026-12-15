@@ -12,7 +12,7 @@
     ['inspect', '开发视图'], ['terminal', '命令行'], ['history', '建站史']
   ];
   const games = [
-    ['garden', '像素小院'], ['sand', '沙粒实验'], ['sound', '调配声音'],
+    ['tree', '心愿圣诞树'], ['garden', '像素小院'], ['sand', '沙粒实验'], ['sound', '调配声音'],
     ['pelican', '鹈鹕骑行'], ['minesweeper', '扫雷'], ['2048', '2048'],
     ['snake', '贪吃蛇'], ['breakout', '打砖块'], ['stack', '叠高塔']
   ].map(([id, label]) => [id, label, '/games/' + id + '/index.html']);

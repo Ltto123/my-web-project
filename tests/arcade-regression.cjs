@@ -38,15 +38,16 @@ if (fs.existsSync(file)) {
     const mines = createArcade({ storage, gameId: 'minesweeper', now: () => 10 });
     mines.markPlayed();
     mines.recordBest({ value: 24, mode: 'easy', higherIsBetter: false });
-    for (const [n, id] of ['garden', 'sand', 'sound'].entries()) {
+    for (const [n, id] of ['garden', 'sand', 'sound', 'tree'].entries()) {
       const visit = createArcade({ storage, gameId: id, now: () => 20 + n });
       visit.markPlayed();
       visit.markPlayed();
     }
-    assert.deepEqual(mines.getRecent().map(x => x.id), ['sound', 'sand', 'garden', 'minesweeper']);
+    assert.deepEqual(mines.getRecent().map(x => x.id), ['tree', 'sound', 'sand', 'garden', 'minesweeper']);
     assert.equal(mines.getBest('minesweeper', 'easy').value, 24);
     assert.equal(mines.getBest('garden'), null);
-    assert.equal(storage.length, 5);
+    assert.equal(mines.getBest('tree'), null);
+    assert.equal(storage.length, 6);
   });
   test('unavailable storage still supports records in memory', () => {
     const storage = { getItem() { throw Error('blocked'); }, setItem() { throw Error('full'); } };
