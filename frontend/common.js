@@ -299,6 +299,31 @@ async function loadSiteConfig() {
   } catch { /* non-critical */ }
 }
 
+// 仅个人动态与实验室有此入口。返回历史页面时重新核实博主是否仍展示这棵树。
+function initFeaturedTree() {
+  const link = document.querySelector("#featured-tree");
+  if (!link) return;
+  let pending;
+  window.addEventListener("pagehide", () => {
+    pending?.abort();
+    link.hidden = true;
+    link.removeAttribute("href");
+  });
+  window.addEventListener("pageshow", async () => {
+    pending = new AbortController();
+    const { signal } = pending;
+    try {
+      const { data } = await requestJson(`${API_BASE}/api/v1/trees/featured`, {
+        cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", timeout: 5000, signal,
+      });
+      if (signal.aborted || typeof data?.code !== "string" || !/^[\w-]{12}$/.test(data.code)
+          || data.path !== "/t/" + data.code) return;
+      link.href = data.path;
+      link.hidden = false;
+    } catch { /* 未展示或网络不可用时，不影响原有页面。 */ }
+  });
+}
+
 /* ===================================================================
    G. 公共导航
    =================================================================== */
@@ -680,6 +705,7 @@ function initEditorPaste() {
 }
 
 // 页面加载时自动渲染公共导航 & 初始化回到顶部 & 编辑器粘贴
+initFeaturedTree();
 renderMainNav();
 initBackToTop();
 initEditorPaste();

@@ -9,7 +9,7 @@
     <title data-plain="像素小院 · 游戏与休闲 · Ltto">像素小院 · Ltto 小游戏实验室</title>
     <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="../../arcade.css?v=20261027">
-    <link rel="stylesheet" href="game.css?v=20261213a">
+    <link rel="stylesheet" href="game.css?v=20261215b">
     <link rel="stylesheet" href="../../seasons.css?v=20261023s5">
     <link rel="stylesheet" href="../../arcade-theme.css?v=20261213b">
     <script src="../../arcade-theme.js?v=20261213" defer></script>
@@ -27,35 +27,39 @@
                     <p class="arcade-kicker">慢一点，也很好 / 01</p>
                     <h1 class="arcade-title">像素小院</h1>
                 </div>
-                <p class="garden-intro" data-plain="先选植物或摆件，再点一块空地放置。小院会自动保存。">种一盆薄荷，留一把空椅。在自己的方寸之间，慢慢安排日常。</p>
+                <p class="garden-intro" data-plain="点空地遛狗，选「扔球」和小狗玩。选中摆件后，点空地就能放置。">小狗在等你出门。带它沿着石径散步，去闻闻刚开的花。</p>
             </div>
             <div class="garden-layout">
                 <section class="garden-stage" aria-label="我的小院">
-                    <div class="garden-stage-heading">
-                        <span data-plain="我的小院">我的一方小院</span>
-                        <span id="garden-count" class="arcade-stat">20 / 40 件</span>
+                    <div id="dog-tools" class="garden-stage-heading" role="group" aria-label="陪小狗玩" hidden>
+                        <button type="button" id="walk-tool" data-mode="walk" aria-pressed="false"><canvas width="48" height="48" aria-hidden="true"></canvas>遛狗</button>
+                        <button type="button" id="fetch-tool" data-mode="fetch" aria-pressed="false"><canvas width="48" height="48" aria-hidden="true"></canvas>扔球</button>
+                        <button type="button" id="treat-tool"><canvas width="48" height="48" aria-hidden="true"></canvas>喂饼干</button>
+                        <button type="button" id="cuddle-tool"><canvas width="48" height="48" aria-hidden="true"></canvas>摸摸头</button>
                     </div>
                     <div class="garden-board">
                         <canvas id="garden-canvas" width="768" height="576" aria-hidden="true"></canvas>
+                        <canvas id="garden-life" width="512" height="384" aria-hidden="true"></canvas>
                         <div id="garden-grid" role="grid" aria-label="小院，6 行 8 列" aria-rowcount="6" aria-colcount="8" aria-describedby="garden-help"></div>
                     </div>
                     <div class="garden-stage-footer">
-                        <span id="garden-growth">植物正在好好生长</span>
-                        <span aria-hidden="true">8 × 6</span>
+                        <p class="garden-status" id="garden-status" role="status" aria-live="polite" aria-atomic="true">点一块空地带小狗过去。点小狗摸摸头，点花盆让它闻花。</p>
+                        <button type="button" id="garden-rest" hidden>歇一会</button>
                     </div>
                     <div class="garden-tools" aria-label="照料工具">
                         <button id="water-tool" class="arcade-button" type="button" data-mode="water" aria-pressed="false" data-plain="浇水">浇浇水</button>
                         <button id="remove-tool" class="arcade-button" type="button" data-mode="remove" aria-pressed="false">移除摆件</button>
                         <button id="refresh-growth" class="arcade-button" type="button" data-plain="更新长势">看看长势</button>
+                        <button id="invite-cat" class="arcade-button" type="button" hidden>请小猫来</button>
                     </div>
-                    <p class="garden-status" id="garden-status" role="status" aria-live="polite" aria-atomic="true"><span data-plain="已选薄荷。点空地种植。">已选薄荷。点一块空地，种下新的小小期待。</span></p>
                     <p id="garden-help" class="arcade-help">选好摆件或工具，再点格子。键盘：Tab 进入小院，方向键移动，Enter / 空格操作；Delete 移除当前格，Esc 回到工具。</p>
                 </section>
                 <aside class="garden-aside">
                     <section class="garden-shelf" aria-labelledby="shelf-title">
                         <div class="garden-section-title"><h2 id="shelf-title" data-plain="植物和摆件">院子里的小物</h2><span id="garden-selection">已选 · 薄荷</span></div>
                         <div id="garden-palette" class="garden-palette" aria-label="选择摆件"></div>
-                        <p class="arcade-help garden-shelf-note" data-plain="每格放 1 件，最多放 40 件。可随时移除。">先从一株绿意开始。每块地放一件，最多 40 件，随时可以重新布置。</p>
+                        <div class="garden-summary"><span id="garden-growth">植物正在好好生长</span><span id="garden-count" class="arcade-stat">20 / 40 件</span></div>
+                        <p class="arcade-help garden-shelf-note">选好植物或摆件，再点空地放置。小狗会自己让开。</p>
                     </section>
                     <section class="garden-note" aria-labelledby="garden-note-title">
                         <h2 id="garden-note-title" data-plain="植物怎么长大">不赶时间的生长</h2>
@@ -87,6 +91,8 @@
     </div>
     <script src="../../arcade.js?v=20261213"></script>
     <script src="core.js?v=20261114"></script>
-    <script src="game.js?v=20261213a"></script>
+    <script src="../tree/pet.js?v=20261215b"></script>
+    <script src="life.js?v=20261215b"></script>
+    <script src="game.js?v=20261215b"></script>
 </body>
 </html>

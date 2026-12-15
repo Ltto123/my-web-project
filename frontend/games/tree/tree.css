@@ -26,7 +26,7 @@
 [hidden] { display:none !important }
 #back-to-top { display:none }
 body,h1,h2,h3,p { margin:0 }
-body { font: 16px/1.5 var(--paper-body); background:var(--c-bg); color:var(--ink); color-scheme:light; }
+body { font: 16px/1.5 var(--paper-body); background:var(--c-bg); color:var(--ivory); color-scheme:light; }
 button,input,select,textarea { font:inherit; color:inherit; accent-color:var(--accent) }
 button,a { -webkit-tap-highlight-color:transparent; transition:background-color .16s, color .16s, transform .18s, box-shadow .18s }
 button { border:0; background:transparent; padding:0; display:inline-flex; align-items:center; justify-content:center; gap:.48em; cursor:pointer; line-height:1.35 }
@@ -76,12 +76,24 @@ body.placing :is(.ground,.quick,.secret,#heading) { visibility:hidden }
 #shelf { position:relative; overflow:auto; min-height:0; box-shadow:-12px 0 30px #0002; scrollbar-width:thin; scrollbar-color:var(--line) transparent }
 :root[data-tone=dark] #shelf { background:linear-gradient(#633b1214,#3417051f),radial-gradient(ellipse at 50% 24%,var(--panel),transparent 74%),var(--paper) }
 #palette,#editor { padding:clamp(22px,4.3vh,68px) var(--gutter) clamp(20px,3.4vh,48px); display:flex; flex-direction:column; min-height:100% }
-#palette { gap:clamp(15px,2.8vh,42px) }
+#palette { gap:clamp(12px,2.15vh,32px); padding-top:clamp(12px,2.2vh,30px) }
+.tree-access { display:flex; align-items:center; justify-content:space-between; gap:6px; border-bottom:1px dashed var(--line); padding-bottom:7px }
+.tree-access button { min-height:36px; padding-inline:6px; border-radius:8px; color:var(--accent); font-size:15px; font-weight:600 }
+.tree-access button:hover { background:var(--soft) }
+.tree-access #identity { min-width:0; justify-content:flex-start; text-align:left }
+.tree-access #visit { flex:none }
+.tree-access #visit i { font-size:13px }
+#sheet .visit-row { display:flex; gap:8px; align-items:center }
+#sheet .visit-row .entry { flex:1 }
+#sheet .visit-row .plain { flex:none; font-size:14px; padding-inline:8px }
+#sheet .entry img { flex:none; width:64px; border-radius:6px }
+#sheet .check:has(:disabled) { opacity:.65 }
+#sheet .tree-access-note { background:var(--soft); padding:10px 12px; border-radius:10px; font-size:15px; line-height:1.6 }
 .sheet-heading { display:flex; align-items:center; justify-content:center; gap:.43em; font-size:clamp(26px,2.3vw,42px); letter-spacing:.055em; text-align:center; line-height:1.4 }
 .holly { width:1.24em; height:1em; display:inline-flex; color:var(--accent) }
 .holly:last-child { transform:scaleX(-1) }
 #favorites,#catalog { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:center; justify-items:stretch; gap:10px }
-#favorites { margin:clamp(12px,2.6vh,38px) 0 }
+#favorites { margin:clamp(10px,1.9vh,30px) 0 }
 .pick { position:relative; display:flex; flex-direction:column; gap:.45em; font-size:clamp(15px,1.12vw,19px); font-weight:600; border-radius:12px; padding:4px 0; min-width:0 }
 .pick:hover { color:var(--accent); transform:translateY(-3px); background:color-mix(in srgb,var(--soft) 75%,transparent) }
 .pick canvas { width:100%; max-width:clamp(75px,14.5vh,165px); height:auto; transition:transform .23s; aspect-ratio:1 }
@@ -155,7 +167,7 @@ footer button { min-height:clamp(46px,6vh,64px) !important; white-space:nowrap }
 #sheet .countdown { font-size:26px; font-weight:bold; text-align:center; font-variant-numeric:tabular-nums }
 #sheet a.primary { display:block; text-align:center; text-decoration:none }
 @media (min-width:801px) and (max-height:760px) {
-  #palette { gap:12px; padding-block:18px }
+  #palette { gap:8px; padding-block:10px }
   #favorites { margin:10px 0 }
   .collection { gap:7px; padding-top:10px }
   #catalog { row-gap:4px }
@@ -183,8 +195,8 @@ footer button { min-height:clamp(46px,6vh,64px) !important; white-space:nowrap }
   .ground .glass { min-height:38px; padding-inline:13px; font-size:15px }
   .round { min-height:36px; width:36px; font-size:15px }
   .quick { gap:7px; top:15px }
-  #palette { max-width:550px; margin:auto; padding:17px var(--gutter) max(env(safe-area-inset-bottom),16px); gap:13px; min-height:0 }
-  #favorites { margin:12px 0 15px; gap:6px }
+  #palette { max-width:550px; margin:auto; padding:8px var(--gutter) max(env(safe-area-inset-bottom),16px); gap:10px; min-height:0 }
+  #favorites { margin:7px 0 10px; gap:6px }
   #favorites canvas { max-width:min(23vw,10.4dvh,112px) }
   .sheet-heading { font-size:24px }
   #catalog canvas { width:min(13vw,70px) }
@@ -230,6 +242,7 @@ footer button { min-height:clamp(46px,6vh,64px) !important; white-space:nowrap }
   footer { gap:8px }
   footer button,#editor button { padding-inline:8px; font-size:15px }
   #sheet .group { gap:7px }
+  .tree-access button { padding-inline:2px; font-size:14px; gap:4px }
 }
 @media(prefers-reduced-motion:reduce) { *,*:before,*:after { animation:none!important; transition:none!important } }
 :root[data-still] * { animation:none!important; transition:none!important }

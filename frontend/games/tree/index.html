@@ -11,7 +11,8 @@
   <script src="../../copy-mode.js?v=20261213"></script>
   <script src="../../appearance-bootstrap.js?v=20261213"></script>
   <link rel="stylesheet" href="../../paper.css?v=20261213b">
-  <link rel="stylesheet" href="tree.css">
+  <link rel="stylesheet" href="tree.css?v=20261215c">
+  <link rel="stylesheet" href="puppy.css?v=20261215b">
   <link rel="stylesheet" href="music.css">
   <link rel="stylesheet" href="workshop.css">
   <link rel="stylesheet" href="wand.css">
@@ -19,11 +20,13 @@
   <script src="../../arcade.js?v=20261214" defer></script>
   <script src="../../arcade-theme.js?v=20261213" defer></script>
   <script src="ornaments.js" defer></script>
-  <script src="pet.js" defer></script>
+  <script src="pet.js?v=20261215b" defer></script>
+  <script src="puppy.js?v=20261215b" defer></script>
+  <script src="scene-life.js?v=20261215b" defer></script>
   <script src="music.js" defer></script>
-  <script src="workshop.js" defer></script>
-  <script src="stage.js" defer></script>
-  <script src="tree.js" defer></script>
+  <script src="workshop.js?v=20261215c" defer></script>
+  <script src="stage.js?v=20261215b" defer></script>
+  <script src="tree.js?v=20261215c" defer></script>
   <script src="wand.js" defer></script>
 </head>
 <body data-game="tree">
@@ -32,6 +35,8 @@
       <canvas id="land" aria-hidden="true"></canvas>
       <div id="branches"></div>
       <canvas id="flakes" aria-hidden="true"></canvas>
+      <button id="dog-field" hidden aria-label="带小狗散步，按左右方向键或点地面" aria-describedby="dog-status"></button>
+      <div id="hiding-places" hidden></div>
       <button id="pet" class="secret" aria-label="摸摸小狗" title="摸摸小狗"></button>
       <button id="star" class="secret" aria-label="点亮树顶星星" title="点点星星，等一辆雪橇"></button>
       <header id="heading">
@@ -54,10 +59,17 @@
 
     <aside id="shelf" aria-label="挂件和心愿">
       <section id="palette">
+        <nav class="tree-access" aria-label="当前身份和访问">
+          <button id="identity"><i data-i="person"></i><span>正在打开圣诞树</span></button>
+          <button id="visit">去串门<i data-i="next"></i></button>
+        </nav>
         <div class="special">
-          <h2 class="sheet-heading"><i class="holly"></i>我的小挂件<i class="holly"></i></h2>
+          <h2 class="sheet-heading"><i class="holly"></i><span id="shelf-title">我的小挂件</span><i class="holly"></i></h2>
           <div id="favorites"></div>
-          <button id="custom" class="outline"><i data-i="photo"></i>用照片做挂件<i data-i="plus"></i></button>
+          <div class="play-links">
+            <button id="custom" class="outline"><i data-i="photo"></i>用照片做挂件</button>
+            <button id="play-dog" class="outline" aria-controls="dog-club" aria-expanded="false"><i data-i="paw"></i>陪小狗玩</button>
+          </div>
         </div>
         <section class="collection">
           <div class="row">
@@ -75,6 +87,29 @@
           <button class="outline" id="letters"><i data-i="mail"></i>心愿簿<span id="amount">0</span></button>
           <button class="primary" id="share"><i data-i="share"></i>邀请朋友</button>
         </footer>
+      </section>
+      <section id="dog-club" aria-labelledby="dog-title" hidden>
+        <div class="row">
+          <h2 id="dog-title"><i data-i="paw"></i>陪小狗玩</h2>
+          <button id="stop-play" class="plain"><i data-i="back"></i>挂装饰</button>
+        </div>
+        <div class="dog-actions" aria-label="选择玩法" role="group">
+          <button id="dog-walk" aria-pressed="true"><canvas width="80" height="80" aria-hidden="true"></canvas>遛一遛</button>
+          <button id="dog-fetch" aria-pressed="false"><canvas width="80" height="80" aria-hidden="true"></canvas>扔球</button>
+          <button id="dog-feed"><canvas width="80" height="80" aria-hidden="true"></canvas>喂饼干</button>
+          <button id="dog-love"><canvas width="80" height="80" aria-hidden="true"></canvas>摸摸头</button>
+        </div>
+        <p id="dog-status" role="status" aria-live="polite"></p>
+        <button class="primary" id="dog-hunt" aria-pressed="false"><canvas width="56" height="56" aria-hidden="true"></canvas><span>一起寻宝</span></button>
+        <section class="dog-pouch">
+          <div class="row"><h3>小狗的宝物袋 <span id="dog-count"></span></h3>
+            <button class="plain" id="dog-scene"><i data-i="land"></i><span></span><i data-i="chevron"></i></button>
+          </div>
+          <div id="souvenirs"></div>
+          <p>每一景藏着一件宝物。点亮后就能挂上树。</p>
+          <button id="dog-finale" class="outline" hidden>集齐啦，叫雪橇来庆祝！</button>
+        </section>
+        <a class="visit-garden" href="../garden/index.html"><i data-i="paw"></i>带小狗去像素小院<i data-i="next"></i></a>
       </section>
       <section id="editor" hidden>
         <div id="chosen"></div>

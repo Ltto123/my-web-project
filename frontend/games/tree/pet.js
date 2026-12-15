@@ -1,4 +1,4 @@
-/* 树下的小德牧和空中雪橇。时间由场景提供，静止时复用上次绘制的像素帧。 */
+/* 小院和树下的小德牧、玩具球与空中雪橇。场景统一授时，静止时复用上次绘制的像素帧。 */
 (() => {
   'use strict';
   const ink = 0x251721, coat = 0x392731, fur = 0x593836, brown = 0x8c4a2d;
@@ -8,10 +8,10 @@
   const green = 0x26735c, mint = 0x7dc78c, ice = 0x8ed5de, shade = 0xc88e6b;
   const TAU = Math.PI * 2;
   const { round, sin, cos } = Math;
-  const puppy = {}, train = {};
+  const puppy = {}, train = {}, toy = {};
   let buf, w, h, ox, oy;
 
-  // 两张复用的小画布，总计不到 18,000 个像素。整数栅格上绘制，放大不插值。
+  // 三张按需创建的小画布，总计不到 18,000 个像素。整数栅格上绘制，放大不插值。
   function frame(layer, key, width, height, paint) {
     if (layer.key === key) return;
     if (!layer.canvas) {
@@ -211,26 +211,29 @@
     rect(white, 24, 36, 2, 1);
     rect(brown, 25, 38, 1, 2);
   }
-  function paintPuppy(t, happy) {
+  function paintPuppy(t, happy, sleep, beg, mirrored) {
     const phase = t % 12;
-    const n = happy ? 0 : Math.max(0, Math.min(1, (phase - 4.6) * 2, (8.75 - phase) * 2));
+    const n = happy || beg ? 0 : sleep ? 1 : Math.max(0, Math.min(1, (phase - 4.6) * 2, (8.75 - phase) * 2));
     const rest = n * n * (3 - 2 * n);
-    const watching = !happy && phase >= 9.5;
+    const watching = !happy && !sleep && !beg && phase >= 9.5;
     const bounce = happy ? Math.max(0, sin(t * TAU * 1.65)) : 0;
     const breath = sin(t * TAU * .75);
     const jump = round(8 * bounce);
     const look = watching ? 2 * sin(phase * 2) : 1.6 * sin(phase * 1.5);
-    const turn = happy ? round(sin(t * 6)) : round((1 - rest) * look - rest);
+    const turn = beg ? 1 : happy ? round(sin(t * 6)) : round((1 - rest) * look - rest);
     const blink = happy ? bounce > .72 : rest > .08 || (phase > 1.5 && phase < 1.72) || (phase > 9 && phase < 9.18);
-    const wag = rest * breath * .24 + (1 - rest) * sin(t * TAU * (happy ? 3.2 : 1.25));
+    const wag = rest * breath * .24 + (1 - rest) * sin(t * TAU * (happy || beg ? 3.2 : 1.25));
     const dx = watching ? turn : 0;
     origin(8 + dx, 8 - jump);
-    body(wag, rest, happy, round(bounce * 4), watching && phase > 10.5 && phase < 11.4);
+    body(wag, rest, happy, beg ? round(3 + sin(t * 8) * 2) : round(bounce * 4), beg || (watching && phase > 10.5 && phase < 11.4));
     const nod = Math.max(22, 22 + round(breath * .7) + 16 * rest);
     origin(8 + dx + 25 + turn - 4 * rest, 8 + nod - jump);
     face(turn, blink, rest, happy, round(sin(t * 5)), round(bounce * 2));
     origin(8, 8);
-    if (happy) {
+    if (beg) {
+      sparkle(1, 32 + round(2 * breath), cream, 2);
+      sparkle(9, 24 - round(2 * breath), gold, 2);
+    } else if (happy) {
       const rise = (t * 1.3) % 1;
       heart(49, 15 - round(14 * rise));
       sparkle(3, 15 - round(3 * wag), cream, 2);
@@ -239,7 +242,9 @@
       for (let k = 0; k < 2; k++) {
         const rise = (t * .8 + k / 2) % 1;
         const x = 34 + round(rise * 8), y = 19 - round(rise * 15), r = 3 + round(rise * 3);
-        line(cream, 0, x, y, x + r, y, x, y + r, x + r, y + r);
+        // 朝左时画布会翻转，睡觉的 Z 仍正向显示。
+        const a = mirrored ? x+r : x, b = mirrored ? x : x+r;
+        line(cream, 0, a, y, b, y, a, y + r, b, y + r);
       }
     } else if (watching) {
       const x = 25 + round(22 * sin(phase * 2)), y = -5 + round((phase - 9.5) * 17);
@@ -248,11 +253,161 @@
     }
   }
 
-  function draw(ctx, x, y, size, time = 0, state = 'idle') {
-    const happy = state === 'happy';
+  function paintBall(x,y) {
+    oval(ink, x,y,6);
+    oval(wine, x,y,5);
+    oval(red, x,y-1,5,4);
+    oval(coral, x-1,y-2,3,2);
+    line(cream, 1, x-4,y, x-1,y+1, x+2,y, x+4,y-2);
+    line(gold, 0, x-4,y+2, x-1,y+3, x+2,y+2, x+4,y);
+    rect(white, x-3,y-3,3,2);
+  }
+  function ball(ctx, x, y, diameter, rotation = 0) {
+    frame(toy, 1, 13, 13, () => paintBall(6,6));
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(rotation);
+    stamp(ctx, toy, 0,0, diameter / 13);
+    ctx.restore();
+  }
+
+  // 脚落地后向后蹬，离地时弯膝前送。慢走时对角换脚，奔跑时前后腿成对伸展。
+  function leg(x,y,phase,rear,near,fast,moving,air) {
+    const swing = moving ? cos(phase) : 0;
+    const lift = moving ? Math.max(0, -sin(phase)) : 0;
+    const footX = x + round((fast ? 10 : 6) * swing) + (near ? 0 : 3);
+    const footY = 57 - air - round(lift * (fast ? 6 : 4));
+    const kneeX = round((x+footX)/2 + (rear ? 3 : -2) * (1+lift));
+    const kneeY = round((y+footY)/2);
+    const legColor = near ? honey : tan;
+    line(ink, 4, x,y, kneeX,kneeY, footX,footY);
+    line(legColor, 3, x,y, kneeX,kneeY, footX,footY);
+    oval(ink, footX+1,footY, 5,3);
+    oval(near ? biscuit : tan, footX+1,footY, 4,2);
+    line(near ? cream : honey, 0, footX,footY-2, footX+2,footY-2);
+    rect(near ? tan : brown, footX+2,footY,1,2);
+  }
+  function profileHead(x,y,fold,blink,low,mood,t) {
+    origin(x,y);
+    // 耳根藏在头后，跑动时耳尖向后压。
+    for (const offset of [-11,6]) {
+      const tipX = offset - 3 - fold, tipY = -22 + fold;
+      poly(ink, offset-5,-2, tipX-2,tipY+1, tipX+1,tipY, offset+8,-7, offset+4,-1);
+      poly(honey, offset-4,-4, tipX,tipY+2, offset+6,-7, offset+2,-3);
+      poly(brown, offset-3,-5, tipX+1,tipY+6, offset+4,-7);
+      poly(blush, offset-3,-6, tipX+2,tipY+8, offset+2,-6);
+      line(cream, 0, tipX,tipY+2, tipX+3,tipY+5);
+    }
+    oval(ink, -1,0,15,13);
+    oval(coat, -1,0,14,12);
+    line(fur, 1, -13,-4, -10,-8, -5,-10, 3,-10);
+    line(brown, 0, -12,-6, -9,-9, -4,-10);
+    oval(tan, -2,6,12,6);
+    oval(honey, -1,6,12,5);
+    poly(honey, -11,7, -12,0, -6,3, 1,4, 8,8);
+    oval(blush, -5,5,3,1);
+    const eyeY = low ? 2 : 0, muzzleY = low ? 10 : 5;
+    oval(honey, 2,eyeY-5,3,2);
+    rect(biscuit, 1,eyeY-6,3,1);
+    if (blink) line(ink,1, -1,eyeY+1, 2,eyeY, 5,eyeY+1);
+    else {
+      oval(ink, 2,eyeY,4,4);
+      rect(brown, 2,eyeY+2,2,1);
+      rect(white, 0,eyeY-2,3,2);
+      rect(cream, 4,eyeY,1,1);
+    }
+    const nose=low ? 12 : 16;
+    oval(ink, nose-5,muzzleY+2,8,6);
+    oval(cream, nose-5,muzzleY+2,7,5);
+    oval(fur, nose-3,muzzleY,6,4);
+    oval(coat, nose-2,muzzleY+1,5,3);
+    oval(ink, nose,muzzleY-2,4,3);
+    rect(white, nose-2,muzzleY-4,3,1);
+    if (mood==='fetch') {
+      paintBall(nose-3,muzzleY+7);
+    } else if (low) {
+      line(brown,0, nose-8,muzzleY+3, nose-6,muzzleY+4, nose-2,muzzleY+3);
+    } else {
+      const lick=round(sin(t * 15));
+      oval(ink, nose-6,muzzleY+5,4,4);
+      oval(tongue, nose-6,muzzleY+6+lick,3,3);
+      oval(pink, nose-6,muzzleY+7+lick,2,2);
+    }
+  }
+  function paintProfile(t,mood) {
+    const fast = mood==='run' || mood==='fetch';
+    const low = mood==='sniff' || mood==='eat';
+    const a = t * TAU * (fast ? 2.35 : 1.42);
+    const air = fast ? round(4 * Math.max(0,cos(a))) : 0;
+    const bob = low ? 0 : round(cos(2*a)) - air;
+    const back=41+bob, chest=back+(low ? 5 : 0);
+    // 尾巴的末端比腰部慢半拍。
+    const tipY=back-10+round(sin(a-.8)*5);
+    line(ink,4, 18,back, 9,back-2, 5,tipY);
+    line(coat,3, 18,back, 9,back-2, 5,tipY);
+    line(fur,1, 15,back-2, 10,back-3, 6,tipY);
+    oval(tan, 5,tipY,3,3);
+    oval(biscuit, 5,tipY-1,2,2);
+    leg(17,back+2, a+(fast ? Math.PI+.85 : 0),true,false,fast,!low,air);
+    leg(36,chest+1, a+(fast ? .85 : Math.PI),false,false,fast,!low,air);
+    oval(ink, 26,back,18,11);
+    oval(coat, 26,back,17,10);
+    oval(fur, 23,back-4,11,5);
+    oval(tan, 24,back+6,12,4);
+    oval(biscuit, 27,back+7,10,3);
+    oval(ink, 36,chest-2,11,13);
+    oval(honey, 36,chest-2,10,12);
+    oval(coat, 31,back-3,10,8);
+    oval(cream, 42,chest,4,7);
+    leg(17,back+2, a+Math.PI,true,true,fast,!low,air);
+    leg(36,chest+1, a,false,true,fast,!low,air);
+    oval(tan, 17,back+3,6,6);
+    oval(honey, 18,back+4,5,5);
+    oval(honey, 36,chest+2,5,5);
+    // 围巾结和飘带。
+    const edge = back - (fast ? 15 : 8) + round(sin(a+1)*3);
+    const end = fast ? 12 : 15;
+    line(wine,3, 34,chest-5, 24,back-10, end,edge);
+    line(red,2, 34,chest-5, 24,back-10, end,edge);
+    line(coral,0, 32,chest-7, 24,back-11, end,edge-1);
+    rect(gold,end+1,edge-2,2,4);
+    line(wine,3, 31,chest-7, 38,chest-1, 47,chest-1);
+    line(red,2, 31,chest-7, 38,chest-1, 47,chest-1);
+    oval(brown, 42,chest+2,3);
+    oval(gold, 42,chest+2,2);
+    rect(white,41,chest+1,2,1);
+    const nibble = mood==='eat';
+    const dip = sin(t * (nibble ? 18 : 10));
+    const hx = low ? 47+round(sin(t*5)*2) : 46;
+    const hy = low ? 42+round(dip*2) : 29+bob;
+    const fold = (fast ? 5 : 2) + round(sin(a)*1.5);
+    profileHead(hx,hy,fold,(nibble && dip>.1) || t%3.3>3.15,low,mood,t);
+    if (nibble) {
+      origin(0,0);
+      oval(brown,57,59,5,2);
+      oval(biscuit,57,58,4,2);
+      rect(tan,55,57,2,1);
+      rect(tan,58,58,1,1);
+      rect(gold,64,54+round(4*dip),2,2);
+      rect(cream,67,57-round(dip*2),2,2);
+    }
+  }
+  function draw(ctx, x, y, size, time = 0, state = 'idle', facing = 1) {
     const tick = Math.floor(time / 65);
-    frame(puppy, tick * 2 + Number(happy), 72, 72, () => paintPuppy(tick * .065, happy));
-    stamp(ctx, puppy, x, y, size / 56);
+    frame(puppy, state + (facing<0 ? '<' : '>') + tick, 72, 72, () => {
+      if (state==='walk'||state==='run'||state==='fetch'||state==='sniff'||state==='eat') {
+        paintProfile(tick*.065,state);
+      } else {
+        paintPuppy(tick*.065,state==='happy',state==='sleep',state==='beg',facing<0);
+      }
+    });
+    if (facing<0) {
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.scale(-1,1);
+      stamp(ctx,puppy,0,0,size/56);
+      ctx.restore();
+    } else stamp(ctx,puppy,x,y,size/56);
   }
 
   function parcel(x, y, m, band, width, height) {
@@ -377,5 +532,5 @@
     frame(train, tick, 176, 64, () => paintTrain(tick * .065));
     stamp(ctx, train, x, y, width / 176);
   }
-  window.TreePet = { draw, sleigh };
+  window.TreePet = { draw, sleigh, ball };
 })();

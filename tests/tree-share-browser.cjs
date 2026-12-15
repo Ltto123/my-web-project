@@ -12,6 +12,8 @@ const python = process.env.TREE_PYTHON ||
   path.join(root, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
 const origin = 'http://127.0.0.1:8797';
 const start = origin + '/games/tree/index.html';
+const draft = start + '?draft=1';
+const blogOwner = 'test_blog_owner';
 
 // 只在隔离子进程中推进树的服务器时间，既不改系统时钟，也不在应用中增加测试路由。
 const launcher = String.raw`
@@ -48,7 +50,7 @@ with tempfile.TemporaryDirectory(prefix="tree-browser-") as temp:
 function serve() {
   const child = spawn(python, ['-X', 'utf8', '-B', '-u', '-c', launcher], {
     cwd: root, windowsHide: true, stdio: ['pipe', 'pipe', 'inherit'],
-    env: { ...process.env, PYTHON_DOTENV_DISABLED: '1', BLOG_OWNER_USERNAME: 'test_blog_owner',
+    env: { ...process.env, PYTHON_DOTENV_DISABLED: '1', BLOG_OWNER_USERNAME: blogOwner,
       JWT_SECRET_KEY: randomBytes(32).toString('hex') }
   });
   const lines = createInterface({ input: child.stdout });
@@ -89,6 +91,37 @@ const entry = async (p, name) => {
   await p.click('#letters');
   await p.locator('#sheet .entry').filter({ hasText: name }).click();
 };
+const identity = (p, label) => p.locator('#identity').filter({ hasText: label }).waitFor();
+async function treeSettings(p) {
+  await p.click('#settings');
+  await click(p, '树的设置');
+}
+async function saveSettings(p) {
+  await p.click('#config [type=submit]');
+  await p.locator('#sheet').waitFor({ state: 'hidden' });
+}
+async function visitTree(p, input, url) {
+  await p.click('#visit');
+  await p.fill('#visit-code', input);
+  await p.click('#visit-form [type=submit]');
+  await p.waitForURL(url);
+}
+async function checkFeatured(p, page, url) {
+  const request = listen(p, 'GET', origin + '/api/v1/trees/featured');
+  await p.goto(origin + page);
+  const featured = await success(await request);
+  const link = p.locator('#featured-tree');
+  if (url) {
+    assert.equal(featured.path, new URL(url).pathname);
+    await link.waitFor();
+    assert.equal(await link.getAttribute('href'), featured.path);
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  } else {
+    assert.equal(featured, null);
+    assert.ok(await link.isHidden());
+    assert.equal(await link.getAttribute('href'), null);
+  }
+}
 const listen = (p, method, url) => p.waitForResponse(r => r.request().method() === method && r.url() === url);
 async function success(response) {
   const result = await response.json();
@@ -124,12 +157,13 @@ async function run() {
     const owner = await session(1280, 860);
     const visitor = await session(390, 844);
     const password = randomBytes(16).toString('hex');
-    async function signIn(p) {
-      await p.fill('#account', 'test_tree_runner');
+    async function signIn(p, user = blogOwner) {
+      await p.fill('#account', user);
       await p.fill('#password', password);
       await p.click('#access [type=submit]');
     }
     await owner.goto(start);
+    await identity(owner, '游客体验');
     await owner.click('#favorites [aria-label="两杯冬日"]');
     await owner.click('#write');
     await owner.fill('#message', '我们明年还去喝！');
@@ -155,16 +189,31 @@ async function run() {
     assert.equal(new URL(url).search + new URL(url).hash, '');
     const api = origin + '/api/v1/trees/' + new URL(url).pathname.slice(3);
     await owner.click('#close');
+    await identity(owner, '我的主树');
+    await visitor.goto(start);
     const visit = listen(visitor, 'GET', api);
-    await visitor.goto(url);
+    await visitTree(visitor, new URL(url).pathname.slice(3), url);
     const tree = await success(await visit);
     assert.equal(tree.owner, false);
+    assert.equal(tree.authenticated, false);
+    assert.equal(tree.featured, false);
+    assert.equal(tree.members_only, false);
     assert.equal(tree.name, '一棵共享树');
     assert.equal(tree.items.length, 1);
     assert.equal('answer' in tree.items[0], false);
     assert.equal('message' in tree.items[0], false);
+    await identity(visitor, '朋友的树');
     assert.equal(await visitor.locator('#automatic').isVisible(), false);
     console.log('PASS draft, register, sign in, publish, mobile short link');
+
+    await visitor.click('#visit');
+    await click(visitor, '收藏这棵树');
+    await visitor.goto(start);
+    await visitor.click('#visit');
+    await visitor.locator('#bookmarks button.entry').filter({ hasText: '一棵共享树' }).click();
+    await visitor.waitForURL(url);
+    await count(visitor, 1);
+    console.log('PASS mobile invitation code and explicit bookmark across page loads');
 
     await entry(visitor, '冬日双杯');
     await click(visitor, '芒果');
@@ -192,13 +241,15 @@ async function run() {
     const added = listen(visitor, 'POST', api + '/items');
     await visitor.click('#letter [type=submit]');
     const hidden = await success(await added);
+    assert.match(hidden.undo_token, /^[\w-]{43}$/);
     assert.equal(hidden.nickname, '匿名');
     assert.ok(hidden.private && hidden.has_gift && hidden.image && !hidden.can_open);
     assert.equal('gift' in hidden, false);
     assert.doesNotMatch(JSON.stringify(hidden), /请树主保密|署名不应出现/);
     await count(visitor, 2);
-    await entry(visitor, '匿名');
+    await entry(visitor, '我送的');
     assert.match(await visitor.innerText('#contents'), /仅树主可见/);
+    await visitor.getByRole('button', { name: '撤回我的挂件', exact: true }).waitFor();
     await visitor.click('#close');
     await owner.reload();
     await count(owner, 2);
@@ -217,6 +268,7 @@ async function run() {
     await click(other, '星空圣诞');
     assert.equal(await other.innerText('#scene span'), '星空圣诞');
     await entry(other, '匿名');
+    assert.doesNotMatch(await other.innerText('#contents'), /撤回我的挂件|请树主保密/);
     await click(other, '我是树主，登录拆信');
     await signIn(other);
     await other.locator('#automatic').waitFor();
@@ -233,6 +285,10 @@ async function run() {
 
     // 已有个人草稿时取消分享，后续编辑只能进入账号草稿。重新分享时只发送访客草稿。
     await other.goto(start);
+    await other.waitForURL(url);
+    await identity(other, '我的主树');
+    await other.goto(draft);
+    await identity(other, '我的草稿');
     await other.click('#favorites [aria-label="德牧宝宝"]');
     await other.click('#hang');
     await count(other, 1);
@@ -261,31 +317,43 @@ async function run() {
     assert.doesNotMatch(await other.evaluate(() => localStorage.getItem('ltto.wish-tree.v1.guest')), /只保存到我的草稿/);
     await other.click('#share');
     await signIn(other);
+    await other.check('#primary');
     const published = listen(other, 'POST', origin + '/api/v1/trees');
     await other.click('#config [type=submit]');
     // 发布后立刻跳转，旧页面的响应正文可能已被 Chromium 回收。
     const response = await published;
     assert.equal(response.status(), 200);
     assert.deepEqual(response.request().postDataJSON().items.map(i => i.kind), ['drinks']);
-    await other.locator('#invite-url').waitFor();
+    const selected = await other.locator('#invite-url').inputValue();
+    assert.notEqual(selected, url);
     assert.equal(await other.locator('#branches .real').evaluate(el => el.item.kind), 'drinks');
     await other.click('#close');
+    await other.goto(start);
+    await other.waitForURL(selected);
+    await identity(other, '我的主树');
+    await count(other, 1);
     await other.click('#settings');
     await click(other, '删除这棵树');
     await click(other, '确认删除');
-    await other.waitForURL(start);
+    await other.waitForURL(url);
+    await identity(other, '我的主树');
+    await other.click('#settings');
+    await click(other, '打开本机草稿');
+    await other.waitForURL(draft);
+    await identity(other, '我的草稿');
     await count(other, 2);
     assert.equal(await other.evaluate(() => localStorage.getItem('ltto.wish-tree.v1.guest')), null);
     // 旧页面发布两枚挂件，另一标签页新加的第三枚仍应存在本机草稿里。
     const newer=await other.context().newPage();
-    await newer.goto(start);
+    await newer.goto(draft);
     await count(newer, 2);
     await newer.click('#favorites [aria-label="两杯冬日"]');
     await newer.click('#hang');
     await count(newer, 3);
     await other.click('#share');
     await other.click('#config [type=submit]');
-    await other.locator('#invite-url').waitFor();
+    const remaining = await other.locator('#invite-url').inputValue();
+    assert.notEqual(remaining, url);
     await count(other, 2);
     await newer.reload();
     await count(newer, 3);
@@ -335,11 +403,149 @@ async function run() {
     await count(owner, 2);
     console.log('PASS timed letter, reveal after server date change, move and remove');
 
-    await owner.click('#settings');
-    await click(owner, '树的设置');
+    // 全新的浏览器用链接串门。访客能撤回本机发送的挂件，但不能读私信或替其他人撤回。
+    const member = await session(360, 800);
+    await member.goto(start);
+    await member.click('#visit');
+    await member.fill('#visit-code', 'https://unrelated.invalid' + new URL(url).pathname);
+    await member.click('#visit-form [type=submit]');
+    await member.locator('#feedback').waitFor();
+    assert.equal(member.url(), start);
+    await member.click('#close');
+    await visitTree(member, url, url);
+    await count(member, 2);
+    await member.click('#share');
+    await member.fill('#message', '只有树主能读这封信');
+    await member.fill('#author', '不公开的署名');
+    assert.ok(await member.isChecked('#private'));
+    await member.click('#letter [type=submit]');
+    await count(member, 3);
+    await visitor.reload();
+    await count(visitor, 3);
+    await visitor.click('#letters');
+    const inbox = visitor.locator('#sheet .entry');
+    assert.equal(await inbox.filter({ hasText: '我送的' }).count(), 1);
+    assert.doesNotMatch(await visitor.innerText('#contents'), /不公开的署名/);
+    await inbox.filter({ hasText: '仅树主可见', hasNotText: '我送的' }).click();
+    assert.doesNotMatch(await visitor.innerText('#contents'), /只有树主能读这封信|撤回我的挂件/);
+    await visitor.click('#close');
+    await member.reload();
+    await count(member, 3);
+    await entry(member, '我送的');
+    await click(member, '撤回我的挂件');
+    await click(member, '确认撤回');
+    await count(member, 2);
+    await owner.reload();
+    await count(owner, 2);
+    console.log('PASS same-site link, reject external URL, guest receipt survives reload, sender-only withdrawal');
+
+    // 博主需明确选择展示，开启后从实验室和个人动态均可串门，即使对方不接受游客留言。
+    const reader = await session(375, 812);
+    await checkFeatured(reader, '/lab', null);
+    const stale = await owner.context().newPage();
+    await stale.goto(url);
+    await treeSettings(stale);
+    await treeSettings(owner);
+    assert.ok(!await owner.isChecked('#featured'));
+    await owner.check('#featured');
+    await owner.check('#members');
+    await saveSettings(owner);
+    await stale.fill('#tree-name', '改名不改变收件权限');
+    const patchName = listen(stale, 'PATCH', api);
+    await saveSettings(stale);
+    const renamed = await success(await patchName);
+    assert.ok(renamed.members_only && renamed.featured);
+    assert.equal(renamed.name, '改名不改变收件权限');
+    await stale.close();
+    await checkFeatured(reader, '/lab', url);
+    await checkFeatured(reader, '/personal', url);
+    await reader.click('#featured-tree');
+    await reader.waitForURL(url);
+    await identity(reader, '博主的树');
+    await count(reader, 2);
+    await reader.click('#share');
+    await reader.locator('#access').waitFor();
+    assert.equal(await reader.locator('#letter').count(), 0);
+    await reader.click('#close');
+    console.log('PASS explicit blogger feature on lab and personal pages, visitors can read before login');
+
+    // 普通账号从送祝福入口注册并返回原信件，登录状态不代表树主权限。
+    await member.reload();
+    await identity(member, '登录可送');
+    await member.click('#share');
+    await click(member, '还没有账号？注册');
+    const friend = 'test_tree_friend';
+    await signIn(member, friend);
+    assert.equal(await member.inputValue('#author'), friend);
+    assert.ok(await member.isChecked('#private'));
+    await member.fill('#message', '登录后继续写完');
+    await member.click('#letter [type=submit]');
+    await count(member, 3);
+    await member.click('#settings');
+    assert.doesNotMatch(await member.innerText('#contents'), /删除这棵树|树的设置/);
+    await member.click('#close');
+    await owner.reload();
+    await count(owner, 3);
+    await entry(owner, friend);
+    await click(owner, '拆开心愿');
+    assert.equal(await owner.innerText('.message'), '登录后继续写完');
+    await owner.click('#close');
+    await member.goto(start);
+    await identity(member, '我的草稿');
+    await count(member, 0);
+    await member.click('#share');
+    await member.fill('#tree-name', '朋友自己的树');
+    await member.click('#config [type=submit]');
+    const mine = await member.locator('#invite-url').inputValue();
+    assert.notEqual(mine, url);
+    await member.goto(start);
+    await member.waitForURL(mine);
+    await identity(member, '我的主树');
+    await treeSettings(member);
+    assert.ok(await member.locator('#featured').isHidden());
+    await member.click('#close');
+    await member.click('#identity');
+    await member.locator('#sheet .entry').filter({ hasText: '朋友自己的树' }).waitFor();
+    assert.equal(await member.locator('#sheet .entry').count(), 1);
+    await member.click('#close');
+    console.log('PASS registration resumes gated wish, independent primary tree, no access to blogger settings');
+
+    // 在另一标签页退出时，原先准备放进私信的照片、表单和撤回权限均不能留在界面上。
+    const peer = await member.context().newPage();
+    await peer.goto(url);
+    await peer.click('#share');
+    await peer.click('#attach');
+    await peer.locator('dialog.tw-workshop[open]').waitFor();
+    await member.click('#settings');
+    await click(member, '退出登录');
+    await peer.locator('dialog[open]').waitFor({ state: 'hidden' });
+    await peer.locator('#share').filter({ hasText:'登录送祝福' }).waitFor();
+    await peer.click('#letters');
+    assert.doesNotMatch(await peer.innerText('#contents'), /我送的|登录后继续写完/);
+    await peer.close();
+    await member.goto(url);
+    await member.click('#share');
+    await signIn(member, friend);
+    await member.locator('#letter').waitFor();
+    await member.click('#close');
+    await member.click('#cancel');
+    console.log('PASS stale settings preserve permissions and cross-tab logout closes photo editor');
+
+    await treeSettings(owner);
     await owner.uncheck('#accept');
-    await owner.click('#config [type=submit]');
-    await owner.locator('#sheet').waitFor({ state: 'hidden' });
+    assert.ok(await owner.isDisabled('#members'));
+    await owner.uncheck('#featured');
+    await saveSettings(owner);
+    await checkFeatured(reader, '/personal', null);
+    await checkFeatured(reader, '/lab', null);
+    await member.goto(url);
+    await count(member, 3);
+    await identity(member, '暂停收件');
+    assert.ok(await member.isDisabled('#custom'));
+    await entry(member, '我送的');
+    await click(member, '撤回我的挂件');
+    await click(member, '确认撤回');
+    await count(member, 2);
     await visitor.reload();
     await count(visitor, 2);
     assert.ok(await visitor.isDisabled('#custom'));
@@ -348,7 +554,8 @@ async function run() {
     await owner.click('#settings');
     await click(owner, '删除这棵树');
     await click(owner, '确认删除');
-    await owner.waitForURL(start);
+    await owner.waitForURL(remaining);
+    await identity(owner, '我的主树');
     const deleted = listen(visitor, 'GET', api);
     await visitor.reload();
     assert.equal((await deleted).status(), 404);

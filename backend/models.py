@@ -87,6 +87,22 @@ class WishTreeModel(Base):
     created_at = Column(Integer, nullable=False)
 
 
+class WishTreePreferencesModel(Base):
+    """主树和博主公开展示独立选择，删除树后只清除对应选择。"""
+    __tablename__ = "wish_tree_preferences"
+
+    owner_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    primary_code = Column(String(12), ForeignKey("wish_trees.code", ondelete="SET NULL"), index=True)
+    featured_code = Column(String(12), ForeignKey("wish_trees.code", ondelete="SET NULL"), index=True)
+
+
+class WishTreeMembersOnlyModel(Base):
+    """只记录限制登录后挂件的树，旧树继续允许访客参与。"""
+    __tablename__ = "wish_tree_members_only"
+
+    tree_code = Column(String(12), ForeignKey("wish_trees.code", ondelete="CASCADE"), primary_key=True)
+
+
 class WishItemModel(Base):
     """公开外观和封存的礼物分开，浏览整棵树时不取图片和信件正文。"""
     __tablename__ = "wish_items"
@@ -110,6 +126,14 @@ class WishItemModel(Base):
     message = deferred(Column(Text, nullable=False), group="letter")
     gift = deferred(Column(LargeBinary, nullable=True), group="letter")
     image = deferred(Column(LargeBinary, nullable=True))
+
+
+class WishItemWithdrawalModel(Base):
+    """只保留撤回凭据的摘要，挂件取下后自动清理。"""
+    __tablename__ = "wish_item_withdrawals"
+
+    item_id = Column(String(12), ForeignKey("wish_items.id", ondelete="CASCADE"), primary_key=True)
+    digest = Column(LargeBinary(32), nullable=False)
 
 
 class LikeModel(Base):

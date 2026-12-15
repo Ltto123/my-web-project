@@ -29,8 +29,8 @@
       scale:Math.min(sx,sy), star:original ? .066 : square ? .092 : .069
     };
   }
-  let view=framing('forest',false), petX=.78, petY=.907;
-  let shown=[], hit, flight=-10000, joy=-5000, tick, playing=true;
+  let view=framing('forest',false);
+  let shown=[], hit, flight=-10000, joy=-5000, surprise=-5000, tick, playing=true;
   const bitmaps = new Map();
   function picture(src) {
     if (!bitmaps.has(src)) {
@@ -134,7 +134,6 @@
       place(el,view.x(o.x),view.y(o.y),size(o)*view.scale);
     }
     place($('star'),.5,view.star,.107);
-    place($('pet'),petX,petY,.133);
     if(moving) moveGhost();
   }
   function make(item,editing=false) {
@@ -177,6 +176,7 @@
     onPosition=ok;
     overlay.hidden=$('hint').hidden=!moving;
     overlay.replaceChildren();
+    if(lowMotion())repaint();
     if(!moving)return;
     ghost=make(o,true);overlay.append(ghost);
     moveGhost();
@@ -245,6 +245,8 @@
     const file=id+(square?'-mobile':'')+'.webp';
     if(pending?.getAttribute('src')===file)return;
     landscape=id;
+    surprise=-5000;
+    TreePuppy.setScene(id);
     stage.dataset.scene=id;
     view=framing(id,square);
     align();
@@ -267,8 +269,10 @@
     if(!useSquare())unit=Math.min(unit,width/1.36);
     left=(width-unit)/2;
     top=mobile ? (height-unit)*.54 : (height-unit)*.56;
-    petX=!mobile && width/unit<1.14 ? .70 : .78;
-    petY=mobile && !moving ? Math.min(.907,(height-top-52)/unit-.07) : .907;
+    const y=mobile && !moving ? Math.min(.907,(height-top-52)/unit-.07) : .907;
+    // 桌面端的两个按钮位于雪地两侧，给它们留出可点击空间。
+    const reach=mobile ? .37 : clamp((width/2-width*.04-175)/unit-.064,.15,.38);
+    TreePuppy.layout({u:unit,l:left,t:top,home:.5+Math.min(.28,reach),reach,y});
     for(const canvas of [land,flakes]) {
       const ratio=Math.min(devicePixelRatio,canvas===flakes?1:1.7,1720/Math.max(width,height));
       canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
@@ -316,7 +320,13 @@
     ctx.globalAlpha=.43;
     ctx.drawImage(glow,l+.5*u-z,t+view.star*u-z,z*2,z*2);
     ctx.restore();
-    TreePet.draw(ctx,l+u*(poster ? .78 : petX),t+u*(poster ? .907 : petY),u*.138,now,now<joy?'happy':'idle');
+    const burst=(now-surprise)/3600;
+    if(!poster && image && image===pending && !lowMotion()) {
+      TreeLife.draw(ctx,{scene:landscape,now,width:w,height:h,unit:u,left:l,top:t,
+        square:image.naturalHeight===image.naturalWidth,burst:burst>=0&&burst<=1 ? burst : -1});
+    }
+    if(poster)TreePet.draw(ctx,l+u*.78,t+u*.907,u*.138,now,now<joy?'happy':'idle');
+    else TreePuppy.draw(ctx,now,lowMotion(),!!moving);
     const pass=(now-flight)/6400;
     if(!poster && pass>=0&&pass<1) {
       const x=pass*(w+u*.58)-u*.29;
@@ -329,6 +339,7 @@
     ctx.clearRect(0,0,width,height);
     effects(ctx,lowMotion()?0:time,width,height,unit,left,top);
   }
+  const repaint=()=>frame(performance.now());
   function run() {
     clearTimeout(tick);
     if(document.hidden || !playing || lowMotion())return;
@@ -337,7 +348,7 @@
   }
   function resume() { frame(performance.now());run() }
   function happy(fly=false) {
-    joy=performance.now()+2600;
+    joy=performance.now()+2600;TreePuppy.cheer();
     if(fly)flight=performance.now();
     if(lowMotion()) {
       const ctx=flakes.getContext('2d');
@@ -345,6 +356,16 @@
       if(fly)TreePet.sleigh(ctx,width*.72,top+unit*.19,unit*.34,0);
     }
   }
+  function celebrate() {
+    surprise=performance.now();
+    if(lowMotion())happy(true);
+  }
+  stage.addEventListener('click',e=>{
+    if(moving||TreePuppy.playing||e.target.closest('button,a'))return;
+    const rect=stage.getBoundingClientRect();
+    if(e.clientY-rect.top>top+unit*.72)TreePuppy.call((e.clientX-rect.left-left)/unit);
+    else celebrate();
+  });
   document.addEventListener('visibilitychange',run);
   still.addEventListener('change',resume);
   new IntersectionObserver(entries=>{playing=entries[0].isIntersecting;run()}).observe(stage);
@@ -368,5 +389,5 @@
     effects(ctx,6650,c.width,u,u,l,0,true);
     return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(new Error('图片保存失败')),'image/png'));
   }
-  window.TreeStage={special,scenes,label,icon,show,edit,position,bound,moveGhost,overlaps,photo,happy,resume,setScene};
+  window.TreeStage={special,scenes,label,icon,show,edit,position,bound,moveGhost,overlaps,photo,happy,resume,setScene,repaint,celebrate};
 })();

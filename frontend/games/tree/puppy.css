@@ -1,0 +1,67 @@
+/* 树下活动沿用装饰册的纸张和主题色。 */
+.play-links { display:grid; grid-template-columns:1.15fr 1fr; gap:10px }
+.play-links :is(#custom,#play-dog) { padding-inline:5px; font-size:clamp(15px,1.12vw,17px); white-space:nowrap }
+#play-dog { background:var(--soft); color:var(--accent); border-color:var(--accent) }
+#play-dog:hover { background:var(--accent); color:var(--on-accent) }
+#dog-field { position:absolute; inset:0; width:100%; height:100%; touch-action:pan-y; -webkit-tap-highlight-color:transparent }
+#stage #dog-field:focus-visible { outline-offset:-5px }
+#hiding-places { position:absolute; inset:0; pointer-events:none }
+#hiding-places button { position:absolute; translate:-50% -50%; pointer-events:auto; border-radius:16%; filter:drop-shadow(0 0 2px var(--ivory)) drop-shadow(0 3px 2px rgb(21 9 9 / 42%)) }
+#hiding-places button:first-child canvas { filter:hue-rotate(150deg) }
+#hiding-places button:last-child canvas { filter:hue-rotate(275deg) }
+#hiding-places button:after { content:"?"; position:absolute; top:-18%; right:-7%; line-height:1.36; width:1.36em; font-size:clamp(15px,1.25vw,21px); background:var(--night); color:var(--gold); border:1px solid currentColor; border-radius:50%; font-weight:bold }
+#hiding-places button:disabled:after { content:"×" }
+#hiding-places canvas { width:100%; height:auto; image-rendering:pixelated }
+#hiding-places button:hover { transform:translateY(-4px) rotate(5deg) }
+#hiding-places button:disabled { opacity:.36; pointer-events:none }
+#world.playing .ground { display:none }
+#world.playing #pet { pointer-events:none }
+#dog-club { min-height:100%; padding:clamp(22px,5vh,66px) var(--gutter) 28px; display:flex; flex-direction:column; gap:clamp(12px,2.6vh,32px) }
+#dog-title { display:inline-flex; align-items:center; gap:.36em; font-size:clamp(23px,2vw,34px); white-space:nowrap }
+#dog-title i { color:var(--accent); transform:rotate(-13deg) }
+#dog-club .plain { min-height:38px; padding:4px 7px; margin-right:-7px; color:var(--accent); white-space:nowrap }
+.dog-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+.dog-actions button {
+  border-radius:14px; border:1px solid var(--line); padding:clamp(8px,1.55vh,20px) 3px;
+  background:color-mix(in srgb,var(--panel) 62%, transparent); flex-direction:column; font-size:17px; font-weight:600;
+}
+.dog-actions canvas { width:clamp(40px,6.8vh,72px); height:auto; image-rendering:pixelated; transition:transform .19s ease }
+.dog-actions button:hover canvas { transform:rotate(-9deg) translateY(-4px) }
+.dog-actions button:hover,.dog-actions button[aria-pressed=true] {
+  color:var(--accent); background:var(--soft); border-color:var(--accent);
+}
+.dog-actions button[aria-pressed=true] { box-shadow:inset 0 0 0 1px var(--accent) }
+#dog-status { color:var(--ink); font-size:16px; line-height:1.6; min-height:3.2em; text-align:center; text-wrap:balance }
+#dog-hunt { gap:.65em; padding:8px; min-height:48px }
+#dog-hunt canvas { width:32px; height:32px }
+#dog-hunt[aria-pressed=true] { color:var(--accent); background:var(--paper); border:1px solid var(--accent) }
+#dog-finale { margin-top:10px; color:var(--accent); width:100%; font-size:16px }
+.dog-pouch { margin-top:auto; padding-top:clamp(12px,2vh,28px); border-top:1px dashed var(--line) }
+.dog-pouch h3 { font-size:clamp(17px,1.32vw,21px) }
+#dog-count { font-weight:400; font-size:15px; color:var(--muted); white-space:nowrap }
+#dog-scene i:last-child { font-size:.77em }
+#souvenirs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); align-items:center; gap:4px; margin:12px 0 }
+#souvenirs button { border-radius:9px; font-size:14px; font-weight:600; flex-direction:column; gap:4px; padding:8px 0 }
+#souvenirs button:hover { color:var(--accent); background:var(--soft) }
+#souvenirs canvas { width:80%; max-width:58px; height:auto; image-rendering:pixelated }
+#souvenirs .locked canvas { filter:grayscale(1); opacity:.35 }
+#souvenirs [aria-current=true] { color:var(--accent); background:var(--soft) }
+.dog-pouch p,.visit-garden { font-size:15px; line-height:1.6; color:var(--muted); text-align:center }
+.visit-garden { display:flex; align-items:center; justify-content:center; gap:.5em; color:var(--accent); text-decoration:none; min-height:38px }
+.visit-garden:hover { text-decoration:underline }
+@media (max-width:1100px) { #dog-club { padding-inline:20px } }
+@media (max-height:740px), (max-width:800px), (max-aspect-ratio:21/20) {
+  #dog-club { padding-block:16px; gap:12px; margin:auto; max-width:560px; justify-content:flex-start }
+  .dog-actions { grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px }
+  .dog-actions button { font-size:15px; padding-block:9px; gap:6px; border-radius:10px }
+  .dog-actions canvas { width:42px }
+  #dog-status { font-size:15px; min-height:1.6em }
+  .dog-pouch { margin-top:4px }
+}
+@media (max-width:370px),(max-height:525px) and (orientation:landscape) {
+  .play-links { gap:6px }
+  #dog-club { padding-inline:12px }
+  .play-links :is(#custom,#play-dog),#dog-club .plain { font-size:14px; gap:5px }
+  #dog-title { font-size:20px }
+  .dog-actions button { font-size:14px }
+}

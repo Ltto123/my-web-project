@@ -1,4 +1,4 @@
-/* 只有操作、回到页面或外观变化时重绘；空闲时不运行渲染循环。 */
+/* 静态场地只在操作、回到页面或外观变化时重绘；活动层单独按需更新。 */
 (() => {
   'use strict';
   const Core = window.GardenCore;
@@ -19,7 +19,10 @@
   const cells = [];
   const paletteItems = [];
   const stageNames = ['小芽', '舒叶', '茂盛'];
-  const modeLabels = { water: '浇水', remove: '移除', place: '放置' };
+  const modeLabels = { water: '浇水', remove: '移除', place: '放置', walk: '遛狗', fetch: '扔球' };
+  const dogMode = () => mode === 'walk' || mode === 'fetch';
+  const walkHint = '点空地带小狗过去，点花盆闻花，点小狗摸摸头。';
+  const fetchHint = '选一块空地或石径扔球，小狗会把球叼回来。';
   const resetPanel = byId('garden-reset-confirm');
   const resetButton = byId('garden-reset');
   // 网页小猫只是来串门，不占物品名额，放东西时它会自己让开。
@@ -38,20 +41,20 @@
     move.type = 'button';
     move.className = 'arcade-button';
     move.id = 'garden-move-cat';
-    move.textContent = '叫小猫换个位置';
+    move.textContent = '给猫换位';
     const describe = () => '小猫在第 ' + (Math.floor(guest/Core.WIDTH)+1) + ' 行第 ' + (guest%Core.WIDTH+1) + ' 列睡觉。这里仍然可以放东西。';
     move.addEventListener('click',()=>{
       guest = findGuestSpot(guest+1);
       render();
       setNotice(describe);
     });
-    byId('refresh-growth').after(move);
+    byId('invite-cat').replaceWith(move);
     render();
-    if (!currentNotice) setNotice(describe);
+    setNotice(mode === 'walk' ? () => '小猫来串门了！点点它，让小狗过去打招呼。' : describe);
   }
 
   function colors() {
-    const style = getComputedStyle(document.body);
+    const style = getComputedStyle(document.querySelector('.garden-shell'));
     const read = name => style.getPropertyValue(name).trim();
     const accent = read('--arcade-accent');
     return {
@@ -61,7 +64,12 @@
       petal: read('--season-petal') || read('--arcade-warm'),
       gold: read('--season-gold') || read('--arcade-warm'),
       sky: read('--season-sky') || read('--arcade-surface'),
-      deep: read('--season-deep') || accent
+      deep: read('--season-deep') || accent,
+      wood: read('--wood-mid'), bark: read('--wood-low'), oak: read('--wood-high'),
+      shade: read('--leaf-low'), green: read('--leaf-mid'), bud: read('--leaf-high'),
+      flower: read('--petal-face'), edge: read('--petal-edge'), sun: read('--sun'),
+      gravel: read('--stone-low'), slate: read('--stone-mid'), sand: read('--stone-high'),
+      cream: read('--cream')
     };
   }
 
@@ -70,23 +78,51 @@
       ctx.fillStyle = fill;
       ctx.fillRect(x + left, y + top, width, height);
     };
+    const tile = (l, t, w, h, fill) => {
+      rect(l + 1, t, w - 2, h, fill);
+      rect(l, t + 1, w, h - 2, fill);
+    };
+    const plank = (l, t, w, h) => {
+      tile(l, t, w, h, color.bark);
+      rect(l + 1, t + 1, w - 2, h - 3, color.wood);
+      rect(l + 1, t + 1, w - 3, 1, color.oak);
+      rect(l + 3, t + 2, 1, 1, color.bark);
+      rect(l + w - 4, t + 2, 1, 1, color.bark);
+    };
+    const leaves = (l, t, w, h) => {
+      tile(l, t + 1, w, h, color.shade);
+      tile(l, t, w - 1, h - 1, color.green);
+      rect(l + 1, t, w - 3, 1, color.bud);
+      rect(l, t + 1, 2, 1, color.bud);
+    };
     ctx.save();
-    ctx.globalAlpha = .12;
-    rect(7, 27, 20, 3, color.ink);
+    ctx.globalAlpha = .23;
+    tile(6, 26, 21, 5, color.bark);
     ctx.globalAlpha = 1;
     if (type === 'stone') {
-      rect(4, 4, 14, 7, color.muted); rect(6, 4, 10, 2, color.surface);
-      rect(12, 14, 16, 7, color.muted); rect(14, 14, 12, 2, color.surface);
-      rect(5, 24, 13, 6, color.muted); rect(7, 24, 9, 2, color.surface);
+      for (const [l, t, w] of [[4, 2, 16], [11, 12, 17], [5, 23, 14]]) {
+        tile(l, t + 2, w, 7, color.gravel);
+        tile(l, t, w, 7, color.slate);
+        rect(l + 2, t, w - 5, 1, color.sand);
+        rect(l, t + 2, 2, 2, color.sand);
+        rect(l + w - 5, t + 4, 2, 1, color.gravel);
+        rect(l + 4, t + 1, 3, 1, color.sand);
+      }
     } else if (type === 'chair') {
-      rect(7, 6, 3, 22, color.deep); rect(23, 6, 3, 22, color.deep);
-      rect(8, 7, 17, 4, color.gold); rect(8, 13, 17, 3, color.gold);
-      rect(6, 20, 21, 4, color.gold); rect(8, 24, 3, 5, color.deep); rect(22, 24, 3, 5, color.deep);
+      for (const l of [7, 22]) {
+        tile(l, 4, 4, 25, color.bark); rect(l + 1, 4, 2, 24, color.wood);
+      }
+      plank(5, 5, 23, 6); plank(5, 12, 23, 5); plank(4, 19, 25, 6);
     } else if (type === 'table') {
-      rect(7, 17, 3, 12, color.deep); rect(23, 17, 3, 12, color.deep);
-      rect(4, 12, 25, 8, color.deep); rect(4, 11, 25, 5, color.gold);
-      rect(11, 7, 6, 6, color.surface); rect(17, 8, 3, 3, color.surface); rect(13, 7, 3, 1, color.deep);
-      rect(23, 7, 1, 4, color.muted); rect(24, 4, 1, 3, color.muted);
+      for (const l of [6, 22]) {
+        tile(l, 16, 4, 13, color.bark); rect(l + 1, 18, 2, 9, color.wood);
+      }
+      plank(3, 11, 26, 10);
+      rect(5, 17, 22, 1, color.oak);
+      tile(10, 7, 8, 8, color.bark);
+      tile(16, 8, 5, 5, color.cream); rect(17, 9, 3, 3, color.bark);
+      tile(10, 7, 8, 7, color.cream); rect(11, 7, 6, 2, color.bark);
+      rect(13, 4, 1, 2, color.muted); rect(14, 2, 1, 2, color.muted);
     } else if (type === 'lamp') {
       ctx.globalAlpha = .2; rect(4, 2, 25, 21, color.gold); ctx.globalAlpha = 1;
       rect(15, 16, 3, 13, color.deep); rect(10, 27, 13, 3, color.deep);
@@ -101,33 +137,42 @@
     } else {
       const isTree = type === 'tree';
       if (!isTree) {
-        rect(10, 23, 13, 3, color.gold); rect(12, 26, 9, 4, color.deep);
-        rect(12, 23, 9, 1, color.ink);
+        tile(10, 23, 13, 7, color.bark); rect(11, 24, 10, 5, color.wood);
+        rect(12, 26, 2, 3, color.oak); plank(8, 21, 17, 5);
       } else {
-        rect(14, 19, 5, 10, color.deep); rect(10, 28, 13, 2, color.gold);
+        rect(13, 19, 6, 10, color.bark); rect(14, 20, 3, 9, color.wood);
+        rect(10, 28, 13, 2, color.bark); rect(12, 27, 3, 2, color.wood);
       }
       if (stage === 0) {
-        rect(15, 18, 2, 6, color.deep); rect(11, 17, 5, 3, color.leaf); rect(17, 15, 5, 3, color.leaf);
+        rect(15, 16, 2, 6, color.shade);
+        leaves(10, 14, 6, 4); leaves(16, 12, 7, 5);
       } else if (isTree) {
-        const offset = stage === 1 ? 4 : 0;
-        rect(8 + offset / 2, 8 + offset, 18 - offset, 13 - offset, color.deep);
-        rect(5 + offset, 10 + offset, 23 - 2 * offset, 7, color.leaf);
-        rect(10 + offset / 2, 4 + offset, 14 - offset, 11 - offset / 2, color.leaf);
-        rect(11 + offset, 5 + offset, 5, 3, color.soft);
+        const small = stage === 1;
+        tile(7, 12, 18, 10, color.shade);
+        leaves(4, 11, 11, 8); leaves(16, 10, 12, 9); leaves(10, 12, 10, 8);
+        leaves(9, small ? 8 : 4, 14, 10);
+        if (!small) {
+          leaves(5, 7, 10, 7); leaves(18, 6, 9, 8); leaves(11, 2, 11, 8);
+          for (const [l, t] of [[8, 12], [16, 8], [21, 15]]) {
+            tile(l, t, 3, 3, color.edge); rect(l, t, 2, 2, color.flower);
+          }
+        }
       } else if (type === 'flower') {
-        rect(15, 10, 2, 14, color.deep); rect(9, 16, 7, 3, color.leaf); rect(17, 18, 7, 3, color.leaf);
+        rect(15, 10, 2, 12, color.shade); leaves(8, 15, 7, 4); leaves(17, 16, 7, 4);
         if (stage === 2) {
-          rect(12, 4, 7, 5, color.petal); rect(8, 8, 16, 5, color.petal); rect(12, 12, 7, 4, color.petal);
-          rect(13, 8, 5, 5, color.gold); rect(14, 9, 2, 2, color.surface);
-        } else { rect(12, 9, 7, 5, color.petal); rect(14, 8, 3, 2, color.gold); }
+          for (const [l, t] of [[12, 2], [7, 6], [17, 6], [12, 10]]) {
+            tile(l, t, 8, 7, color.edge);
+            tile(l, t, 7, 5, color.flower);
+            rect(l + 1, t, 3, 1, color.cream);
+          }
+          tile(13, 6, 6, 6, color.sun); rect(14, 7, 2, 2, color.cream);
+        } else { tile(12, 8, 7, 6, color.edge); tile(12, 7, 6, 5, color.flower); }
       } else {
-        rect(15, 8, 2, 16, color.deep);
-        rect(7, 16, 9, 5, color.leaf); rect(17, 12, 9, 5, color.leaf);
-        rect(11, 9, 6, 5, color.leaf);
+        rect(15, 8, 2, 14, color.shade);
+        leaves(7, 15, 9, 5); leaves(17, 11, 9, 5); leaves(10, 8, 7, 5);
         if (stage === 2) {
-          rect(5, 8, 8, 6, color.leaf); rect(18, 4, 8, 6, color.leaf);
-          rect(13, 3, 5, 7, color.deep); rect(17, 19, 8, 4, color.leaf);
-          rect(7, 9, 4, 2, color.soft); rect(20, 5, 4, 2, color.soft);
+          leaves(4, 8, 10, 6); leaves(18, 4, 8, 6);
+          leaves(11, 3, 7, 6); leaves(17, 16, 9, 4);
         }
       }
     }
@@ -151,11 +196,22 @@
           const offset = (x * 7 + y * 13) % 17;
           context.fillRect(x * 32 + 4 + offset, y * 32 + 27, 1, 2);
           context.fillRect(x * 32 + 6 + offset, y * 32 + 26, 1, 3);
+          context.fillRect(x * 32 + 8 + offset, y * 32 + 27, 1, 2);
+          context.fillRect(x * 32 + 9 + offset, y * 32 + 26, 1, 1);
+          if ((x + 2 * y) % 3 === 0) {
+            context.globalAlpha = .72;
+            context.fillStyle = color.petal;
+            context.fillRect(x * 32 + 4, y * 32 + 6, 5, 1);
+            context.fillRect(x * 32 + 6, y * 32 + 4, 1, 5);
+            context.fillStyle = color.gold;
+            context.fillRect(x * 32 + 5, y * 32 + 5, 2, 2);
+          }
         }
       }
       context.globalAlpha = 1;
       for (const item of state.items) drawItem(context, item.type, item.x * 32, item.y * 32, Core.growthStage(item, now), color);
       if (guest>=0) window.LttoCompanions.drawGuest(context, guest%Core.WIDTH*32, Math.floor(guest/Core.WIDTH)*32, color.accent);
+      puppy?.update(state.items, guest, color);
     }
     for (const { icon, type } of paletteItems) {
       const ctx = icon.getContext('2d');
@@ -180,19 +236,41 @@
     return mode === 'place' ? `放置${Core.TYPES[selectedType].label}` : modeLabels[mode];
   }
 
+  function describeCell(i, now) {
+    const x = i % Core.WIDTH, y = Math.floor(i / Core.WIDTH);
+    const item = state.items.find(entry => entry.x === x && entry.y === y);
+    const name = item ? Core.TYPES[item.type].label : i === guest ? '空地，小猫正在这里休息' : '空地';
+    const stage = item && Core.TYPES[item.type].plant ? `，${stageNames[Core.growthStage(item, now)]}` : '';
+    const dog = puppy?.cell === i ? '，小狗在这里' : '';
+    cells[i].setAttribute('aria-label', `第 ${y + 1} 行第 ${x + 1} 列，${name}${stage}${dog}。${operationLabel()}`);
+    cells[i].title = `${name}${stage}${dog} · ${operationLabel()}`;
+    cells[i].firstElementChild.textContent = name;
+  }
+  const puppy = context && window.GardenLife?.start(byId('garden-life'), (oldCell, next) => {
+    const now = Date.now();
+    describeCell(oldCell, now);
+    describeCell(next, now);
+  }, text => {
+    if (dogMode()) setNotice(() => text);
+  });
+  if (puppy) {
+    byId('dog-tools').hidden = false;
+    if (location.hash !== '#guest=cat') mode = 'walk';
+    for (const action of ['cuddle', 'treat']) {
+      byId(action + '-tool').addEventListener('click', () => {
+        mode = 'walk';
+        render();
+        puppy.play(action);
+      });
+    }
+  }
+
   function render() {
     const now = Date.now();
     if (guest>=0) guest=findGuestSpot(guest);
     unlocks = Core.getUnlocks(window.Arcade);
     for (let i = 0; i < cells.length; i++) {
-      const x = i % Core.WIDTH;
-      const y = Math.floor(i / Core.WIDTH);
-      const item = state.items.find(entry => entry.x === x && entry.y === y);
-      const name = item ? Core.TYPES[item.type].label : i===guest ? '空地，小猫正在这里休息' : '空地';
-      const stage = item && Core.TYPES[item.type].plant ? `，${stageNames[Core.growthStage(item, now)]}` : '';
-      cells[i].setAttribute('aria-label', `第 ${y + 1} 行第 ${x + 1} 列，${name}${stage}。${operationLabel()}`);
-      cells[i].title = `${name}${stage} · ${operationLabel()}`;
-      cells[i].firstElementChild.textContent = name;
+      describeCell(i, now);
       cells[i].tabIndex = i === currentCell ? 0 : -1;
       cells[i].setAttribute('aria-selected', String(i === currentCell));
     }
@@ -203,6 +281,7 @@
       button.setAttribute('aria-pressed', String(mode === 'place' && type === selectedType));
       note.textContent = definition.unlock ? (available ? '已解锁' : type === 'lamp' ? '扫雷胜利后' : '骑行留纪录') : definition.plant ? UIcopy.text('可以浇水', '会慢慢长大') : UIcopy.text('装饰', '随心摆放');
     }
+    grid.parentElement.classList.toggle('playing', dogMode());
     for (const button of document.querySelectorAll('[data-mode]')) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
     byId('garden-selection').textContent = `已选 · ${mode === 'place' ? Core.TYPES[selectedType].label : modeLabels[mode]}`;
     byId('garden-count').textContent = `${state.items.length} / ${Core.MAX_ITEMS} 件`;
@@ -223,6 +302,10 @@
 
   function apply(index, actionMode = mode) {
     currentCell = index;
+    if (actionMode === 'walk' || actionMode === 'fetch') {
+      puppy.play(actionMode, index);
+      return;
+    }
     const x = index % Core.WIDTH;
     const y = Math.floor(index / Core.WIDTH);
     const outcome = session.act({ mode: actionMode, itemType: selectedType, x, y }, Date.now(), Core.getUnlocks(window.Arcade));
@@ -245,6 +328,7 @@
       return `第 ${y + 1} 行第 ${x + 1} 列：${messages[outcome.code]}`;
     });
     render();
+    if (outcome.changed) puppy?.react(outcome.code, index);
   }
 
   for (let y = 0; y < Core.HEIGHT; y++) {
@@ -308,7 +392,8 @@
   for (const button of document.querySelectorAll('[data-mode]')) {
     button.addEventListener('click', () => {
       mode = button.dataset.mode;
-      setNotice(() => mode === 'water' ? UIcopy.text('点一下还在生长的植物，浇水一次长大一阶段。', '水壶准备好了。点一下还在生长的植物，让它长大一阶段。') : UIcopy.text('点一下要移除的植物或摆件。', '已选移除工具。点一下要收起的摆件，就会腾出空地。'));
+      if (dogMode()) setNotice(() => mode === 'walk' ? walkHint : fetchHint);
+      else setNotice(() => mode === 'water' ? UIcopy.text('点一下还在生长的植物，浇水一次长大一阶段。', '水壶准备好了。点一下还在生长的植物，让它长大一阶段。') : UIcopy.text('点一下要移除的植物或摆件。', '已选移除工具。点一下要收起的摆件，就会腾出空地。'));
       render();
     });
   }
@@ -326,7 +411,7 @@
     else if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); apply(currentCell, 'remove'); return; }
     else if (event.key === 'Escape') {
       event.preventDefault();
-      const target = mode === 'place' ? paletteItems.find(item => item.type === selectedType).button : byId(mode === 'water' ? 'water-tool' : 'remove-tool');
+      const target = mode === 'place' ? paletteItems.find(item => item.type === selectedType).button : byId(mode + '-tool');
       target.focus();
       return;
     } else return;
@@ -378,12 +463,27 @@
   // 打开已有小院不重写整份存档，避免加载期间覆盖另一个页面的新操作。
   state = session.refresh(Date.now(), true);
   if (session.status === 'new' || session.status === 'recovered' || session.status === 'invalid') session.save(state);
+  if (!puppy) setNotice(() => '已选薄荷。点空地种植。');
   render();
-  if (location.hash==='#guest=cat' && context) {
+  const invite = byId('invite-cat');
+  function inviteCat() {
+    invite.disabled=true;
     const script = document.createElement('script');
     script.src = '../../playground/companions.js?v=20261213a';
     script.onload = welcomeCat;
-    script.onerror = () => setNotice(()=> '小猫没能跟过来。刷新页面再试一次。');
+    script.onerror = () => {
+      invite.disabled=false;
+      setNotice(()=> '小猫没能跟过来。再请一次吧。');
+    };
     document.head.append(script);
+  }
+  if (context) {
+    invite.hidden=false;
+    invite.onclick=()=>{
+      if (puppy) mode='walk';
+      render();
+      inviteCat();
+    };
+    if (location.hash==='#guest=cat') inviteCat();
   }
 })();

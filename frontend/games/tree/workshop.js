@@ -338,7 +338,7 @@
             <button type="button" data-save disabled>用这个挂件</button>
         </div>`;
 
-    function open({ onSave } = {}) {
+    function open({ onSave, enclosed = false } = {}) {
         if (document.querySelector('.tw-workshop[open]')) return;
         const modal = document.createElement('dialog');
         modal.className = 'tw-workshop';
@@ -347,6 +347,9 @@
         document.body.append(modal);
         const $ = selector => modal.querySelector(selector);
         const input = $('input[type="file"]'), save = $('[data-save]'), msg = $('.tw-msg');
+        $('#tw-title').textContent = enclosed ? '信内照片' : '挂件工坊';
+        save.textContent = enclosed ? '放进信里' : '用作公开挂件';
+        $('.tw-info').prepend(enclosed ? '照片跟随信件的可见范围。' : '挂件图片对所有来访者可见，私密照片请放进信里。');
         const crop = $('[data-crop]'), result = $('[data-result]');
         const context = crop.getContext('2d', { willReadFrequently: true });
         result.getContext('2d', { willReadFrequently: true });

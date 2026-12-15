@@ -42,6 +42,9 @@ class TreeSettings(_TreeInput):
     scene: str = Field(default="forest", pattern=r"^[a-z0-9_-]{1,32}$")
     seed: int = Field(default=0, ge=0, le=4294967295)
     accepting: bool = True
+    members_only: bool = False
+    primary: bool = False
+    featured: bool = False
 
 
 class ItemPosition(_TreeInput):
@@ -88,6 +91,10 @@ class TreeCreateInput(TreeSettings):
 
 class TreeOpenInput(_TreeInput):
     answer: str = Field(default="", max_length=100)
+
+
+class TreeWithdrawInput(_TreeInput):
+    token: str = Field(pattern=r"^[A-Za-z0-9_-]{43}$")
 
 
 class PasswordInputSchema(BaseModel):

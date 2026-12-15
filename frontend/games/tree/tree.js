@@ -4,6 +4,8 @@
   const $ = id => document.getElementById(id);
   const S=TreeStage, sheet=$('sheet'), content=$('contents');
   const DRAFT='ltto.wish-tree.v1', STILL='ltto.tree.still';
+  const HOME='/games/tree/index.html', DRAFT_URL=HOME+'?draft=1';
+  const validCode=value=>typeof value==='string'&&/^[\w-]{12}$/.test(value);
   const code=location.pathname.match(/^\/t\/([\w-]+)\/?$/)?.[1];
   const fresh=()=>({name:'心愿圣诞树',invitation:'',scene:'forest',seed:1,items:[],accepting:true,owner:true});
   const safeScene=id=>Object.hasOwn(S.scenes,id)?id:'forest';
@@ -11,6 +13,9 @@
   const draftKey=()=>DRAFT+'.'+(currentUser?.user_id ?? 'guest');
   const id=()=>crypto.getRandomValues(new Uint32Array(3)).join('');
   const iconPaths={
+    person:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-1a8 6 0 0 1 16 0v1',
+    paw:'M12 11C8 11 3 17 5 20C7 23 9 20 12 20S17 23 19 20C21 17 16 11 12 11ZM6 10a2 2.6 -25 1 0-4 1a2 2.6 -25 1 0 4-1M11 6a2 3 0 1 0-4 0a2 3 0 1 0 4 0M17 6a2 3 0 1 0-4 0a2 3 0 1 0 4 0M22 11a2 2.6 25 1 0-4-1a2 2.6 25 1 0 4 1',
+    next:'M4 12h16m-7-7 7 7-7 7',
     back:'M20 12H4m7-7-7 7 7 7',
     note:'M9 18V6l11-3v13M9 9l11-3 M9 18a3.5 2.8 0 1 1-7 0 3.5 2.8 0 1 1 7 0 M20 16a3.5 2.8 0 1 1-7 0 3.5 2.8 0 1 1 7 0',
     camera:'M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
@@ -39,7 +44,30 @@
     return result.data;
   };
   const path=()=>'/'+tree.code;
-  const allowed=()=>tree.owner||tree.accepting;
+  const needsLogin=()=>!tree.owner&&tree.accepting&&tree.members_only&&!tree.authenticated;
+  const allowed=()=>tree.owner||tree.accepting&&!needsLogin();
+  const contribution=target=>!target.accepting?'暂停收件':target.members_only?'登录可送':'免登录可送';
+  const visitor=()=>tree.code&&!tree.owner;
+
+  function identity() {
+    const who=$('identity');
+    let label,action;
+    if(!tree.code) {
+      label=isLoggedIn()?'我的草稿 · 仅存本机':'游客体验 · 仅存本机';
+      action=isLoggedIn()?'查看我的圣诞树':'登录查看我的圣诞树';
+    } else if(tree.owner) {
+      label=(tree.primary?'我的主树':'我的树')+' · '+(tree.featured?'站内展示':contribution(tree));
+      action='管理我的圣诞树';
+    } else {
+      label=(tree.featured?'博主的树':'朋友的树')+' · '+contribution(tree);
+      action='查看访问权限';
+    }
+    who.querySelector('span').textContent=label;
+    who.title=action;who.setAttribute('aria-label',label+'，'+action);
+    $('shelf-title').textContent=visitor()?(tree.accepting?'挑一份祝福':'欣赏这棵树'):'我的小挂件';
+    $('share').lastChild.textContent=!tree.code?(isLoggedIn()?'创建云端树':'登录并分享'):
+      tree.owner?'分享这棵树':!tree.accepting?'我的圣诞树':needsLogin()?'登录送祝福':'送一份祝福';
+  }
 
   function notice(text) {
     clearTimeout(timer);
@@ -103,8 +131,8 @@
     $('amount').textContent=tree.items.length;
     $('scene').querySelector('span').textContent=S.scenes[tempScene||safeScene(tree.scene)];
     $('automatic').hidden=!tree.owner;
-    $('custom').disabled=!allowed();
-    $('share').lastChild.textContent=tree.code?'分享这棵树':'邀请朋友';
+    $('custom').disabled=!allowed()&&!needsLogin();
+    identity();
     S.show({...tree,scene:tempScene||tree.scene},o=>{
       if(active||busy)return;
       TreeMusic.chime();
@@ -140,6 +168,14 @@
     }catch { /* 无本地存档。 */ }
   }
   function receive(data) {
+    if(data.authenticated===false&&isLoggedIn()) {
+      // 服务端已拒绝旧会话；若另一标签页刚完成登录，保留新会话。
+      const old=currentUser.token;
+      loadUserSession();
+      if(isLoggedIn()&&currentUser.token!==old){location.reload();return}
+      clearUserSession();draftSlot=draftKey();
+      notice('登录已失效，当前以游客身份访问。');
+    }
     unavailable=false;$('world').inert=false;
     if(data.owner)tempScene=null;
     const old=tree;
@@ -194,11 +230,21 @@
   },{passive:true});
   $('favorites').replaceChildren(...S.special.map(pick));
   catalog(0);
-  $('custom').onclick=()=>TreeWorkshop.open({onSave:data=>choose('custom',data)});
+  function workshop(onSave,enclosed=false) {
+    const who=session;
+    TreeWorkshop.open({enclosed,onSave:data=>{if(session===who)onSave(data)}});
+  }
+  function custom() {
+    if(needsLogin())return auth(()=>{close();if(allowed())custom()});
+    workshop(data=>choose('custom',data));
+  }
+  $('custom').onclick=custom;
 
   function choose(kind,image=null,source=null) {
+    if(needsLogin())return auth(()=>{close();choose(kind,image,source)});
     if(!allowed())return notice('树主暂时关闭了新挂件。');
     if(tree.items.length>=80&&!source?.id)return notice('这棵树已经挂满了。');
+    TreePuppy.close();
     if(sheet.open)close();
     const scale=S.special.some(o=>o.id===kind)||image?1.55:1;
     active=source?.id?{...source}:{kind,image,x:.5,y:.47,scale,rotation:0};
@@ -207,10 +253,11 @@
     document.body.classList.add('placing');
     $('palette').hidden=true;$('editor').hidden=false;
     $('write').hidden=!!active.id;
-    $('hang').textContent=active.id?'保存位置':'直接挂上';
+    $('hang').textContent=active.id?'保存位置':image&&tree.code?'公开挂上':'直接挂上';
     $('scale').value=active.scale;$('angle').value=active.rotation;
     $('chosen').replaceChildren(S.icon(active,275));
     $('chosen-name').textContent=S.label(active);
+    $('editor').querySelector('.sub').textContent=image?'挂件图片对来访者可见，私密照片请放进信里。':'在树上点一下，或拖动挂件选位置。';
     S.edit(active,()=>$('hang').click());render();adjust();
     $('shelf').scrollTop=0;
     if(isSmall()) window.scrollTo(0,0);
@@ -232,20 +279,23 @@
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&active&&!document.querySelector('dialog[open]')&&!busy)finish();
   });
+  // 撤回凭证只保留在发送时的浏览器和身份下，绝不随树、收藏或分享链接发送。
+  const undoKey=o=>'ltto.tree.undo.'+(currentUser?.user_id??'guest')+'.'+tree.code+'.'+o.id;
   async function put(extra={}) {
     const {id:existing,x,y,scale,rotation,kind,image}=active;
     const pos={x,y,scale,rotation};
-    const data={...pos,kind,image,nickname:currentUser?.username||'朋友',...extra};
+    const data={...pos,kind,image,nickname:'朋友',...extra};
     if(existing) {
       const changed=tree.code ? await api(path()+'/items/'+existing,'PATCH',pos) : {...active};
       tree.items=tree.items.map(item=>item.id===existing?changed:item);
     } else {
-      const item=tree.code ? await api(path()+'/items','POST',data) : {...data,id:id(),created_at:now()};
+      const {undo_token,...item}=tree.code ? await api(path()+'/items','POST',data) : {...data,id:id(),created_at:now()};
+      if(undo_token)safeStorage.setItem(undoKey(item),undo_token);
       if(!tree.items.some(o=>o.id===item.id))tree.items.push(item);
     }
     if(sheet.open)close();
     finish();S.happy();TreeMusic.chime();
-    if(persist())notice(existing?'挂件已挪好':tree.code?'挂上去了！':'挂上去了，已留在本机。');
+    if(persist())notice(existing?'挂件已挪好':visitor()?'送到了！可在本机心愿簿中撤回。':tree.code?'挂上去了！':'挂上去了，已留在本机。');
   }
   $('hang').onclick=()=>guard(()=>put(),$('hang'));
   $('write').onclick=compose;
@@ -263,9 +313,12 @@
       '<div id="options" hidden><label>备选项，每行一个<textarea id="answers" placeholder="抹茶&#10;芒果" maxlength="365"></textarea></label></div>'+
       '<label>正确答案<input id="answer" maxlength="100" autocomplete="off" placeholder="填写正确答案"></label>'+
       '<label>提示（可选）<input id="clue" maxlength="100"></label></div>'+
-      '<p class="note">挂件外观对所有来访者可见。'+(tree.code?'私密设置仅保护信件和信内照片。':'本机草稿只供预览，分享后由服务器保管信件。')+'</p>'+
+      '<p class="note" id="privacy-note"></p>'+
       '<button type="submit" class="primary">挂上心愿</button></form>');
     $('author').value=currentUser?.username||'';
+    $('private').onchange=()=>{$('privacy-note').textContent='挂件外观对来访者可见。'+
+      ($('private').checked?'只有树主能看到署名、信件和信内照片。':'所有来访者都能看到署名，解锁后可读信、看信内照片。')};
+    $('private').onchange();
     $('anonymous').onchange=()=>$('author').disabled=$('anonymous').checked;
     function holiday(year) {
       $('date').value=year+'-12-25T00:00';
@@ -283,12 +336,12 @@
       if($('type').value==='key'&&!$('question').value)$('question').value='请输入我们的小暗号';
     };
     let gift=null;
-    $('attach').onclick=()=>TreeWorkshop.open({onSave:src=>{
+    $('attach').onclick=()=>workshop(src=>{
       gift=src;
       const img=new Image();img.src=src;img.width=81;img.alt='信内的照片';
       $('insert').replaceChildren(img,button('去掉照片',()=>{gift=null;$('insert').hidden=true;$('attach').hidden=false},'plain'));
       $('insert').className='row';$('insert').hidden=false;$('attach').hidden=true;
-    }});
+    },true);
     submit($('letter'),async()=>{
       const message=$('message').value.trim(), anonymous=$('anonymous').checked;
       if(!message&&!gift)throw Error('请写一句话或放一张照片。');
@@ -325,7 +378,7 @@
       const b=button('',()=>read(o),'entry');
       b.append(S.icon(o));
       const text=document.createElement('span');
-      text.textContent=(o.nickname||'朋友')+' · '+S.label(o);
+      text.textContent=(visitor()&&safeStorage.getItem(undoKey(o))?'我送的 · ':'')+(o.nickname||'朋友')+' · '+S.label(o);
       const sub=document.createElement('small');
       sub.textContent=lockStatus(o);
       text.append(sub);b.append(text);content.append(b);
@@ -343,6 +396,18 @@
         },e.currentTarget),'outline danger'),button('留下它',()=>read(o),'plain'));
       },'outline danger'));
       content.append(actions);
+    } else if(safeStorage.getItem(undoKey(o))) {
+      content.append(button('撤回我的挂件',()=>{
+        dialog('撤回这枚挂件？');
+        note('这会同时删除挂件、心愿和信内照片。');
+        content.append(button('确认撤回',e=>guard(async()=>{
+          const key=undoKey(o);
+          await api(path()+'/items/'+o.id+'/withdraw','POST',{token:safeStorage.getItem(key)});
+          safeStorage.removeItem(key);
+          tree.items=tree.items.filter(i=>i.id!==o.id);
+          close();render();notice('已撤回。');
+        },e.currentTarget),'outline danger'),button('保留',()=>read(o),'plain'));
+      },'outline danger'));
     }
     content.append(button('查看心愿簿',inbox,'plain'));
   }
@@ -424,7 +489,11 @@
   },$('automatic'));
   $('music').onclick=()=>TreeMusic.open();
   $('star').onclick=()=>{S.happy(true);TreeMusic.chime()};
-  $('pet').onclick=()=>{S.happy();notice('小狗送来一颗爱心。')};
+  TreePuppy.init({
+    scenes,paint:S.repaint,hang:kind=>choose(kind),celebrate:()=>{S.celebrate();TreeMusic.chime()},
+    finale:()=>{S.happy(true);S.celebrate();TreeMusic.chime()},
+    pet:()=>notice('小狗送来一颗爱心。点「陪小狗玩」可以带它去寻宝。')
+  });
   $('letters').onclick=inbox;
   $('invitation').onclick=()=>{dialog(tree.name);note(tree.invitation)};
   $('camera').onclick=()=>guard(async()=>{
@@ -442,17 +511,23 @@
     }
   },$('camera'));
 
-  function auth(next,register=false) {
+  function auth(next,register=false,sharing=false) {
     dialog(register?'注册博客账号':'登录博客','<form id="access" class="form">'+
       '<label>用户名<input id="account" autocomplete="username" required maxlength="20"></label>'+
       '<label>密码<input id="password" type="password" autocomplete="'+(register?'new-password':'current-password')+'" required></label>'+
       '<button type="submit" class="primary">'+(register?'注册并登录':'登录')+'</button></form>');
-    note(register?'用户名 3 到 20 字，密码至少 6 位。':'建树和管理需要登录，受邀朋友可以直接挂件。');
-    content.append(button(register?'已有账号，去登录':'还没有账号？注册',()=>auth(next,!register),'plain'));
+    note(register?'用户名 3 到 20 字，密码至少 6 位。':needsLogin()?'这棵树只收登录用户的祝福。登录后继续送。':
+      sharing?'使用博客账号登录，确认分享后才会生成邀请链接。':'使用博客账号登录，管理自己的树。');
+    content.append(button(register?'已有账号，去登录':'还没有账号？注册',()=>auth(next,!register,sharing),'plain'));
     submit($('access'),async()=>{
+      const who=session,previousSession=safeStorage.getItem(USER_STORAGE_KEY);
+      const changed=()=>who!==session||safeStorage.getItem(USER_STORAGE_KEY)!==previousSession;
       const options={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('account').value.trim(),password:$('password').value})};
       if(register)await requestJson('/api/v1/auth/register',options);
+      if(changed())return;
       const {data}=await requestJson('/api/v1/auth/login',options);
+      if(changed())return;
+      session++;version++;
       saveUserSession(data);
       tempScene=null;
       let guest=null;
@@ -460,25 +535,29 @@
       if(!code && draftSlot!==draftKey()) {
         const previous=draftSlot, snapshot=savedDraft;
         draftSlot=draftKey();savedDraft=null;
-        if(safeStorage.getItem(draftSlot)) {
-          guest={tree,key:previous,saved:snapshot};
+        if(!sharing||safeStorage.getItem(draftSlot)) {
+          if(sharing||tree.items.length||snapshot)guest={tree,key:previous,saved:snapshot};
           tree=fresh();storageWarning=false;draft();render();
-        } else if(persist())clearSaved(previous,snapshot);
+        } else {
+          if(persist())clearSaved(previous,snapshot);
+          render();
+        }
       }
       if(code)await reloadTree();
-      next(guest);
+      await next(guest);
     });
   }
   function invite() {
     if(!tree.code) {
-      if(!isLoggedIn())return auth(guest=>configure(true,false,guest));
+      if(!isLoggedIn())return auth(guest=>configure(true,false,guest),false,true);
       return configure(true);
     }
     dialog('分享这棵树','<label>邀请链接<input id="invite-url" readonly></label>');
     const url=location.origin+tree.path;
     $('invite-url').value=url;
     $('invite-url').onclick=()=>$('invite-url').select();
-    note(tree.accepting?'打开链接就能挂一枚装饰，不用注册。':'树主暂停了新挂件，朋友仍可看树。');
+    note('邀请码 '+tree.code+'。拿到链接或邀请码的人都能看树。'+
+      (!tree.accepting?'已暂停收件。':tree.members_only?'登录后可以送祝福。':'无需登录就能送祝福。'));
     if(['localhost','127.0.0.1','[::1]'].includes(location.hostname))note('本地预览链接仅在这台电脑上可用。');
     content.append(button('复制链接',async e=>{
       const b=e.currentTarget;
@@ -493,12 +572,30 @@
       '<label>圣诞树的名字<input id="tree-name" maxlength="32" required></label>'+
       '<label>邀请语<textarea id="intro" maxlength="120" placeholder="来我的圣诞树上挂一份祝福吧。"></textarea></label>'+
       '<label class="check"><input id="accept" type="checkbox">允许朋友添加挂件</label>'+
+      '<label class="check"><input id="members" type="checkbox">只有登录的朋友能添加</label>'+
+      (publish||target.code?'<label class="check"><input id="primary" type="checkbox">设为主树，登录后优先打开</label>':'')+
+      (target.can_feature?'<label class="check"><input id="featured" type="checkbox">在实验室和个人空间展示这棵树</label>':'')+
+      '<p id="rule-note" class="tree-access-note"></p>'+
       '<button type="submit" class="primary">'+(publish?'生成邀请链接':'保存设置')+'</button></form>');
     $('tree-name').value=target.name;$('intro').value=target.invitation;$('accept').checked=target.accepting;
+    $('members').checked=!!target.members_only;
+    if($('primary'))$('primary').checked=$('primary').disabled=!!target.primary;
+    if($('featured'))$('featured').checked=!!target.featured;
+    function explain() {
+      $('members').disabled=!$('accept').checked;
+      const audience=$('featured')?.checked?'全站访客可直接打开，将替换原展示树。':
+        !target.code&&!publish?'本机草稿，分享后以下设置生效。':'有链接的人都能看树和挂件外观。';
+      $('rule-note').textContent=audience+(!$('accept').checked?'只有你能添加挂件。':
+        $('members').checked?'朋友需登录才能挂件。':'朋友免登录可挂件。')+
+        (target.featured&&!$('featured')?.checked?'撤下站内入口后，原链接仍有效。':'');
+    }
+    $('config').onchange=explain;explain();
     if(guest)note('这次分享登录前的访客草稿。朋友能看到所有挂件的外观。取消后回到账号原有的草稿，两份都会保留。');
     else if(publish)note(empty?'创建一棵新树，原来的树会保留。':'把这棵树和已挂的心愿一起保存到账号，生成短链接。朋友可以看到所有挂件的外观。');
     submit($('config'),async()=>{
-      const fields={name:$('tree-name').value.trim(),invitation:$('intro').value.trim(),accepting:$('accept').checked};
+      const fields={name:$('tree-name').value.trim(),invitation:$('intro').value.trim(),accepting:$('accept').checked,members_only:$('members').checked};
+      if($('primary')?.checked&&!target.primary)fields.primary=true;
+      if(target.can_feature&&$('featured').checked!==target.featured)fields.featured=$('featured').checked;
       if(!fields.name)throw Error('请给树起一个名字。');
       if(publish) {
         const items=target.items.map(({id,created_at,...data})=>data);
@@ -509,31 +606,98 @@
         if(guest)clearSaved(guest.key,guest.saved);
         else if(!empty)clearSaved(draftSlot,savedDraft);
         location.replace(result.path+'?invite=1');
-      } else {await change(fields);close();if(!storageWarning)notice('设置已保存。')}
+      } else {
+        // 只提交本次改动，避免另一台设备改名时把已经关闭的收件权限重新打开。
+        for(const key of Object.keys(fields))if(fields[key]===target[key])delete fields[key];
+        if(Object.keys(fields).length)await change(fields);
+        else if(tree.code)await reloadTree();
+        close();if(!storageWarning)notice('设置已保存。');
+      }
     });
   }
-  async function mine() {
-    if(!isLoggedIn())return auth(()=>mine().catch(error));
+  function treeLink(row,detail,open) {
+    const b=button('',open||(()=>location.assign('/t/'+row.code)),'entry');
+    const img=new Image();img.src=safeScene(row.scene)+'-mini.webp';img.alt='';img.width=64;
+    const info=document.createElement('span');
+    info.textContent=row.name;
+    const sub=document.createElement('small');sub.textContent=detail;
+    info.append(sub);b.append(img,info);
+    return b;
+  }
+  const draftLink=()=>button('打开本机草稿',()=>location.assign(DRAFT_URL));
+  async function mine(guest=null) {
+    if(!isLoggedIn())return auth(mine);
     dialog('我的圣诞树');
     const list=await api();
-    if(!list.length)note('还没有分享过的树。');
+    if(!list.length)note('还没有云端树。第一棵会自动成为主树，以后登录就能找到。');
+    else note('登录后优先打开主树。想换一棵，打开它，在「树的设置」里设为主树。');
     for(const row of list) {
-      const b=button('',()=>location.assign(row.path),'entry');
-      const img=new Image();img.src=safeScene(row.scene)+'-mini.webp';img.alt='';img.width=76;img.style.borderRadius='6px';
-      b.append(img);
-      const info=document.createElement('span');
-      info.textContent=row.name;
-      const sub=document.createElement('small');sub.textContent=fmt(row.created_at)+' · '+row.count+' 件';
-      info.append(sub);b.append(info);content.append(b);
+      const info=[row.primary?'主树':'',row.featured?'站内展示':'',contribution(row),row.count+' 件'].filter(Boolean);
+      content.append(treeLink(row,info.join(' · ')));
     }
-    content.append(button('创建新树',()=>configure(true,true),'primary'));
-    if(code)content.append(button('打开本机草稿',()=>location.assign('/games/tree/index.html')));
-    else content.append(button('分享当前这棵树',invite));
+    if(guest) {
+      note('登录前的游客草稿和账号草稿分开保存。');
+      content.append(button('分享登录前的草稿（'+guest.tree.items.length+' 件）',()=>configure(true,false,guest),'primary'));
+    }
+    if(!code)content.append(button('分享账号草稿（'+tree.items.length+' 件）',invite,guest?'outline':'primary'));
+    content.append(button('创建新树',()=>configure(true,true),code?'primary':'outline'));
+    if(code)content.append(draftLink());
+  }
+  function bookmarks() {
+    const key='ltto.tree.visits.'+(currentUser?.user_id??'guest');
+    let rows=[];
+    try {
+      const list=JSON.parse(safeStorage.getItem(key));
+      if(Array.isArray(list))rows=list.filter(r=>validCode(r?.code)&&typeof r.name==='string');
+    } catch { /* 无可用收藏。 */ }
+    return {rows,save:next=>{safeStorage.setItem(key,JSON.stringify(next));visit()}};
+  }
+  function visit() {
+    dialog('去串门','<form class="form" id="visit-form">'+
+      '<label>朋友的邀请链接或邀请码<input id="visit-code" placeholder="粘贴链接或 12 位邀请码" maxlength="512" required autocomplete="off" autocapitalize="none" spellcheck="false"></label>'+
+      '<button type="submit" class="primary">去看看</button></form>');
+    submit($('visit-form'),()=>{
+      let value=$('visit-code').value.trim();
+      if(!validCode(value)) {
+        let url;
+        try {url=new URL(value,location.origin)} catch { /* 下方统一提示。 */ }
+        value=url?.origin===location.origin&&url.pathname.match(/^\/t\/([\w-]{12})\/?$/)?.[1];
+      }
+      if(!validCode(value))throw Error('请粘贴本站的圣诞树链接，或输入完整的 12 位邀请码。');
+      location.assign('/t/'+value);
+    });
+    const {rows,save}=bookmarks();
+    if(visitor()&&!rows.some(r=>r.code===code)) {
+      const {name,scene}=tree;
+      content.append(button('收藏这棵树',()=>save([{code,name,scene},...rows])));
+    }
+    const box=document.createElement('div');box.id='bookmarks';content.append(box);
+    note('收藏只保存在当前浏览器，游客与各账号分开。');
+    for(const row of rows) {
+      const line=document.createElement('div');line.className='visit-row';
+      const remove=button('取消收藏',()=>save(rows.filter(r=>r.code!==row.code)),'plain');
+      line.append(treeLink(row,row.code===code?'正在访问':'我的收藏'),remove);
+      box.append(line);
+    }
+    api('/featured').then(row=>{
+      if(box.isConnected&&row&&validCode(row.code)&&row.code!==code&&!rows.some(r=>r.code===row.code)) {
+        box.prepend(treeLink(row,'博主的圣诞树'));
+      }
+    }).catch(()=>{}); // 入口暂不可用时仍能使用邀请码与收藏。
+  }
+  function sendWish() {
+    if(needsLogin())return auth(()=>{close();sendWish()});
+    if(!tree.accepting)return guard(mine);
+    choose('letter');
+    if(active)compose();
   }
   function settings() {
     dialog('我的树与设置','<div class="group" id="settings-actions"></div>');
     const actions=$('settings-actions');
     actions.append(button('我的圣诞树',()=>guard(mine)),button('保存纪念图',()=>{$('camera').click()}));
+    if(code)actions.append(draftLink());
+    actions.append(button('去串门',visit));
+    if(visitor())actions.append(button('分享这棵树',invite));
     if(tree.owner) {
       actions.append(button('树的设置',()=>configure()),button(tree.seed?'收起自动装饰':'恢复自动装饰',e=>guard(async()=>{
         await change({seed:tree.seed?0:1});close();
@@ -545,9 +709,14 @@
     const field=check.firstChild;field.checked=document.documentElement.hasAttribute('data-still');
     field.onchange=()=>{safeStorage.setItem(STILL,field.checked?'1':'0');applyStill()};
     content.append(check);
-    note('点树顶星星可以唤来雪橇。自动装饰只布置空树枝，带小红点的是大家亲手挂的。');
-    if(tree.code)note(tree.owner?'你可以在心愿簿里调整位置或取下挂件。':'你正在看朋友的树。');
-    else note('本机草稿只保存在这个浏览器里，点「邀请朋友」即可保存到账号。');
+    note('点树顶星星可以唤来雪橇，点天空看彩蛋，点树下让小狗走过去。带小红点的挂件是大家亲手挂的。');
+    if(tree.code)note((tree.owner?'这是你的云端树。可以在心愿簿里调整或取下挂件。':'你正在访问'+(tree.featured?'博主':'朋友')+'的树。')+
+      (!tree.accepting?'已暂停收件。':tree.members_only?'登录后能送祝福。':'不用登录就能送祝福。'));
+    else note('草稿只保存在这个浏览器里。生成邀请链接后，才能从其他设备打开。');
+    if(isLoggedIn()) {
+      note('博客账号 · '+currentUser.username);
+      content.append(button('退出登录',()=>{clearUserSession();updateAuthUI()},'plain'));
+    } else content.append(button('登录博客',()=>auth(code?close:mine),'plain'));
     if(tree.owner)content.append(button(tree.code?'删除这棵树':'清空本机草稿',()=>{
       dialog(tree.code?'删除这棵树？':'清空本机草稿？');
       note('树上的挂件、照片和心愿都会被永久删除。');
@@ -558,7 +727,9 @@
     },'plain danger'));
   }
   $('settings').onclick=settings;
-  $('share').onclick=invite;
+  $('identity').onclick=()=>visitor()?settings():guard(mine);
+  $('visit').onclick=visit;
+  $('share').onclick=()=>visitor()?sendWish():invite();
 
   function missing(e) {
     unavailable=true;
@@ -570,6 +741,8 @@
     loadUserSession();draftSlot=draftKey();applyStill();
     document.addEventListener('auth-changed',()=>{
       session++;version++;tempScene=null;
+      document.querySelector('dialog.tw-workshop[open]')?.close();
+      TreePuppy.close();
       if(!code) {
         if(draftSlot!==draftKey())location.reload();
         return;
@@ -579,7 +752,22 @@
       $('world').inert=true;
       reloadTree().catch(missing);
     });
-    if(!code){draft();render(true);return}
+    if(!code) {
+      // 只有从实验室直接进入时优先打开主树。显式打开草稿、访问邀请链接均不跳转。
+      if(isLoggedIn()&&!new URLSearchParams(location.search).has('draft')) {
+        $('world').inert=true;
+        try {
+          const list=await api();
+          if(list.length) {location.replace(list[0].path);return}
+        } catch(e) {
+          if(e.message==='请先登录。') {
+            clearUserSession();draftSlot=draftKey();
+            notice('登录已失效，请重新登录查看自己的树。');
+          } else notice('暂时无法打开云端树，先显示本机草稿。');
+        } finally {$('world').inert=false}
+      }
+      draft();render(true);return;
+    }
     tree.owner=tree.accepting=false;
     $('world').inert=true;
     await reloadTree();

@@ -4,6 +4,7 @@ from collections import OrderedDict
 import hashlib
 from io import BytesIO
 from math import sqrt
+import os
 from pathlib import Path
 import re
 import secrets
@@ -18,10 +19,13 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from backend.auth import get_current_user
-from backend.models import UserModel, WishItemModel, WishTreeModel, begin_serialized_write, get_db
+from backend.models import (
+    UserModel, WishItemModel, WishItemWithdrawalModel, WishTreeMembersOnlyModel,
+    WishTreeModel, WishTreePreferencesModel, begin_serialized_write, get_db,
+)
 from backend.schemas import (
     HttpResponseSchema, ItemPosition, MAX_TREE_IMAGE_BYTES, MAX_TREE_ITEMS,
-    TreeCreateInput, TreeItemInput, TreeOpenInput, TreeSettings,
+    TreeCreateInput, TreeItemInput, TreeOpenInput, TreeSettings, TreeWithdrawInput,
 )
 
 
@@ -30,6 +34,8 @@ PAGE = Path(__file__).resolve().parents[1] / "frontend" / "games" / "tree" / "in
 CODE = re.compile(r"[a-zA-Z0-9_-]{12}")
 MAX_TREES_PER_OWNER = 24
 MAX_IMAGE_SIDE = 384
+BLOG_OWNER_USERNAME = os.getenv("BLOG_OWNER_USERNAME", "").strip()
+TREE_OPTIONS = {"primary", "featured", "members_only"}
 NO_STORE = {"Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer"}
 _buckets = OrderedDict()
 _bucket_lock = threading.Lock()
@@ -174,7 +180,59 @@ def _check_accepting(db, code, user_id):
     owner = user_id == tree.owner_id
     if not tree.accepting and not owner:
         raise HTTPException(403, "树主暂停了新挂件。")
+    if user_id is None and db.get(WishTreeMembersOnlyModel, code):
+        raise HTTPException(401, "树主设置了登录后才能添加挂件。")
     return owner
+
+
+def _can_feature(user):
+    return bool(BLOG_OWNER_USERNAME and user.username == BLOG_OWNER_USERNAME)
+
+
+def _featured_tree(db):
+    # 每次按当前博主身份校验，未配置博主、未主动展示或已删除时都不公开。
+    if not BLOG_OWNER_USERNAME:
+        return None
+    prefs = WishTreePreferencesModel
+    return (db.query(WishTreeModel)
+            .join(prefs, prefs.featured_code == WishTreeModel.code)
+            .join(UserModel, UserModel.id == prefs.owner_id)
+            .filter(UserModel.username == BLOG_OWNER_USERNAME, WishTreeModel.owner_id == prefs.owner_id)
+            .one_or_none())
+
+
+def _owner_choices(db, user):
+    prefs = db.get(WishTreePreferencesModel, user.id)
+    primary = prefs and prefs.primary_code
+    if not primary:
+        # 旧账号或主树已删除时回到最早一棵。读取列表不写库。
+        primary = (db.query(WishTreeModel.code).filter_by(owner_id=user.id)
+                   .order_by(WishTreeModel.created_at, WishTreeModel.code).limit(1).scalar())
+    return primary, prefs.featured_code if prefs and _can_feature(user) else None
+
+
+def _set_options(db, tree, user, data):
+    # 只在已核验归属的写事务内调用。未提及的选项保持不变。
+    if "members_only" in data.model_fields_set:
+        rule = db.get(WishTreeMembersOnlyModel, tree.code)
+        if data.members_only and not rule:
+            db.add(WishTreeMembersOnlyModel(tree_code=tree.code))
+        elif not data.members_only and rule:
+            db.delete(rule)
+    if data.primary or "featured" in data.model_fields_set:
+        if data.featured and not _can_feature(user):
+            raise HTTPException(403, "只有博主可以在站内展示圣诞树。")
+        prefs = db.get(WishTreePreferencesModel, user.id)
+        if not prefs and (data.primary or data.featured):
+            prefs = WishTreePreferencesModel(owner_id=user.id)
+            db.add(prefs)
+        if data.primary:
+            prefs.primary_code = tree.code
+        if data.featured:
+            prefs.featured_code = tree.code
+        elif "featured" in data.model_fields_set and prefs and prefs.featured_code == tree.code:
+            prefs.featured_code = None
+    db.flush()
 
 
 def _check_item_capacity(count):
@@ -243,9 +301,11 @@ def _describe_item(row, owner, now):
     locked = bool(row.unlock_at and row.unlock_at > now)
     can_open = not row.private or owner
     visible = can_open and not locked
+    nickname = row.nickname if can_open else "朋友"
     return {
         "id": row.id, "kind": row.kind, **row.position,
-        "created_at": row.created_at, "nickname": row.nickname, "anonymous": row.anonymous,
+        "created_at": row.created_at, "nickname": "匿名" if row.anonymous else nickname,
+        "anonymous": row.anonymous,
         "private": row.private, "unlock_at": row.unlock_at, "locked": locked, "can_open": can_open,
         "image": f"{ROOT}/{row.tree_code}/items/{row.id}/image" if row.has_image else None,
         "has_message": row.has_message, "has_gift": row.has_gift, "has_question": bool(row.question),
@@ -254,19 +314,28 @@ def _describe_item(row, owner, now):
     }
 
 
-def _describe_tree(tree, owner):
+def _describe_tree(tree, user, members_only, primary, featured):
+    owner = bool(user and user.id == tree.owner_id)
     return {
         "code": tree.code, "path": f"/t/{tree.code}", "name": tree.name,
         "scene": tree.scene, "seed": tree.seed, "invitation": tree.invitation,
         "accepting": tree.accepting, "owner": owner, "created_at": tree.created_at, "now": _now(),
+        "authenticated": bool(user), "members_only": members_only,
+        "primary": owner and tree.code == primary, "featured": tree.code == featured,
+        "can_feature": owner and _can_feature(user),
     }
 
 
 def _full_tree(db, tree, user):
-    owner = bool(user and user.id == tree.owner_id)
-    data = _describe_tree(tree, owner)
+    if user and user.id == tree.owner_id:
+        primary, featured = _owner_choices(db, user)
+    else:
+        shown = _featured_tree(db)
+        primary, featured = None, shown and shown.code
+    members_only = bool(db.get(WishTreeMembersOnlyModel, tree.code))
+    data = _describe_tree(tree, user, members_only, primary, featured)
     items = db.query(WishItemModel).filter_by(tree_code=tree.code).order_by(WishItemModel.created_at)
-    data["items"] = [_describe_item(item, owner, data["now"]) for item in items]
+    data["items"] = [_describe_item(item, data["owner"], data["now"]) for item in items]
     return _ok(data)
 
 
@@ -279,10 +348,23 @@ def tree_page(code: str):
 
 @router.get(ROOT)
 def list_trees(user: UserModel = Depends(_logged_in), db: Session = Depends(get_db)):
-    trees = (db.query(WishTreeModel, func.count(WishItemModel.id))
-             .outerjoin(WishItemModel).filter(WishTreeModel.owner_id == user.id)
-             .group_by(WishTreeModel.code).order_by(WishTreeModel.created_at.desc()))
-    return _ok([{**_describe_tree(tree, True), "count": count} for tree, count in trees])
+    primary, featured = _owner_choices(db, user)
+    trees = (db.query(WishTreeModel, WishTreeMembersOnlyModel.tree_code, func.count(WishItemModel.id))
+             .outerjoin(WishTreeMembersOnlyModel, WishTreeMembersOnlyModel.tree_code == WishTreeModel.code)
+             .outerjoin(WishItemModel, WishItemModel.tree_code == WishTreeModel.code)
+             .filter(WishTreeModel.owner_id == user.id)
+             .group_by(WishTreeModel.code)
+             .order_by((WishTreeModel.code == primary).desc(), WishTreeModel.created_at.desc()))
+    return _ok([{**_describe_tree(tree, user, bool(rule), primary, featured), "count": count}
+                for tree, rule, count in trees])
+
+
+@router.get(ROOT + "/featured")
+def featured_tree(db: Session = Depends(get_db)):
+    tree = _featured_tree(db)
+    if not tree:
+        return _ok()
+    return _ok({"code": tree.code, "path": f"/t/{tree.code}", "name": tree.name, "scene": tree.scene})
 
 
 @router.post(ROOT)
@@ -292,6 +374,8 @@ def create_tree(
     db: Session = Depends(get_db),
 ):
     _limit(request, "create", 8)
+    if data.featured and not _can_feature(user):
+        raise HTTPException(403, "只有博主可以在站内展示圣诞树。")
     owner_id = user.id
     _check_owner_capacity(db, owner_id)
     db.rollback()  # 处理图片及批量布局时释放连接，实际写入前再查一次。
@@ -308,13 +392,14 @@ def create_tree(
             break
     else:
         raise HTTPException(503, "暂时无法生成邀请链接，请重试。")
-    tree = WishTreeModel(code=code, owner_id=owner_id, created_at=_now(), **data.model_dump(exclude={"items"}))
+    fields = data.model_dump(exclude=TREE_OPTIONS | {"items"})
+    tree = WishTreeModel(code=code, owner_id=owner_id, created_at=_now(), **fields)
     db.add(tree)
     db.flush()
     for item in items:
         item.tree_code = code
     db.add_all(items)
-    db.flush()
+    _set_options(db, tree, user, data)
     result = _full_tree(db, tree, user)
     db.commit()
     return result
@@ -332,8 +417,9 @@ def set_tree(
 ):
     begin_serialized_write(db)
     tree = _tree(db, code, user)
-    for field, value in data.model_dump(exclude_unset=True).items():
+    for field, value in data.model_dump(exclude_unset=True, exclude=TREE_OPTIONS).items():
         setattr(tree, field, value)
+    _set_options(db, tree, user, data)
     result = _full_tree(db, tree, user)
     db.commit()
     return result
@@ -362,14 +448,38 @@ def add_item(
     begin_serialized_write(db)
     # 同时选中一根树枝时，第二位只挪动自己的挂件。锁内只读取坐标。
     owner = _check_accepting(db, code, user_id)
+    if not owner and "private" not in data.model_fields_set and (item.has_message or item.has_gift):
+        item.private = True
     occupied = [position for position, in positions]
     _check_item_capacity(len(occupied))
     item.position = _free_position(item.position, occupied)
     item.tree_code = code
     db.add(item)
     result = _describe_item(item, owner, _now())
+    if not owner:
+        # 随机凭据只交给提交者一次，撤回不授予查看或其他管理权限。
+        token = secrets.token_urlsafe(32)
+        db.flush()
+        db.add(WishItemWithdrawalModel(item_id=item.id, digest=hashlib.sha256(token.encode()).digest()))
+        result["undo_token"] = token
     db.commit()
     return _ok(result)
+
+
+@router.post(ROOT + "/{code}/items/{item_id}/withdraw")
+def withdraw_item(
+    code: str, item_id: str, request: Request,
+    data: TreeWithdrawInput = Depends(_body(TreeWithdrawInput)), db: Session = Depends(get_db),
+):
+    _limit(request, "withdraw", 30)
+    begin_serialized_write(db)
+    item = _item(db, code, item_id)
+    receipt = db.get(WishItemWithdrawalModel, item_id)
+    if not receipt or not secrets.compare_digest(receipt.digest, hashlib.sha256(data.token.encode()).digest()):
+        raise HTTPException(403, "无法撤回，请用送出挂件时的浏览器重试。")
+    db.delete(item)
+    db.commit()
+    return _ok()
 
 
 @router.patch(ROOT + "/{code}/items/{item_id}")
