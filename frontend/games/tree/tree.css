@@ -72,17 +72,39 @@ i[data-i] svg { width:1.25em; height:1.25em; pointer-events:none }
 #placement .charm { filter:drop-shadow(0 0 6px var(--gold)); outline:2px dashed var(--ivory); outline-offset:5px; border-radius:50%; background:#ffe7a222; pointer-events:none }
 #hint { position:absolute; left:50%; bottom:3%; translate:-50% 0; background:var(--glass); color:var(--ivory); padding:.55em 1em; border-radius:24px; white-space:nowrap; pointer-events:none }
 body.placing :is(.ground,.quick,.secret,#heading) { visibility:hidden }
-#shelf,#sheet { background:radial-gradient(ellipse at 50% 24%,var(--panel),transparent 76%),var(--paper); color:var(--ink); color-scheme:light }
+#shelf,#sheet,#resume-edit { background:radial-gradient(ellipse at 50% 24%,var(--panel),transparent 76%),var(--paper); color:var(--ink); color-scheme:light }
 #shelf { position:relative; overflow:auto; min-height:0; box-shadow:-12px 0 30px #0002; scrollbar-width:thin; scrollbar-color:var(--line) transparent }
 :root[data-tone=dark] #shelf { background:linear-gradient(#633b1214,#3417051f),radial-gradient(ellipse at 50% 24%,var(--panel),transparent 74%),var(--paper) }
 #palette,#editor { padding:clamp(22px,4.3vh,68px) var(--gutter) clamp(20px,3.4vh,48px); display:flex; flex-direction:column; min-height:100% }
 #palette { gap:clamp(12px,2.15vh,32px); padding-top:clamp(12px,2.2vh,30px) }
-.tree-access { display:flex; align-items:center; justify-content:space-between; gap:6px; border-bottom:1px dashed var(--line); padding-bottom:7px }
+.tree-access { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; }
 .tree-access button { min-height:36px; padding-inline:6px; border-radius:8px; color:var(--accent); font-size:15px; font-weight:600 }
 .tree-access button:hover { background:var(--soft) }
 .tree-access #identity { min-width:0; justify-content:flex-start; text-align:left }
 .tree-access #visit { flex:none }
 .tree-access #visit i { font-size:13px }
+.tree-access #host-tree {
+  width:100%; min-height:46px; padding:6px 14px; gap:10px;
+  background:var(--warm); color:var(--on-accent); font-size:17px; letter-spacing:.04em;
+  border:1px solid transparent; border-radius:10px;
+}
+#host-tree i { font-size:14px; transition:transform .18s }
+.tree-access #host-tree:hover { background:color-mix(in srgb,var(--warm) 86%,black) }
+#host-tree:hover i { transform:translateX(3px) }
+.tree-access #host-tree[data-role=return] { background:var(--accent) }
+.tree-access #host-tree[data-role=return]:hover { background:color-mix(in srgb,var(--accent) 86%,black) }
+.tree-access #new-tree {
+  flex:1 0 auto; padding:6px 10px; min-height:46px; border:1px solid var(--accent);
+  color:var(--accent); background:var(--panel); border-radius:10px;
+}
+.tree-access #new-tree:hover { background:var(--soft) }
+#new-tree:not([hidden]) + #host-tree { flex:2 0 auto; width:auto; font-size:15px; gap:5px; padding-inline:8px; letter-spacing:0 }
+#new-tree:not([hidden]) + #host-tree svg { width:22px }
+#new-tree:not([hidden]) + #host-tree i { display:none }
+.tree-access:has(#new-tree:not([hidden])) #identity { flex:1 0 65% }
+.tree-source { padding:12px; background:var(--soft); border-radius:12px; line-height:1.6; overflow-wrap:anywhere }
+.tree-source small { display:block; color:var(--muted); font-size:14px }
+#sheet .showcase-option { padding:10px 12px; border-radius:10px; background:var(--soft); color:var(--accent); font-weight:600 }
 #sheet .visit-row { display:flex; gap:8px; align-items:center }
 #sheet .visit-row .entry { flex:1 }
 #sheet .visit-row .plain { flex:none; font-size:14px; padding-inline:8px }
@@ -130,8 +152,8 @@ footer button { min-height:clamp(46px,6vh,64px) !important; white-space:nowrap }
 .adjust input { width:100%; min-width:0; height:26px }
 #cancel { padding:8px; border-radius:10px }
 #notice, .toast { position:fixed; z-index:8; bottom:12%; left:50%; translate:-50% 0; padding:.65em 1.3em; border-radius:1.4em; box-shadow:0 4px 22px #0003; width:max-content; max-width:90%; text-align:center; background:var(--night); color:var(--ivory); pointer-events:none }
-#sheet { padding:24px 28px 28px; width:min(460px,94vw); border:none; max-height:89vh; max-height:89dvh; border-radius:20px; box-shadow:0 20px 80px #0005; overflow:auto; scrollbar-width:thin; overflow-wrap:anywhere }
-#sheet::backdrop { background:rgb(4 21 36 / 60%); backdrop-filter:blur(5px) }
+#sheet,#resume-edit { padding:24px 28px 28px; width:min(460px,94vw); border:none; max-height:89vh; max-height:89dvh; border-radius:20px; box-shadow:0 20px 80px #0005; overflow:auto; scrollbar-width:thin; overflow-wrap:anywhere }
+#sheet::backdrop,#resume-edit::backdrop { background:rgb(4 21 36 / 60%); backdrop-filter:blur(5px) }
 #sheet .modal-top { padding-bottom:16px; margin-bottom:20px; border-bottom:1px dashed var(--line) }
 #sheet h2 { font-size:24px; line-height:1.25 }
 #close { border-radius:50%; width:34px; height:34px; margin-right:-6px; flex:none }

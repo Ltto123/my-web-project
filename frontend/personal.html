@@ -17,7 +17,7 @@
     <script src="vendor/katex/katex.min.js?v=0.16.21"></script>
     <script src="vendor/marked.umd.js?v=18.0.11"></script>
   <link rel="stylesheet" href="utopia.css?v=20261213b" />
-    <link rel="stylesheet" href="studio.css?v=20261215c" />
+    <link rel="stylesheet" href="studio.css?v=20261215d" />
       <link rel="stylesheet" href="seasons.css?v=20261213" />
     <link rel="stylesheet" href="season-hero.css?v=20261213b" />
     <link rel="stylesheet" href="appearance.css?v=20261213" />
@@ -84,11 +84,17 @@
       </section>
         <div class="studio-toolbar">
           <div><span class="studio-eyebrow">THE EVERYDAY ARCHIVE</span><h2>片刻，也值得收藏。</h2></div>
-          <a id="featured-tree" hidden referrerpolicy="no-referrer">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 6 9h3l-5 5h4l-5 5h18l-5-5h4l-5-5h3L12 2ZM12 19v4"/></svg>
-            去博主的圣诞树 <span aria-hidden="true">→</span>
-          </a>
-          <button type="button" class="studio-primary hidden" data-owner-only data-open-studio="#publish-section" data-studio-title="记下这一刻。" data-studio-eyebrow="A NEW FRAGMENT" aria-haspopup="dialog" data-plain="发布动态">写一则手记 ↗</button>
+          <span class="personal-actions">
+            <a id="featured-tree" hidden referrerpolicy="no-referrer">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 6 9h3l-5 5h4l-5 5h18l-5-5h4l-5-5h3L12 2ZM12 19v4"/></svg>
+              去博主的圣诞树 <span aria-hidden="true">→</span>
+            </a>
+            <a id="manage-tree" class="reading-btn hidden" data-owner-only href="games/tree/index.html?showcase=1">
+              <span class="tree-show-label">展示我的圣诞树</span>
+              <span class="tree-manage-label">管理圣诞树</span>
+            </a>
+            <button type="button" class="studio-primary hidden" data-owner-only data-open-studio="#publish-section" data-studio-title="记下这一刻。" data-studio-eyebrow="A NEW FRAGMENT" aria-haspopup="dialog" data-plain="发布动态">写一则手记 ↗</button>
+          </span>
         </div>
       </div>
 

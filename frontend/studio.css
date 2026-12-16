@@ -18,6 +18,15 @@
 #featured-tree:hover { text-decoration:underline; }
 #featured-tree:focus-visible { outline:3px solid var(--c-primary); outline-offset:3px; }
 #featured-tree:active { transform:scale(.97); }
+.personal-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem; max-width:100%; }
+.personal-actions:has(#featured-tree[hidden] + #manage-tree.hidden),
+#featured-tree[hidden] + #manage-tree .tree-manage-label,
+#featured-tree:not([hidden]) + #manage-tree .tree-show-label { display:none; }
+@media (max-width:540px) {
+  .personal-actions { width:100%; gap:.5rem; }
+  .personal-actions #featured-tree { flex-basis:100%; }
+  .utopia-site .reading-heading .personal-actions :is(.reading-btn,.studio-primary) { flex:1 0 auto; padding-inline:.5rem; }
+}
 .lab-collection:has([data-game-card="tree"][hidden]) #featured-tree:not([hidden]) { display:none; }
 .studio-owner-action { display:flex; justify-content:flex-end; margin:0 0 30px; }
 .utopia-inner .inner-intro { padding:55px 0 42px; margin-bottom:36px; }
