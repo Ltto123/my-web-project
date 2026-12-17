@@ -50,6 +50,7 @@ async (page) => {
     check(await page.locator('main').evaluate(node => node.inert), 'background not inert');
     await page.locator('#modal-like-btn').click();
     await page.waitForSelector('#auth-modal:not(.hidden)');
+    await page.locator('#auth-tab-login').click();
     await page.locator('#login-username').fill(username);
     await page.locator('#login-password').fill(password);
     await page.locator('#login-form button[type=submit]').click();
@@ -61,10 +62,15 @@ async (page) => {
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.querySelector('body > .custom-modal-overlay'));
     check(!(await page.locator('main').evaluate(node => node.inert)), 'background stayed inert');
-    await page.locator('#theme-btn').click();
+    const toggleTone = async () => {
+      await page.locator('#appearance-btn').click();
+      await page.locator('[data-tone-button]').click();
+      await page.locator('.appearance-done').click();
+    };
+    await toggleTone();
     check(await page.locator('body').evaluate(node => node.classList.contains('dark-theme')), 'theme toggle failed');
     await page.screenshot({path:'C:/Users/dudu1/my-project/.tmp/blog-audit/mobile-dark.png',fullPage:true});
-    await page.locator('#theme-btn').click();
+    await toggleTone();
     await page.locator('#logout-btn').click();
     await page.locator('#search-input').fill('把知识连起来');
     await page.waitForFunction(() => document.querySelectorAll('.card-open-btn').length === 1 && document.querySelector('.card-open-btn').textContent.includes('把知识连起来'));

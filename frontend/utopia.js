@@ -138,7 +138,7 @@
   else window.addEventListener('resize',resizeCanvas,{passive:true});
 
   document.querySelector('#garden-write-btn')?.addEventListener('click',() => {
-    if (!isLoggedIn()) openAuthModal('login');
+    if (!isLoggedIn()) openAuthModal();
     else GardenUI.openPanel('#publish-section',{title:'让一个念头，落在纸上。',eyebrow:'A NEW FIELD NOTE'});
   });
   document.addEventListener('auth-changed',() => {

@@ -68,60 +68,73 @@ function decodeJwtPayload(token) {
   }
 }
 
+// 站点短会话仍沿用原有令牌。访客的长期设备凭据由浏览器保管，脚本只读身份标记。
+function sessionFields(user) {
+  return { token:user.token, user_id:user.user_id, username:user.username,
+    is_guest:user.is_guest === true, charm:typeof user.charm === 'string' ? user.charm : '' };
+}
+
 function loadUserSession() {
   currentUser = null;
   if (logoutTimer) clearTimeout(logoutTimer);
   logoutTimer = null;
   try {
-    const raw = safeStorage.getItem(USER_STORAGE_KEY);
-    if (raw) {
-      const data = JSON.parse(raw);
-      if (data && typeof data.token === "string") {
-        const payload = decodeJwtPayload(data.token);
-        const expiresAt = Number(payload?.exp) * 1000;
-        // Check expiry before restoring session
-        if (!Number.isFinite(expiresAt) || Date.now() >= expiresAt) {
-          safeStorage.removeItem(USER_STORAGE_KEY);
-          return; // token expired, don't restore
-        }
-        currentUser = { token: data.token, user_id: data.user_id, username: data.username };
-        // Set auto-logout timer for the remaining time
-        scheduleAutoLogout(expiresAt);
-      }
+    const data = JSON.parse(safeStorage.getItem(USER_STORAGE_KEY));
+    if (!data || typeof data.token !== 'string') return;
+    const expiresAt = Number(decodeJwtPayload(data.token)?.exp) * 1000;
+    if (!Number.isFinite(expiresAt) || Date.now() >= expiresAt) {
+      if (!data.is_guest) safeStorage.removeItem(USER_STORAGE_KEY);
+      return;
     }
+    currentUser = sessionFields(data);
+    scheduleAutoLogout(expiresAt);
   } catch {
     currentUser = null;
   }
 }
 
+let pendingRestore = null;
+async function restoreUserSession() {
+  const raw = safeStorage.getItem(USER_STORAGE_KEY);
+  if (currentUser || !raw || !window.GuestUI) return;
+  let marker;
+  try { marker = JSON.parse(raw); } catch { return; }
+  if (!marker?.is_guest || !marker.user_id) return;
+  if (pendingRestore?.raw === raw) return pendingRestore.promise;
+  // 同一页只恢复一次，返回较晚的响应不得覆盖用户刚切换的账号。
+  const promise = GuestUI.resume().then(user => {
+    if (raw !== safeStorage.getItem(USER_STORAGE_KEY) || currentUser) return;
+    if (user.user_id === marker.user_id && user.is_guest) saveUserSession(user);
+    else clearUserSession();
+  }).catch(error => {
+    if (raw !== safeStorage.getItem(USER_STORAGE_KEY)) return;
+    if (error.code === 401) clearUserSession();
+    else showToast('暂时没能恢复访客身份，可稍后刷新重试。', 'info');
+  }).finally(() => {
+    if (pendingRestore?.promise === promise) pendingRestore = null;
+  });
+  pendingRestore = { raw, promise };
+  return promise;
+}
+
 function scheduleAutoLogout(expiresAt) {
   if (logoutTimer) clearTimeout(logoutTimer);
   if (!expiresAt) return;
-  const delay = expiresAt - Date.now();
-  if (delay <= 0) {
-    clearUserSession();
+  const token = currentUser?.token;
+  logoutTimer = setTimeout(async () => {
+    if (token !== currentUser?.token) return;
+    if (expiresAt > Date.now()) return scheduleAutoLogout(expiresAt);
+    loadUserSession();
+    await restoreUserSession();
     updateAuthUI();
-    return;
-  }
-  logoutTimer = setTimeout(() => {
-    clearUserSession();
-    updateAuthUI();
-    showToast("登录已过期，请重新登录。", "info");
-  }, delay);
+    if (!currentUser) showToast("登录已过期，请重新登录。", "info");
+  }, Math.min(2147483647, Math.max(0, expiresAt - Date.now())));
 }
 
 function saveUserSession(user) {
-  // Decode JWT to extract expiry time
-  const payload = decodeJwtPayload(user.token);
-  const expiresAt = payload && payload.exp ? payload.exp * 1000 : null; // JWT exp is in seconds
-
-  currentUser = { token: user.token, user_id: user.user_id, username: user.username };
-  safeStorage.setItem(USER_STORAGE_KEY, JSON.stringify({
-    token: user.token,
-    user_id: user.user_id,
-    username: user.username,
-    expires_at: expiresAt,
-  }));
+  const expiresAt = Number(decodeJwtPayload(user.token)?.exp) * 1000;
+  currentUser = sessionFields(user);
+  safeStorage.setItem(USER_STORAGE_KEY, JSON.stringify({ ...currentUser, expires_at: expiresAt }));
   scheduleAutoLogout(expiresAt);
 }
 
@@ -149,118 +162,91 @@ function getAuthHeaders() {
 /* ===================================================================
    D. 认证弹窗 UI
    =================================================================== */
-function openAuthModal(tab) {
+let authView = 0;
+
+function openAuthModal(tab = "register") {
   const modal = document.querySelector("#auth-modal");
-  if (modal) modal.classList.remove("hidden");
-  switchAuthTab(tab || "login");
+  if (!modal || isLoggedIn()) return;
+  modal.classList.remove("hidden");
+  switchAuthTab(tab);
 }
 
-function concealAuthPasswords(clear = false) {
-  document.querySelectorAll("#auth-modal .studio-password").forEach(wrapper => {
-    const input = wrapper.querySelector("input");
-    const toggle = wrapper.querySelector("button");
-    if (!input || !toggle) return;
-    input.type = "password";
-    if (clear) input.value = "";
-    toggle.textContent = "显示";
-    toggle.setAttribute("aria-label", "显示密码");
-    toggle.setAttribute("aria-pressed", "false");
-  });
-}
-
-function closeAuthModal() {
-  concealAuthPasswords(true);
+function closeAuthModal(force = false) {
   const modal = document.querySelector("#auth-modal");
-  if (modal) modal.classList.add("hidden");
+  if (!modal || (force !== true && modal.querySelector(".auth-modal-content")?.inert)) return;
+  authView++;
+  modal.classList.add("hidden");
+  modal.querySelectorAll("form").forEach(form => form.reset());
   clearAuthErrors();
+  maskAuthFields();
+}
+
+function maskAuthFields() {
+  const password = document.querySelector("#login-password");
+  if (password) {
+    password.value = "";
+    password.type = "password";
+    const toggle = password.parentElement.querySelector(".studio-password-toggle");
+    if (toggle) {
+      toggle.textContent = "显示";
+      toggle.setAttribute("aria-label", "显示密码");
+      toggle.setAttribute("aria-pressed", "false");
+    }
+  }
+  const code = document.querySelector("#transfer-code");
+  if (code) code.value = "";
 }
 
 function switchAuthTab(tab) {
-  concealAuthPasswords();
+  authView++;
+  maskAuthFields();
   const heading = document.querySelector('#auth-heading');
   if (heading) {
-    heading.dataset.plain = tab === 'register' ? '注册账号' : '登录';
-    heading.dataset.poetic = tab === 'register' ? '从这里，开始。' : '好久不见。';
+    const titles = { register:['取个名字吧','初次见面。'], login:['欢迎回来','好久不见。'], transfer:['换设备','换一台设备，接着玩。'] };
+    [heading.dataset.plain, heading.dataset.poetic] = titles[tab];
     heading.textContent = globalThis.UIcopy?.plain === false ? heading.dataset.poetic : heading.dataset.plain;
   }
-  const loginForm = document.querySelector("#login-form");
-  const registerForm = document.querySelector("#register-form");
-  const loginTab = document.querySelector("#auth-tab-login");
-  const registerTab = document.querySelector("#auth-tab-register");
-  loginTab?.setAttribute("aria-pressed", String(tab !== "register"));
-  registerTab?.setAttribute("aria-pressed", String(tab === "register"));
-  if (tab === "register") {
-    loginForm?.classList.add("hidden");
-    registerForm?.classList.remove("hidden");
-    loginTab?.classList.remove("active");
-    registerTab?.classList.add("active");
-  } else {
-    loginForm?.classList.remove("hidden");
-    registerForm?.classList.add("hidden");
-    loginTab?.classList.add("active");
-    registerTab?.classList.remove("active");
+  for (const name of ["register", "login", "transfer"]) {
+    const control = document.getElementById("auth-tab-" + name);
+    control.classList.toggle("active", tab === name);
+    control.setAttribute("aria-pressed", String(tab === name));
+    document.getElementById(name + "-form").classList.toggle("hidden", tab !== name);
   }
   clearAuthErrors();
 }
 
 function clearAuthErrors() {
-  ["#login-error", "#register-error"].forEach((sel) => {
-    const el = document.querySelector(sel);
-    if (el) { el.classList.add("hidden"); el.textContent = ""; }
+  document.querySelectorAll("#auth-modal .auth-error").forEach(el => {
+    el.classList.add("hidden");
+    el.textContent = "";
   });
 }
 
-function showAuthError(formType, message) {
-  const el = document.querySelector(formType === "login" ? "#login-error" : "#register-error");
-  if (el) { el.textContent = message; el.classList.remove("hidden"); }
-}
-
-/* ===================================================================
-   E. 登录 / 注册 API 调用
-   =================================================================== */
-async function loginUser(username, password) {
-  const button = document.querySelector('#login-form button[type="submit"]');
-  if (button?.disabled) return;
-  if (button) { button.disabled = true; button.textContent = "正在登录…"; }
+async function submitAuth(tab) {
+  const form = document.getElementById((tab === 'resume' ? 'transfer' : tab) + "-form");
+  const panel = form.closest(".auth-modal-content");
+  if (panel.inert) return;
+  const button = form.querySelector(tab === 'resume' ? '#resume-guest' : '[type="submit"]');
+  const label = button.textContent;
+  const view = authView;
+  clearAuthErrors();
+  panel.inert = form.inert = button.disabled = true;
+  button.textContent = "请稍候…";
   try {
-    const result = await requestJson(`${API_BASE}/api/v1/auth/login`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
-    });
-    if (result.code === 0) {
-      saveUserSession(result.data);
-      updateAuthUI();
-      closeAuthModal();
-    } else {
-      showAuthError("login", result.msg || "登录失败");
-    }
+    const data = await GuestUI.authenticate(tab === "register" ? "guest" : tab, form, () => view === authView);
+    if (!data || view !== authView) return;
+    closeAuthModal(true);
+    updateAuthUI();
+    if (tab === 'register') showToast('你好，' + data.username + (data.charm ? '！你的彩蛋是「' + data.charm + '」' : '！'), 'success');
+    else if (data.is_guest) showToast('欢迎回来，' + data.username + '！', 'success');
   } catch (error) {
-    showAuthError("login", error.message || "网络请求失败");
+    if (view !== authView) return;
+    const box = form.querySelector(".auth-error");
+    box.textContent = error.message || "网络请求失败";
+    box.classList.remove("hidden");
   } finally {
-    if (button) { button.disabled = false; button.textContent = "登录"; }
-  }
-}
-
-async function registerUser(username, password) {
-  const button = document.querySelector('#register-form button[type="submit"]');
-  if (button?.disabled) return;
-  if (button) { button.disabled = true; button.textContent = "正在注册…"; }
-  try {
-    const result = await requestJson(`${API_BASE}/api/v1/auth/register`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
-    });
-    if (result.code === 0) {
-      openAuthModal("login");
-    } else {
-      showAuthError("register", result.msg || "注册失败");
-    }
-  } catch (error) {
-    showAuthError("register", error.message || "网络请求失败");
-  } finally {
-    if (button) { button.disabled = false; button.textContent = "注册"; }
+    panel.inert = form.inert = button.disabled = false;
+    button.textContent = label;
   }
 }
 
@@ -293,10 +279,12 @@ window.addEventListener("storage", (e) => {
 });
 
 async function loadSiteConfig() {
+  const restored = restoreUserSession();
   try {
     const result = await requestJson(`${API_BASE}/api/v1/site-config`);
     if (result.data) ownerUsername = result.data.owner_username || "";
   } catch { /* non-critical */ }
+  await restored;
 }
 
 // 仅个人动态与实验室有此入口。返回历史页面时重新核实博主是否仍展示这棵树。
@@ -392,31 +380,39 @@ function initAuthInteractions() {
   document.querySelector("#auth-modal")?.addEventListener("click", (e) => {
     if (e.target.id === "auth-modal") closeAuthModal();
   });
-  document.querySelector("#auth-tab-login")?.addEventListener("click", () => switchAuthTab("login"));
-  document.querySelector("#auth-tab-register")?.addEventListener("click", () => switchAuthTab("register"));
-  document.querySelector("#logout-btn")?.addEventListener("click", () => {
-    clearUserSession();
-    updateAuthUI();
+  for (const name of ["register", "login", "transfer"]) {
+    document.getElementById("auth-tab-" + name)?.addEventListener("click", () => switchAuthTab(name));
+    document.getElementById(name + "-form")?.addEventListener("submit", e => {
+      e.preventDefault();
+      submitAuth(name);
+    });
+  }
+  document.querySelector("#logout-btn")?.addEventListener("click", () => GuestUI.logout());
+  document.querySelector("#identity-btn")?.addEventListener("click", () => GuestUI.manage(msg => showToast(msg, "success")));
+  document.querySelector("#resume-guest")?.addEventListener("click", () => submitAuth("resume"));
+  if (window.location.hash === '#start' && !safeStorage.getItem(USER_STORAGE_KEY)) openAuthModal();
+  document.addEventListener('auth-changed', () => {
+    if (isLoggedIn() && !document.querySelector('#auth-modal')?.classList.contains('hidden')) closeAuthModal(true);
   });
-  document.querySelector("#login-form")?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    loginUser(
-      document.querySelector("#login-username").value.trim(),
-      document.querySelector("#login-password").value
-    );
-  });
-  document.querySelector("#register-form")?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    registerUser(
-      document.querySelector("#register-username").value.trim(),
-      document.querySelector("#register-password").value
-    );
-  });
+  window.addEventListener('pagehide', () => closeAuthModal(true));
 }
 
 /* ===================================================================
    I. 文件上传
    =================================================================== */
+// 旧请求可能在另一标签页换账号之后返回，不能把刚更新的会话也清掉。
+function handleSessionExpiry(response, result, headers) {
+  const unauthenticated = response.status === 401 ||
+    (result.code === 403 && /^请先登录[。！!]?$/.test(result.msg));
+  if (!unauthenticated || !isLoggedIn() || !response.url || new URL(response.url).origin !== API_BASE ||
+      new Headers(headers).get("Authorization") !== "Bearer " + currentUser.token) return;
+  const previous = currentUser.token;
+  loadUserSession();
+  if (currentUser?.token === previous) clearUserSession();
+  updateAuthUI();
+  if (!isLoggedIn()) showToast("登录已失效，请重新登录。", "info");
+}
+
 async function requestJson(url, options = {}) {
   const { timeout = 20000, signal, ...fetchOptions } = options;
   const controller = new AbortController();
@@ -430,8 +426,11 @@ async function requestJson(url, options = {}) {
     let result;
     try { result = await response.json(); } catch { throw new Error("服务器返回了无法读取的响应，请稍后重试。"); }
     if (!response.ok || result.code !== 0) {
+      handleSessionExpiry(response, result, fetchOptions.headers);
       const detail = Array.isArray(result.detail) ? result.detail.map(item => item.msg).join("；") : result.detail;
-      throw new Error(result.msg || detail || `请求失败（${response.status}）`);
+      const error = new Error(result.msg || detail || `请求失败（${response.status}）`);
+      error.code = result.code || response.status;
+      throw error;
     }
     return result;
   } catch (error) {

@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="study.css?v=20261213b" />
     <link rel="stylesheet" href="playground/play.css?v=20261213b" />
     <link rel="stylesheet" href="paper.css?v=20261213b" />
+    <link rel="stylesheet" href="guest.css?v=20261217c" />
   </head>
   <body class="utopia-site dark-theme utopia-inner" data-page="vocab" data-default-theme="dark">
     <a href="#main-content" class="skip-link">跳转到主内容</a>
@@ -42,6 +43,7 @@
         <button id="appearance-btn" type="button" class="toggle-btn appearance-trigger">外观</button>
         <div id="auth-user-area" class="auth-user-area hidden">
           <span id="auth-welcome" class="auth-welcome"></span>
+          <button type="button" id="identity-btn" aria-haspopup="dialog">我的身份</button>
           <button
             id="logout-btn"
             class="toggle-btn toggle-btn-outline"
@@ -51,16 +53,8 @@
           </button>
         </div>
         <div id="auth-guest-area" class="auth-guest-area">
-          <button
-            id="login-open-btn"
-            class="toggle-btn toggle-btn-outline"
-            type="button"
-          >
-            登录
-          </button>
-          <button id="register-open-btn" class="toggle-btn" type="button">
-            注册
-          </button>
+          <button id="login-open-btn" class="toggle-btn toggle-btn-outline" type="button">登录</button>
+          <button id="register-open-btn" class="toggle-btn" type="button">开始玩</button>
         </div>
         <button id="theme-btn" class="toggle-btn" type="button">
           切换主题
@@ -126,86 +120,16 @@
     <div id="auth-modal" class="auth-modal-overlay hidden">
       <div class="auth-modal-content">
         <button id="auth-modal-close" class="custom-modal-close" type="button" aria-label="关闭登录窗口">×</button>
-        <div class="auth-tabs">
-          <button
-            id="auth-tab-login"
-            class="auth-tab active"
-            type="button"
-            data-tab="login"
-          >
-            登录
-          </button>
-          <button
-            id="auth-tab-register"
-            class="auth-tab"
-            type="button"
-            data-tab="register"
-          >
-            注册
-          </button>
-        </div>
-        <form id="login-form" class="auth-form">
-          <div class="form-field">
-            <label for="login-username">用户名</label>
-            <input
-              type="text"
-              id="login-username" autocomplete="username"
-              placeholder="请输入用户名"
-              required
-              minlength="3"
-              maxlength="20"
-              class="form-input"
-            />
-          </div>
-          <div class="form-field">
-            <label for="login-password">密码</label>
-            <input
-              type="password"
-              id="login-password" autocomplete="current-password"
-              placeholder="请输入密码"
-              required
-              minlength="6"
-              class="form-input"
-            />
-          </div>
-          <p id="login-error" class="auth-error hidden" role="alert"></p>
-          <button type="submit" class="toggle-btn form-submit-btn">登录</button>
-        </form>
-        <form id="register-form" class="auth-form hidden">
-          <div class="form-field">
-            <label for="register-username">用户名</label>
-            <input
-              type="text"
-              id="register-username" autocomplete="username"
-              placeholder="3-20 个字符"
-              required
-              minlength="3"
-              maxlength="20"
-              class="form-input"
-            />
-          </div>
-          <div class="form-field">
-            <label for="register-password">密码</label>
-            <input
-              type="password"
-              id="register-password" autocomplete="new-password"
-              placeholder="至少 6 位"
-              required
-              minlength="6"
-              class="form-input"
-            />
-          </div>
-          <p id="register-error" class="auth-error hidden" role="alert"></p>
-          <button type="submit" class="toggle-btn form-submit-btn">注册</button>
-        </form>
+        <div data-guest-forms></div>
       </div>
     </div>
 
     <script src="vendor/purify.min.js?v=3.4.12"></script>
-    <script src="common.js?v=20261213"></script>
-    <script src="app-shell.js?v=20261213a"></script>
-    <script src="studio.js?v=20261213"></script>
-    <script src="vocab.js?v=20261213"></script>
+    <script src="common.js?v=20261217c"></script>
+    <script src="app-shell.js?v=20261217c"></script>
+    <script src="guest.js?v=20261217d"></script>
+    <script src="studio.js?v=20261217c"></script>
+    <script src="vocab.js?v=20261217c"></script>
   <script src="utopia.js?v=20261213a"></script>
       <script src="appearance.js?v=20261213"></script>
     <script src="season-hero.js?v=20261213"></script>

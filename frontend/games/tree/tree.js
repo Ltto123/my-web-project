@@ -51,7 +51,7 @@
   const path=()=>'/'+tree.code;
   const needsLogin=()=>!tree.owner&&tree.accepting&&tree.members_only&&!tree.authenticated;
   const allowed=()=>tree.owner||tree.accepting&&!needsLogin();
-  const contribution=target=>!target.accepting?'暂停收件':target.members_only?'登录可送':'免登录可送';
+  const contribution=target=>!target.accepting?'暂停收件':target.members_only?'有昵称可送':'人人可送';
   const visitor=()=>tree.code&&!tree.owner;
   // 云端权限由服务端按树主账号判定。本机草稿没有树码，使用博客配置决定是否显示建树入口。
   const canDisplay=()=>tree.code?tree.owner&&tree.can_feature:
@@ -62,7 +62,7 @@
     let label,action;
     if(!tree.code) {
       label=isLoggedIn()?'我的草稿 · 仅存本机':'游客体验 · 仅存本机';
-      action=isLoggedIn()?'查看我的圣诞树':'登录查看我的圣诞树';
+      action=isLoggedIn()?'查看我的圣诞树':'取昵称或找回我的圣诞树';
     } else if(tree.owner) {
       label=(tree.primary?'我的主树':'我的树')+' · '+(tree.featured?'站内展示':contribution(tree));
       action='管理我的圣诞树';
@@ -74,8 +74,8 @@
     who.title=action;who.setAttribute('aria-label',label+'，'+action);
     $('new-tree').hidden=!(tree.code&&tree.owner);
     $('shelf-title').textContent=visitor()?(tree.accepting?'挑一份祝福':'欣赏这棵树'):'我的小挂件';
-    $('share').lastChild.textContent=!tree.code?(isLoggedIn()?'创建云端树':'登录并分享'):
-      tree.owner?'分享这棵树':!tree.accepting?'我的圣诞树':needsLogin()?'登录送祝福':'送一份祝福';
+    $('share').lastChild.textContent=!tree.code?(isLoggedIn()?'创建云端树':'取昵称分享'):
+      tree.owner?'分享这棵树':!tree.accepting?'我的圣诞树':needsLogin()?'取昵称送祝福':'送一份祝福';
     const host=$('host-tree');
     host.hidden=false;
     host.dataset.role=canDisplay()?'manage':tree.featured?'return':'visit';
@@ -144,7 +144,7 @@
       '<label>邀请语（选填）<textarea id="new-intro" maxlength="120" placeholder="想对这位朋友说什么？"></textarea></label>'+
       '<label class="check"><input type="checkbox" id="same-scene" checked>沿用当前场景和自动装饰</label>'+
       '<label class="check"><input type="checkbox" id="new-accept" checked>允许朋友添加挂件</label>'+
-      '<label class="check"><input type="checkbox" id="new-members">只有登录的朋友能添加</label>'+
+      '<label class="check"><input type="checkbox" id="new-members">朋友需先取昵称或登录</label>'+
       '<button type="submit" class="primary">创建新树，开始装饰</button></form>');
     const form=$('new-tree-form');
     const hint=note('新树有独立链接。原树和原链接不变，挂件、照片和心愿都留在原树。');
@@ -267,8 +267,10 @@
   }
   async function reloadTree() {
     if(!code)return;
-    const epoch=++version;
+    const epoch=++version, token=currentUser?.token;
     const data=await api('/'+code);
+    // 同一身份升级后，旧凭据发出的请求可能只查到公开信息，不能因此登出新会话。
+    if(epoch===version&&token!==currentUser?.token&&data.authenticated===false)return reloadTree();
     if(epoch===version)receive(data);
   }
   async function change(fields) {
@@ -505,7 +507,7 @@
     head(o);
     if(o.private&&!tree.owner) {
       note('这是一封写给树主的悄悄话。');
-      if(!isLoggedIn())content.append(button('我是树主，登录拆信',()=>auth(()=>{const same=tree.items.find(i=>i.id===o.id);if(same)read(same)})));
+      if(!isLoggedIn())content.append(button('我是树主，登录拆信',()=>auth(()=>{const same=tree.items.find(i=>i.id===o.id);if(same)read(same)},'login')));
     } else if(o.unlock_at>now()) {
       note(fmt(o.unlock_at)+' 才能打开。').classList.add('center');
       const time=document.createElement('div');time.className='countdown';content.append(time);
@@ -599,24 +601,24 @@
     }
   },$('camera'));
 
-  function auth(next,register=false,sharing=false) {
-    dialog(register?'注册博客账号':'登录博客','<form id="access" class="form">'+
-      '<label>用户名<input id="account" autocomplete="username" required maxlength="20"></label>'+
-      '<label>密码<input id="password" type="password" autocomplete="'+(register?'new-password':'current-password')+'" required></label>'+
-      '<button type="submit" class="primary">'+(register?'注册并登录':'登录')+'</button></form>');
-    note(register?'用户名 3 到 20 字，密码至少 6 位。':needsLogin()?'这棵树只收登录用户的祝福。登录后继续送。':
-      sharing?'使用博客账号登录，确认分享后才会生成邀请链接。':'使用博客账号登录，管理自己的树。');
-    content.append(button(register?'已有账号，去登录':'还没有账号？注册',()=>auth(next,!register,sharing),'plain'));
-    submit($('access'),async()=>{
-      const who=session,previousSession=safeStorage.getItem(USER_STORAGE_KEY);
-      const changed=()=>who!==session||safeStorage.getItem(USER_STORAGE_KEY)!==previousSession;
-      const options={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('account').value.trim(),password:$('password').value})};
-      if(register)await requestJson('/api/v1/auth/register',options);
-      if(changed())return;
-      const {data}=await requestJson('/api/v1/auth/login',options);
-      if(changed())return;
+  function auth(next,mode='guest',sharing=false) {
+    const title=mode==='login'?'登录已有账号':mode==='transfer'?'换设备':'取个昵称吧';
+    dialog(title,GuestUI.accessForm(mode));
+    const access=$('access');
+    GuestUI.bindAccess(access,selected=>auth(next,selected,sharing));
+    if(needsLogin())note('确认身份后，继续给这棵树送祝福。');
+    else if(sharing)note('下一步可以给树起名，确认分享后才会生成链接。');
+    submit(access,async()=>{
+      const who=session;
+      access.inert=true;
+      try {
+        const data=await GuestUI.authenticate(mode,access,()=>access.isConnected&&who===session);
+        if(!data||!access.isConnected||who!==session)return;
+        clean();
+      } finally {
+        access.inert=false;
+      }
       session++;version++;editingCode=null;
-      saveUserSession(data);
       tempScene=null;
       let guest=null;
       // 登录后所有编辑都归当前账号。若已有个人草稿，仅将刚才的访客树交给本次分享。
@@ -632,7 +634,10 @@
           render();
         }
       }
-      if(code)await reloadTree();
+      if(code) {
+        draftSlot=draftKey();
+        await reloadTree();
+      }
       else {
         await loadSiteConfig();
         if(session!==who+1)return;
@@ -643,7 +648,7 @@
   }
   function invite() {
     if(!tree.code) {
-      if(!isLoggedIn())return auth(guest=>configure(true,false,guest),false,true);
+      if(!isLoggedIn())return auth(guest=>configure(true,false,guest),'guest',true);
       return configure(true);
     }
     editingCode=null;
@@ -658,7 +663,7 @@
     $('invite-url').value=url;
     $('invite-url').onclick=()=>$('invite-url').select();
     note('邀请码 '+tree.code+'。拿到链接或邀请码的人都能看树。'+
-      (!tree.accepting?'已暂停收件。':tree.members_only?'登录后可以送祝福。':'无需登录就能送祝福。'));
+      (!tree.accepting?'已暂停收件。':tree.members_only?'取昵称或登录后可以送祝福。':'无需登录就能送祝福。'));
     if(['localhost','127.0.0.1','[::1]'].includes(location.hostname))note('本地预览链接仅在这台电脑上可用。');
     content.append(button('复制链接',async e=>{
       const b=e.currentTarget;
@@ -676,7 +681,7 @@
       '<label>圣诞树的名字<input id="tree-name" maxlength="32" required></label>'+
       '<label>邀请语<textarea id="intro" maxlength="120" placeholder="来我的圣诞树上挂一份祝福吧。"></textarea></label>'+
       '<label class="check"><input id="accept" type="checkbox">允许朋友添加挂件</label>'+
-      '<label class="check"><input id="members" type="checkbox">只有登录的朋友能添加</label>'+
+      '<label class="check"><input id="members" type="checkbox">朋友需先取昵称或登录</label>'+
       (publish||target.code?'<label class="check"><input id="primary" type="checkbox">设为主树，登录后优先打开</label>':'')+
       '<button type="submit" class="primary"></button></form>');
     $('tree-name').value=target.name;$('intro').value=target.invitation;$('accept').checked=target.accepting;
@@ -690,7 +695,7 @@
         '所有访客都能看到这棵树、挂件图片和公开心愿。私信仍只有你能读。'+(target.featured?'':'如已展示其他树，将替换它。'):
         !target.code&&!publish?'本机草稿，分享后以下设置生效。':'有链接的人都能看树和挂件外观。';
       $('rule-note').textContent=audience+(!$('accept').checked?'只有你能添加挂件。':
-        $('members').checked?'朋友需登录才能挂件。':'朋友免登录可挂件。')+
+        $('members').checked?'朋友取昵称或登录后才能挂件。':'朋友免登录可挂件。')+
         (target.featured&&!display?'撤下站内入口后，原链接仍有效。':'')+
         (target.code?'这里的修改会同步到原链接。':'');
       $('config').querySelector('[type=submit]').textContent=display&&!target.featured?
@@ -842,7 +847,7 @@
     selectDisplay(await api(),guest);
   }
   function selectDisplay(rows,guest=null) {
-    if(!isLoggedIn())return auth(afterHostLogin);
+    if(!isLoggedIn())return auth(afterHostLogin,'login');
     if(rows.some(r=>r.can_feature)) {
       displayOwner=currentUser.user_id;
       identity();
@@ -885,7 +890,7 @@
     dialog('博主还没有展示圣诞树');
     note('等博主选好一棵树，就能从这里去送祝福。现在可以先装饰自己的树，或用邀请码去朋友家。');
     content.append(button('去朋友家串门',visit,'primary'),button('返回当前的树',close));
-    if(!isLoggedIn())content.append(button('我是博主，登录展示',()=>auth(afterHostLogin),'plain'));
+    if(!isLoggedIn())content.append(button('我是博主，登录展示',()=>auth(afterHostLogin,'login'),'plain'));
   }
   $('host-tree').onclick=()=>guard(openHostTree,$('host-tree'));
   function settings() {
@@ -909,12 +914,13 @@
     content.append(check);
     note('点树顶星星可以唤来雪橇，点天空看彩蛋，点树下让小狗走过去。带小红点的挂件是大家亲手挂的。');
     if(tree.code)note((tree.owner?'这是你的云端树。可以在心愿簿里调整或取下挂件。':'你正在访问'+(tree.featured?'博主':'朋友')+'的树。')+
-      (!tree.accepting?'已暂停收件。':tree.members_only?'登录后能送祝福。':'不用登录就能送祝福。'));
+      (!tree.accepting?'已暂停收件。':tree.members_only?'取昵称或登录后能送祝福。':'不用登录就能送祝福。'));
     else note('草稿只保存在这个浏览器里。生成邀请链接后，才能从其他设备打开。');
     if(isLoggedIn()) {
-      note('博客账号 · '+currentUser.username);
-      content.append(button('退出登录',()=>{clearUserSession();updateAuthUI()},'plain'));
-    } else content.append(button('登录博客',()=>auth(code?close:mine),'plain'));
+      note('当前身份 · '+currentUser.username);
+      content.append(button('我的身份',()=>{close();GuestUI.manage(notice)}));
+      content.append(button('退出当前身份',()=>guard(()=>GuestUI.logout()),'plain'));
+    } else content.append(button('取昵称或登录',()=>auth(code?close:mine),'plain'));
     if(tree.owner)content.append(button(tree.code?'删除这棵树':'清空本机草稿',()=>{
       dialog(tree.code?'删除这棵树？':'清空本机草稿？');
       if(tree.code)content.append(sourceCard());
@@ -937,40 +943,52 @@
     content.append(button('重试',()=>location.reload(),'primary'),button('去装饰自己的树',()=>location.assign('/games/tree/index.html')));
   }
   async function init() {
-    loadUserSession();draftSlot=draftKey();applyStill();
+    window.addEventListener('pagehide',()=>{
+      editingCode=null;
+      if($('access')){sheet.close();clean()}
+    });
+    $('world').inert=true;
+    loadUserSession();applyStill();
     document.addEventListener('auth-changed',()=>{
+      // 恢复本机身份时还没有读取草稿。升级账号只换凭据，保留原树、信件和编辑状态。
+      if(!draftSlot)return;
+      const nextSlot=draftKey();
+      if(draftSlot===nextSlot){identity();return}
       session++;version++;tempScene=null;editingCode=null;
       guestDraft=null;displayOwner=null;
       if($('resume-edit').open)$('resume-edit').close('cancel');
       document.querySelector('dialog.tw-workshop[open]')?.close();
       TreePuppy.close();
-      if(!code) {
-        if(draftSlot!==draftKey())location.reload();
-        return;
-      }
       if(sheet.open)close();
+      if(!code){$('world').inert=true;location.reload();return}
+      draftSlot=nextSlot;
       tree={...fresh(),owner:false,accepting:false};finish();
       $('world').inert=true;
       reloadTree().catch(missing);
     });
+    await restoreUserSession();
+    draftSlot=draftKey();
     if(!code) {
       // 只有从实验室直接进入时优先打开主树。显式打开草稿、访问邀请链接均不跳转。
       let rows=[];
       if(isLoggedIn()) {
-        $('world').inert=true;
+        const who=session;
         try {
           const explicitDraft=new URLSearchParams(location.search).has('draft')&&!manageDisplay;
           if(!explicitDraft)rows=await api();
           if(rows.length&&!manageDisplay) {location.replace(rows[0].path);return}
           await loadSiteConfig();
         } catch(e) {
+          if(who!==session)return;
           if(e.message==='请先登录。') {
             clearUserSession();draftSlot=draftKey();
             notice('登录已失效，请重新登录查看自己的树。');
           } else notice('暂时无法打开云端树，先显示本机草稿。');
-        } finally {$('world').inert=false}
+        }
+        if(who!==session)return;
       }
       draft();render(true);
+      $('world').inert=false;
       if(manageDisplay) {
         history.replaceState(null,'',DRAFT_URL);
         selectDisplay(rows);
@@ -978,7 +996,6 @@
       return;
     }
     tree.owner=tree.accepting=false;
-    $('world').inert=true;
     await reloadTree();
     $('world').inert=false;
     try {
@@ -1002,7 +1019,6 @@
       if(document.hidden)editingCode=null;
       if(!document.hidden&&!sheet.open&&!active&&!busy&&Date.now()-lastRead>15000)reloadTree().catch(error);
     });
-    window.addEventListener('pagehide',()=>{editingCode=null});
   }
   init().catch(missing);
 })();

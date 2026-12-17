@@ -42,7 +42,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await click('#login-form .studio-password-toggle');
     assert.equal(await page.getAttribute('#login-password','type'), 'text');
     await click('#auth-tab-register');
-    assert.equal(await text('#auth-heading'), '注册账号');
+    assert.equal(await text('#auth-heading'), '取个名字吧');
     assert.equal(await page.getAttribute('#login-password','type'), 'password');
     await page.keyboard.press('Escape');
     await click('#login-open-btn');

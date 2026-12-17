@@ -11,7 +11,7 @@ from sqlalchemy.orm import deferred, sessionmaker, declarative_base, Session
 SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL", "").strip() or "sqlite:///./blog.db"
 
 engine = create_engine(
-    SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False}
+    SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False}, hide_parameters=True
 )
 
 # Enable WAL mode for concurrent read/write (background threads + HTTP requests)
@@ -51,6 +51,37 @@ class UserModel(Base):
     username = Column(String(50), unique=True, nullable=False, index=True)
     email = Column(String(100), unique=True, nullable=False, index=True)
     password_hash = Column(String(255), nullable=False)
+
+
+class UserSessionVersionModel(Base):
+    """每个新注册或改过密码的账号一行。旧账号无记录时仍接受原有会话。"""
+    __tablename__ = "user_session_versions"
+
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    version = Column(String(32), nullable=False)
+
+
+class GuestProfileModel(Base):
+    """升级后保留同一用户 ID 和彩蛋。"""
+    __tablename__ = "guest_profiles"
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    charm = Column(String(32), nullable=False)
+    is_guest = Column(Boolean, default=True, nullable=False)
+
+
+class GuestDeviceModel(Base):
+    __tablename__ = "guest_devices"
+    id = Column(String(32), primary_key=True)
+    user_id = Column(Integer, ForeignKey("guest_profiles.user_id", ondelete="CASCADE"), nullable=False, index=True)
+    token_hash = Column(LargeBinary(32), unique=True, nullable=False)
+    expires_at = Column(Integer, index=True, nullable=False)
+
+
+class GuestTransferModel(Base):
+    __tablename__ = "guest_transfers"
+    user_id = Column(Integer, ForeignKey("guest_profiles.user_id", ondelete="CASCADE"), primary_key=True)
+    code_hash = Column(LargeBinary(32), unique=True, nullable=False)
+    expires_at = Column(Integer, index=True, nullable=False)
 
 
 class PostModel(Base):

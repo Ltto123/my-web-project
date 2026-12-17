@@ -35,7 +35,7 @@
     requests = 0;
     navigation = false;
     updateIndicator();
-    if (event.persisted) { loadUserSession(); updateAuthUI(); }
+    if (event.persisted) { loadUserSession(); restoreUserSession().then(updateAuthUI); }
   });
 
   const focusableSelector = 'a[href], button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), [tabindex="0"]';

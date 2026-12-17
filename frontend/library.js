@@ -100,8 +100,7 @@ async function submitResource(form) {
 
 async function toggleResourceStar(resourceId) {
   if (!isLoggedIn()) {
-    showToast("请先登录");
-    openAuthModal("login");
+    openAuthModal();
     return;
   }
   if (pendingResourceStars.has(resourceId)) return;

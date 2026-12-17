@@ -145,7 +145,13 @@
     auth.querySelectorAll('input[type=password]').forEach(input=>{
       const wrap=document.createElement('div');wrap.className='studio-password';input.before(wrap);wrap.append(input);
       const button=document.createElement('button');button.type='button';button.textContent='显示';button.className='studio-password-toggle';button.setAttribute('aria-label','显示密码');button.setAttribute('aria-pressed','false');
-      button.addEventListener('click',()=>{const show=input.type==='password';input.type=show?'text':'password';button.textContent=show?'隐藏':'显示';button.setAttribute('aria-label',show?'隐藏密码':'显示密码');button.setAttribute('aria-pressed',String(show));});
+      button.addEventListener('click',()=>{
+        const show=input.type==='password';
+        input.type=show?'text':'password';
+        button.textContent=show?'隐藏':'显示';
+        button.setAttribute('aria-label',show?'隐藏密码':'显示密码');
+        button.setAttribute('aria-pressed',String(show));
+      });
       wrap.append(button);
     });
   }
@@ -155,10 +161,11 @@
       if(trigger.dataset.ownerOnly!==undefined&&!isOwner())return;
       openPanel(trigger.dataset.openStudio,{title:trigger.dataset.studioTitle,eyebrow:trigger.dataset.studioEyebrow});
     }
-    if(event.target.closest('[data-comment-login]'))openAuthModal('login');
+    if(event.target.closest('[data-comment-login]'))openAuthModal();
   });
   const syncAuth=()=>{
-    const session = isLoggedIn() ? currentUser.token : null;
+    // 同账号升级或修改密码会更新令牌，保留当前正在编辑的内容。
+    const session = isLoggedIn() ? JSON.stringify([currentUser.user_id,currentUser.username]) : null;
     if(lastSession && session!==lastSession) {
       [...panels.keys()].forEach(closePanel);
       pendingConfirm?.();

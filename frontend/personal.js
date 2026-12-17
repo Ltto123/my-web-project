@@ -52,7 +52,7 @@ async function fetchPersonalComments(postId) {
 }
 
 async function submitPersonalComment(postId, content) {
-  if (!isLoggedIn()) { showToast("请先登录"); openAuthModal("login"); return null; }
+  if (!isLoggedIn()) { openAuthModal(); return null; }
   const result = await requestJson(`${API_BASE}/api/v1/personal/${postId}/comments`, {
     method: "POST", headers: getAuthHeaders(),
     body: JSON.stringify({ content }),
@@ -61,7 +61,7 @@ async function submitPersonalComment(postId, content) {
 }
 
 async function togglePersonalLike(postId) {
-  if (!isLoggedIn()) { showToast("请先登录"); openAuthModal("login"); return; }
+  if (!isLoggedIn()) { openAuthModal(); return; }
   if (pendingPersonalLikes.has(postId)) return;
   pendingPersonalLikes.add(postId);
   const session = currentUser.token;

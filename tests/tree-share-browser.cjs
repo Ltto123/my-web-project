@@ -14,6 +14,7 @@ const origin = 'http://127.0.0.1:8797';
 const start = origin + '/games/tree/index.html';
 const draft = start + '?draft=1';
 const blogOwner = 'test_blog_owner';
+const password = randomBytes(16).toString('hex');
 
 // 只在隔离子进程中推进树的服务器时间，既不改系统时钟，也不在应用中增加测试路由。
 const launcher = String.raw`
@@ -23,8 +24,14 @@ import uvicorn
 with tempfile.TemporaryDirectory(prefix="tree-browser-") as temp:
     db = Path(temp) / "browser.db"
     os.environ["DATABASE_URL"] = "sqlite:///" + db.as_posix()
-    from backend import main, tree_routes
+    from backend import main, models, tree_routes
     assert Path(main.engine.url.database).resolve() == db.resolve()
+    # 博主是已存在的老账号。公开注册接口不得创建保留的博主名。
+    with models.SessionLocal() as session:
+        owner = os.environ["BLOG_OWNER_USERNAME"]
+        session.add(models.UserModel(username=owner, email=owner+"@local",
+            password_hash=main.hash_password(os.environ.pop("TEST_OWNER_PASSWORD"))))
+        session.commit()
     server = uvicorn.Server(uvicorn.Config(main.app, host="127.0.0.1", port=8797,
         log_level="warning", timeout_keep_alive=1, timeout_graceful_shutdown=3))
     def commands():
@@ -51,7 +58,7 @@ function serve() {
   const child = spawn(python, ['-X', 'utf8', '-B', '-u', '-c', launcher], {
     cwd: root, windowsHide: true, stdio: ['pipe', 'pipe', 'inherit'],
     env: { ...process.env, PYTHON_DOTENV_DISABLED: '1', BLOG_OWNER_USERNAME: blogOwner,
-      JWT_SECRET_KEY: randomBytes(32).toString('hex') }
+      TEST_OWNER_PASSWORD: password, JWT_SECRET_KEY: randomBytes(32).toString('hex') }
   });
   const lines = createInterface({ input: child.stdout });
   const done = new Promise(resolve => {
@@ -282,10 +289,27 @@ async function run() {
     }
     const owner = await session(1280, 860);
     const visitor = await session(390, 844);
-    const password = randomBytes(16).toString('hex');
-    async function signIn(p, user = blogOwner) {
-      await p.fill('#account', user);
+    async function signIn(p) {
+      await p.locator('#access').waitFor();
+      if (await p.isHidden('#password')) await p.click('#access [data-access-mode="login"]');
+      await p.fill('#account', blogOwner);
       await p.fill('#password', password);
+      await p.click('#access [type=submit]');
+    }
+    async function transferCode(p) {
+      const value = await p.evaluate(async () => {
+        const { data } = await requestJson('/api/v1/auth/guest/transfer', {
+          method: 'POST', headers: { ...getAuthHeaders(), 'X-Guest-Intent': '1' },
+          cache: 'no-store', body: '{}',
+        });
+        return data.code;
+      });
+      assert.ok(typeof value === 'string' && value.length > 0);
+      return value;
+    }
+    async function redeem(p, value) {
+      await p.click('#access [data-access-mode="transfer"]');
+      await p.fill('#transfer-code', value);
       await p.click('#access [type=submit]');
     }
     await owner.goto(start);
@@ -307,7 +331,6 @@ async function run() {
     await owner.reload();
     await count(owner, 1);
     await owner.click('#share');
-    await click(owner, '还没有账号？注册');
     await signIn(owner);
     await owner.fill('#tree-name', '一棵共享树');
     assert.ok(!await owner.isChecked('#featured'), '普通分享不应自动展示');
@@ -334,7 +357,7 @@ async function run() {
     assert.equal('message' in tree.items[0], false);
     await identity(visitor, '朋友的树');
     assert.equal(await visitor.locator('#automatic').isVisible(), false);
-    console.log('PASS draft, register, sign in, publish, mobile short link');
+    console.log('PASS draft, existing account sign-in, publish, mobile short link');
 
     await visitor.click('#visit');
     await click(visitor, '收藏这棵树');
@@ -429,8 +452,9 @@ async function run() {
     await other.click('#hang');
     await count(other, 1);
     const logout = async () => {
-      await other.evaluate(() => localStorage.removeItem('blog_token'));
-      await other.reload();
+      await other.click('#settings');
+      await click(other, '退出当前身份');
+      await identity(other, '游客体验');
     };
     await logout();
     await count(other, 0);
@@ -609,23 +633,31 @@ async function run() {
     await count(reader, 2);
     await reader.click('#share');
     await reader.locator('#access').waitFor();
+    assert.ok(await reader.isVisible('#account') && await reader.isHidden('#password'));
+    assert.equal(await reader.locator('#access input:visible').count(), 1);
+    assert.ok(await reader.isVisible('#access [data-access-mode="login"]'));
+    assert.ok(await reader.isVisible('#access [data-access-mode="transfer"]'));
     assert.equal(await reader.locator('#letter').count(), 0);
     await reader.click('#close');
     console.log('PASS explicit blogger feature on lab and personal pages, visitors can read before login');
 
-    // 普通账号从送祝福入口注册并返回原信件，登录状态不代表树主权限。
+    // 只填昵称即可回到原信件。访客身份不会获得树主权限。
     await member.reload();
-    await identity(member, '登录可送');
+    await identity(member, '有昵称可送');
     await member.click('#share');
-    await click(member, '还没有账号？注册');
-    const friend = 'test_tree_friend';
-    await signIn(member, friend);
+    const friend = '冬雪';
+    await member.fill('#account', friend);
+    assert.ok(await member.isHidden('#password'));
+    await member.click('#access [type=submit]');
     assert.equal(await member.inputValue('#author'), friend);
+    const friendId = await member.evaluate(() => currentUser.is_guest && currentUser.user_id);
+    assert.ok(friendId);
     assert.ok(await member.isChecked('#private'));
     await member.fill('#message', '登录后继续写完');
     await member.click('#letter [type=submit]');
     await count(member, 3);
     await member.click('#settings');
+    await member.locator('#sheet').getByRole('button', { name: '我的身份', exact: true }).waitFor();
     assert.doesNotMatch(await member.innerText('#contents'), /删除这棵树|树的设置/);
     await member.click('#close');
     await owner.reload();
@@ -642,9 +674,15 @@ async function run() {
     await member.click('#config [type=submit]');
     const mine = await member.locator('#invite-url').inputValue();
     assert.notEqual(mine, url);
+    // 模拟短会话到期，保留本机身份标记。恢复完成后应打开原主树。
+    await member.evaluate(() => {
+      const { user_id, username, is_guest } = currentUser;
+      localStorage.setItem('blog_token', JSON.stringify({ user_id, username, is_guest }));
+    });
     await member.goto(start);
     await member.waitForURL(mine);
     await identity(member, '我的主树');
+    assert.equal(await member.evaluate(() => currentUser.user_id), friendId);
     await treeSettings(member);
     assert.ok(await member.locator('#featured').isHidden());
     await member.click('#close');
@@ -652,7 +690,7 @@ async function run() {
     await member.locator('#sheet .entry').filter({ hasText: '朋友自己的树' }).waitFor();
     assert.equal(await member.locator('#sheet .entry').count(), 1);
     await member.click('#close');
-    console.log('PASS registration resumes gated wish, independent primary tree, no access to blogger settings');
+    console.log('PASS nickname resumes gated wish, device restores primary tree without blogger rights');
     await member.click('#host-tree');
     await member.waitForURL(url);
     await identity(member, '博主的树');
@@ -661,25 +699,75 @@ async function run() {
     await identity(member, '我的主树');
 
     // 在另一标签页退出时，原先准备放进私信的照片、表单和撤回权限均不能留在界面上。
+    const moveCode = await transferCode(member);
     const peer = await member.context().newPage();
     await peer.goto(url);
     await peer.click('#share');
     await peer.click('#attach');
     await peer.locator('dialog.tw-workshop[open]').waitFor();
     await member.click('#settings');
-    await click(member, '退出登录');
-    await peer.locator('dialog[open]').waitFor({ state: 'hidden' });
-    await peer.locator('#share').filter({ hasText:'登录送祝福' }).waitFor();
+    await click(member, '退出当前身份');
+    await member.click('#leave-confirm');
+    // 发出退出请求时照片编辑器和心愿弹窗同时打开，等待两者都关闭。
+    await peer.waitForFunction(() => !document.querySelector('dialog[open]'));
+    await peer.locator('#share').filter({ hasText:'取昵称送祝福' }).waitFor();
     await peer.click('#letters');
     assert.doesNotMatch(await peer.innerText('#contents'), /我送的|登录后继续写完/);
     await peer.close();
+    // 新设备通过一次性码接回同一个身份和云端树。旧设备上的私信撤回凭据不随身份迁移。
+    const receiver = await session(320, 680);
+    await receiver.goto(start);
+    await receiver.click('#identity');
+    await redeem(receiver, moveCode);
+    await receiver.locator('#sheet .entry').filter({ hasText: '朋友自己的树' }).click();
+    await receiver.waitForURL(mine);
+    await identity(receiver, '我的主树');
+    assert.equal(await receiver.evaluate(() => currentUser.user_id), friendId);
+    await receiver.goto(url);
+    await count(receiver, 3);
+    await receiver.click('#letters');
+    assert.doesNotMatch(await receiver.innerText('#contents'), /我送的|登录后继续写完/);
+    await receiver.click('#close');
     await member.goto(url);
     await member.click('#share');
-    await signIn(member, friend);
+    await redeem(member, moveCode);
+    await member.locator('#feedback').waitFor();
+    assert.ok(!await member.evaluate(() => isLoggedIn()), 'The same transfer code was accepted twice');
+    const returnCode = await transferCode(receiver);
+    await receiver.context().close();
+    await member.fill('#transfer-code', returnCode);
+    await member.click('#access [type=submit]');
     await member.locator('#letter').waitFor();
+    assert.equal(await member.inputValue('#author'), friend);
+    assert.equal(await member.evaluate(() => currentUser.user_id), friendId);
+    await member.fill('#message', '升级身份也要保留这段未发出的心愿');
+    // 在同设备另一页设置密码。身份 ID、云端树、本机草稿及编辑中的信件都不得变化。
+    const profile = await member.context().newPage();
+    await profile.goto(draft);
+    await identity(profile, '我的草稿');
+    await profile.click('#favorites [aria-label="德牧宝宝"]');
+    await profile.click('#hang');
+    await count(profile, 1);
+    await profile.click('#settings');
+    await click(profile, '我的身份');
+    await profile.click('#guest-upgrade');
+    const accountPassword = randomBytes(16).toString('hex');
+    await profile.fill('#upgrade-password', accountPassword);
+    await profile.fill('#upgrade-repeat', accountPassword);
+    await profile.click('#upgrade-form [type=submit]');
+    await member.waitForFunction(() => isLoggedIn() && !currentUser.is_guest);
+    assert.equal(await member.evaluate(() => currentUser.user_id), friendId);
+    assert.equal(await member.inputValue('#message'), '升级身份也要保留这段未发出的心愿');
+    await profile.reload();
+    await identity(profile, '我的草稿');
+    await count(profile, 1);
+    await profile.goto(start);
+    await profile.waitForURL(mine);
+    await identity(profile, '我的主树');
+    await profile.close();
     await member.click('#close');
     await member.click('#cancel');
-    console.log('PASS stale settings preserve permissions and cross-tab logout closes photo editor');
+    console.log('PASS cross-tab logout, single-use device transfer and upgrade preserving tree, draft and letter');
 
     await treeSettings(owner);
     await owner.uncheck('#accept');
@@ -785,4 +873,9 @@ async function run() {
   }
 }
 
-run().catch(e => { console.error(e); process.exitCode = 1; });
+run().catch(error => {
+  // Playwright 的错误消息可能含有口令，只输出测试位置。
+  console.error(error.name, String(error.stack).split('\n').filter(line =>
+    line.trim().startsWith('at ') && line.includes('tree-share-browser.cjs')).join('\n'));
+  process.exitCode = 1;
+});

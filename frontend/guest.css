@@ -1,0 +1,108 @@
+/* 访客身份沿用各主题的纸张色、文字和强调色。 */
+body.utopia-site header.blog-header .header-actions #register-open-btn,
+body.utopia-site header.blog-header #identity-btn {
+  display:inline-flex!important; justify-content:center; align-items:center; cursor:pointer;
+  white-space:nowrap; min-height:46px; padding:9px 13px; border:1px solid transparent;
+  font:600 17px/1.45 var(--paper-body); border-radius:var(--ui-radius);
+  background:var(--c-primary); color:var(--c-on-primary);
+}
+body.utopia-site header.blog-header .header-actions #login-open-btn,
+body.utopia-site header.blog-header #identity-btn {
+  background:transparent; color:var(--c-primary); border-color:var(--ui-rule);
+}
+body.utopia-site header.blog-header .header-actions :is(#login-open-btn,#identity-btn):hover {background:var(--ui-tint)}
+body.utopia-site header.blog-header .header-actions #register-open-btn:hover {background:color-mix(in srgb,var(--c-primary) 84%,var(--c-text))}
+
+:is(.identity-panel,#access,#auth-modal) {
+  --id-paper:var(--c-surface);
+  --id-ink:var(--c-text);
+  --id-accent:var(--c-primary);
+  --id-reverse:var(--c-on-primary);
+  --id-muted:color-mix(in srgb,var(--id-ink) 77%,var(--id-paper));
+  --id-line:color-mix(in srgb,var(--id-ink) 24%,var(--id-paper));
+  --id-wash:color-mix(in srgb,var(--id-accent) 8%,var(--id-paper));
+}
+body[data-game=tree] :is(.identity-panel,#access) {
+  --id-paper:var(--paper); --id-ink:var(--ink); --id-accent:var(--accent); --id-reverse:var(--on-accent);
+}
+body #auth-modal .access-tabs,body #access .access-tabs {
+  display:flex;align-items:center;gap:clamp(12px,5vw,28px);
+  background:none;border-radius:0;border:0;border-bottom:1px solid var(--id-line);padding:0;
+}
+body :is(#auth-modal,#access) .access-tabs .auth-tab {
+  background:none;border:0; border-bottom:2px solid transparent; color:var(--id-muted);
+  font:500 16px/1.4 var(--paper-body); flex:none; min-height:44px;
+  white-space:nowrap; padding:8px 0; cursor:pointer; border-radius:0;
+}
+body :is(#auth-modal,#access) .access-tabs .auth-tab.active {border-color:var(--id-accent);color:var(--id-ink);font-weight:700}
+body :is(#auth-modal,#access) .access-tabs .auth-tab:hover {color:var(--id-accent)}
+body #access .form-field {display:grid;min-width:0;gap:7px}
+body #access .auth-error.hidden {display:none}
+body :is(#auth-modal,#access) .nickname-field {position:relative;min-width:0}
+body :is(#auth-modal,#access) .nickname-field input {padding-right:52px;width:100%;box-sizing:border-box}
+body :is(#auth-modal,#access) .random-nickname {
+  position:absolute; top:0; bottom:0; right:2px; margin-block:auto; width:44px; height:44px;
+  border:none; background:none; color:var(--id-accent); cursor:pointer; padding:0;
+  border-radius:8px; display:grid; place-items:center;
+}
+body :is(#auth-modal,#access) .random-nickname:hover {background:var(--id-wash)}
+body :is(#auth-modal,#access) .random-nickname:active {transform:scale(.97)}
+@media (prefers-reduced-motion:no-preference) {
+  .random-nickname svg {transition:transform .24s ease}
+  .random-nickname:hover svg {transform:rotate(45deg)}
+}
+body :is(#auth-modal,#access) .guest-hint,body .identity-panel p {
+  color:var(--id-muted);font:400 16px/1.65 var(--paper-body);margin:0;
+}
+body #auth-modal .guest-hint {margin:-6px 0 8px}
+body .identity-panel {
+  margin:auto;inset:0;box-sizing:border-box;width:min(430px,calc(100vw - 24px));
+  max-height:calc(100dvh - 32px); overflow:auto; overscroll-behavior:contain;
+  background:var(--id-paper); color:var(--id-ink); border-radius:18px; border:1px solid var(--id-line);
+  padding:clamp(18px,4vw,32px); font:400 16px/1.55 var(--paper-body);
+}
+body .identity-panel::backdrop {background:rgb(0 0 0 / .55);backdrop-filter:blur(5px)}
+body .identity-panel [hidden] {display:none!important}
+body .identity-panel .identity-heading,body .identity-panel .identity-name {display:flex;gap:14px;align-items:center;justify-content:space-between;margin-bottom:14px}
+body .identity-panel h2 {font:700 26px/1.35 var(--paper-heading);color:inherit;margin:0}
+body .identity-panel .identity-name strong {font-size:22px;overflow-wrap:anywhere}
+body .identity-panel .identity-name span {white-space:nowrap; color:var(--id-muted)}
+body .identity-panel button,body :is(#auth-modal,#access) .guest-link {
+  border-radius:10px; min-height:44px; line-height:1.5; background:none; color:var(--id-accent);
+  cursor:pointer; font:600 16px/1.45 var(--paper-body); padding:9px 11px; border:0;
+}
+body .identity-panel .guest-close {font:400 26px/1 var(--paper-body);min-width:44px;border:1px solid var(--id-line);border-radius:50%;color:inherit}
+body .identity-panel .charm-card {
+  display:grid;gap:4px;justify-items:center;margin-bottom:16px;padding:21px 8px;
+  background:var(--id-wash);border:1px dashed var(--id-line);border-radius:12px;
+}
+body .identity-panel .charm-card span {font-size:15px;color:var(--id-muted);letter-spacing:.1em}
+body .identity-panel .charm-card strong {font:600 25px/1.5 var(--paper-body);color:var(--id-accent)}
+body .identity-panel .guest-primary {width:100%; background:var(--id-accent);color:var(--id-reverse);margin-top:16px;min-height:48px}
+body .identity-panel .guest-primary:hover {background:color-mix(in srgb,var(--id-accent) 84%,var(--id-ink))}
+body :is(.identity-panel,#auth-modal,#access) .guest-link {display:block;width:100%;margin:6px auto 0}
+body :is(.identity-panel,#auth-modal,#access) :is(.guest-close,.guest-link):hover {background:var(--id-wash)}
+body .identity-panel form {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0}
+body .identity-panel form .guest-primary {margin-top:6px}
+body .identity-panel label {font-weight:600}
+body .identity-panel input {
+  font:400 16px/1.5 var(--paper-body);background:var(--id-paper);color:var(--id-ink);height:48px;
+  border:1px solid var(--id-line);border-radius:9px;box-sizing:border-box;min-width:0;width:100%;padding:10px;
+}
+body .identity-panel #guest-code {display:block;margin:12px auto;text-align:center;font:600 30px/1.5 var(--paper-body);letter-spacing:.15em;user-select:all;-webkit-user-select:all}
+body .identity-panel p.guest-alert {color:var(--c-danger,var(--warm,var(--id-ink)));margin-top:8px}
+body :is(.identity-panel,#auth-modal,#access) :is(input,button):focus-visible,
+body.utopia-site :is(#register-open-btn,#identity-btn):focus-visible {outline:3px solid var(--id-accent,var(--c-primary));outline-offset:2px}
+body :is(.identity-panel,#auth-modal,#access) button:not(.random-nickname):active,
+body.utopia-site :is(#register-open-btn,#identity-btn):active {transform:scale(.97)}
+body :is(.identity-panel,#auth-modal,#access) button:disabled,
+body.utopia-site :is(#register-open-btn,#identity-btn):disabled {opacity:.55;cursor:not-allowed}
+@media(max-width:540px) {
+  body.utopia-site header.blog-header .header-actions :is(#register-open-btn,#identity-btn) {padding-inline:6px;font-size:16px;min-height:44px}
+  body.utopia-site header.blog-header .header-actions :is(#auth-user-area,#auth-guest-area) {gap:5px}
+  body.utopia-site #auth-modal .studio-auth-form {padding:24px 16px 20px}
+  body.utopia-site #auth-modal .studio-auth-heading h2 {margin-bottom:8px}
+  body.utopia-site #auth-modal .auth-tabs {margin-bottom:14px}
+  body.utopia-site header.blog-header .header-actions {justify-content:space-between}
+  body #auth-modal .nickname-field input {font-size:16px}
+}

@@ -255,7 +255,7 @@ async function openDetailModal(postId, opener = ".card-open-btn") {
   const likeBtn = modal.querySelector("#modal-like-btn");
   likeBtn.addEventListener("click", async () => {
     if (likeBtn.disabled) return;
-    if (!isLoggedIn()) { showToast("请先登录后再点赞。"); openAuthModal("login"); return; }
+    if (!isLoggedIn()) { openAuthModal(); return; }
     likeBtn.disabled = true;
     const sessionToken = currentUser.token;
     try {
@@ -280,7 +280,7 @@ async function openDetailModal(postId, opener = ".card-open-btn") {
   modal.querySelector("#comment-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     if (commentSubmitting) return;
-    if (!isLoggedIn()) { showToast("请先登录后再评论。"); openAuthModal("login"); return; }
+    if (!isLoggedIn()) { openAuthModal(); return; }
     const input = modal.querySelector("#comment-input");
     const content = input.value.trim();
     if (!content) { showToast("请先填写评论。"); input.focus(); return; }
@@ -349,7 +349,7 @@ function initInteractions() {
 
   document.querySelector("#post-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (!isLoggedIn()) { openAuthModal("login"); return; }
+    if (!isLoggedIn()) { openAuthModal(); return; }
     const title = document.querySelector("#post-title").value.trim();
     const content = document.querySelector("#post-content").value.trim();
     if (!title || !content) { showToast("请填写文章标题和正文。"); return; }
@@ -378,7 +378,7 @@ function initInteractions() {
     finally { submit.disabled = false; submit.textContent = "发布文章"; }
   });
 
-  document.querySelector("#login-prompt-btn")?.addEventListener("click", () => openAuthModal("login"));
+  document.querySelector("#login-prompt-btn")?.addEventListener("click", () => openAuthModal());
   const searchInput = document.querySelector("#search-input");
   const search = () => {
     clearTimeout(searchTimer);

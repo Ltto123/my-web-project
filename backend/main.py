@@ -14,7 +14,7 @@ load_dotenv()
 
 import uuid
 
-from fastapi import FastAPI, Depends, Query, UploadFile, File
+from fastapi import FastAPI, Depends, Query, UploadFile, File, HTTPException, Request, Response
 
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -27,12 +27,13 @@ from sqlalchemy import inspect, text
 
 from sqlalchemy.orm import Session
 
-import bcrypt
-
-
-
 from backend.models import engine, Base, get_db
-from backend.auth import create_access_token, get_current_user
+from backend.auth import (
+    GUEST_PASSWORD, auth_body, auth_docs, duplicate_name, get_current_user, hash_password, issued_session,
+    name_taken, verify_password,
+)
+from backend.auth_limits import limit_registration, verify_attempt
+from backend import guest_routes
 from backend.herb_routes import router as herb_router
 from backend.postcard_routes import router as postcard_router
 from backend.tree_routes import router as tree_router
@@ -163,22 +164,6 @@ def _utc_iso(dt: Optional[datetime]) -> Optional[str]:
 
 
 
-def hash_password(password: str) -> str:
-
-    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
-
-
-
-
-
-def verify_password(password: str, password_hash: str) -> bool:
-
-    return bcrypt.checkpw(password.encode("utf-8"), password_hash.encode("utf-8"))
-
-
-
-
-
 def _get_like_count(db: Session, post_id: int) -> int:
 
     return db.query(models.LikeModel).filter(models.LikeModel.post_id == post_id).count()
@@ -291,6 +276,7 @@ app.include_router(herb_router)
 app.include_router(vocab_router)
 app.include_router(postcard_router)
 app.include_router(tree_router)
+app.include_router(guest_routes.router)
 
 
 
@@ -312,73 +298,84 @@ app.add_middleware(
 
 
 
-@app.post("/api/v1/auth/register", response_model=schemas.HttpResponseSchema)
-
-def register_user(payload: schemas.UserRegisterSchema, db: Session = Depends(get_db)):
-
-    existing_user = db.query(models.UserModel).filter(
-
-        models.UserModel.username == payload.username
-
-    ).first()
-
-
-
-    if existing_user:
-
-        return schemas.HttpResponseSchema(code=10002, msg="用户名已被注册", data=None)
-
-
-
-    new_user = models.UserModel(
-
-        username=payload.username,
-
-        email=f"{payload.username}@local",
-
-        password_hash=hash_password(payload.password),
-
-    )
-
-    db.add(new_user)
-
+@app.post("/api/v1/auth/register", response_model=schemas.HttpResponseSchema,
+          openapi_extra=auth_docs(schemas.UserRegisterSchema))
+def register_user(
+    request: Request,
+    payload: schemas.UserRegisterSchema = Depends(auth_body(schemas.UserRegisterSchema)),
+    db: Session = Depends(get_db),
+):
+    limit_registration(request)
+    if name_taken(db, payload.username, BLOG_OWNER_USERNAME):
+        return duplicate_name()
+    db.rollback()
+    password_hash = hash_password(payload.password)
+    models.begin_serialized_write(db)
+    if name_taken(db, payload.username, BLOG_OWNER_USERNAME):
+        return duplicate_name()
+    user = models.UserModel(username=payload.username, email=f"{payload.username}@local", password_hash=password_hash)
+    db.add(user)
+    db.flush()
+    uid = user.id
+    db.add(models.UserSessionVersionModel(user_id=uid, version=uuid.uuid4().hex))
     db.commit()
-
-    db.refresh(new_user)
-
-    return schemas.HttpResponseSchema(code=0, msg="注册成功", data={"user_id": new_user.id})
+    return schemas.HttpResponseSchema(code=0, msg="注册成功", data={"user_id": uid})
 
 
-
-
-
-@app.post("/api/v1/auth/login", response_model=schemas.HttpResponseSchema)
-
-def login_user(payload: schemas.UserLoginSchema, db: Session = Depends(get_db)):
-
-    user = db.query(models.UserModel).filter(models.UserModel.username == payload.username).first()
-
+@app.post("/api/v1/auth/login", response_model=schemas.HttpResponseSchema,
+          openapi_extra=auth_docs(schemas.UserLoginSchema))
+def login_user(
+    request: Request, response: Response,
+    payload: schemas.UserLoginSchema = Depends(auth_body(schemas.UserLoginSchema)),
+    db: Session = Depends(get_db),
+):
+    users, versions, profiles = models.UserModel, models.UserSessionVersionModel, models.GuestProfileModel
+    # 同一快照内读取登录凭据和会话版本，旧密码永远不能签发新版本的令牌。
+    user = (db.query(users.id, users.username, users.password_hash, versions.version, profiles.is_guest, profiles.charm)
+            .select_from(users).outerjoin(versions, versions.user_id == users.id)
+            .outerjoin(profiles, profiles.user_id == users.id).filter(users.username == payload.username).first())
+    db.rollback()
+    valid = verify_attempt(request, payload.username,
+                           lambda: user is not None and not user.is_guest
+                           and verify_password(payload.password, user.password_hash))
     if not user:
-
-        return schemas.HttpResponseSchema(code=10003, msg="用户不存在", data=None)
-
-
-
-    if not verify_password(payload.password, user.password_hash):
-
-        return schemas.HttpResponseSchema(code=10004, msg="密码错误", data=None)
+        return schemas.HttpResponseSchema(code=10003, msg="用户不存在")
+    if not valid:
+        return schemas.HttpResponseSchema(code=10004, msg="用户名或密码不正确。")
+    guest_routes.forget_on_login(request, response, db)
+    return issued_session(response, user.id, user.username, user.version, "登录成功", user.charm)
 
 
-
-    token = create_access_token(user.id)
-    return schemas.HttpResponseSchema(
-        code=0,
-        msg="登录成功",
-        data={"token": token, "user_id": user.id, "username": user.username},
-    )
-
-
-
+@app.post("/api/v1/auth/change-password", response_model=schemas.HttpResponseSchema,
+          openapi_extra=auth_docs(schemas.ChangePasswordSchema))
+def change_password(
+    request: Request, response: Response,
+    payload: schemas.ChangePasswordSchema = Depends(auth_body(schemas.ChangePasswordSchema)),
+    user: Optional[models.UserModel] = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if user is None:
+        raise HTTPException(401, "请先登录。")
+    uid, name, old_hash = user.id, user.username, user.password_hash
+    if old_hash == GUEST_PASSWORD:
+        raise HTTPException(403, "访客请先设置登录密码。")
+    db.rollback()
+    if not verify_attempt(request, name, lambda: verify_password(payload.current_password, old_hash)):
+        raise HTTPException(403, "原密码不正确。")
+    if payload.current_password == payload.new_password:
+        raise HTTPException(422, "新密码不能与原密码相同。")
+    password_hash = hash_password(payload.new_password)
+    models.begin_serialized_write(db)
+    latest = db.get(models.UserModel, uid, populate_existing=True)
+    if latest is None or latest.password_hash != old_hash:
+        raise HTTPException(409, "密码已在其他页面修改，请重新登录。")
+    latest.password_hash = password_hash
+    version = uuid.uuid4().hex
+    db.merge(models.UserSessionVersionModel(user_id=uid, version=version))
+    profile = db.get(models.GuestProfileModel, uid)
+    charm = profile.charm if profile else ""
+    db.commit()
+    return issued_session(response, uid, name, version, "密码已修改", charm)
 
 
 @app.get("/api/v1/posts", response_model=schemas.HttpResponseSchema)

@@ -162,6 +162,7 @@ async function requestVocab(path, options = {}, timeoutMs = 15000) {
     });
     const result = await response.json();
     if (!response.ok || result.code !== 0) {
+      handleSessionExpiry(response, result, options.headers);
       const error = new Error(result.msg || result.detail || '请求失败，请稍后重试');
       error.code = result.code || response.status;
       throw error;
@@ -222,7 +223,7 @@ function toggleOwnerUI() {
 }
 
 function openVocabImport(showStatus = false) {
-  if (!isLoggedIn()) { openAuthModal('login'); return; }
+  if (!isLoggedIn()) { openAuthModal(); return; }
   const section = document.querySelector('#vocab-upload-section');
   if (!showStatus && !document.querySelector('#vocab-upload-btn')?.disabled) {
     // 旧导入仍由词集列表轮询，新表单不显示上次的结果。
@@ -571,7 +572,7 @@ async function enterSet(setId) {
   resetLearningState();
   const requestId = ++detailRequestId;
   const session = vocabSession();
-  if (!session) { showToast('请先登录'); openAuthModal('login'); return; }
+  if (!session) { openAuthModal(); return; }
   try {
     const data = await requestVocab(`/sets/${setId}`, { headers: getAuthHeaders() });
     if (requestId !== detailRequestId || session !== vocabSession()) return;
@@ -663,7 +664,7 @@ function setUploadBusy(busy) {
 }
 
 async function handleUpload() {
-  if (!isLoggedIn()) { showToast('请先登录后再上传。'); openAuthModal('login'); return; }
+  if (!isLoggedIn()) { openAuthModal(); return; }
   const fileInput = document.querySelector('#vocab-file-input');
   const nameInput = document.querySelector('#vocab-set-name');
   const statusEl = document.querySelector('#vocab-upload-status');

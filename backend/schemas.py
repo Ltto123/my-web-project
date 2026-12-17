@@ -1,5 +1,6 @@
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator, model_validator
 from typing import Annotated, Any, List, Optional
+import unicodedata
 
 
 class HttpResponseSchema(BaseModel):
@@ -98,9 +99,9 @@ class TreeWithdrawInput(_TreeInput):
 
 
 class PasswordInputSchema(BaseModel):
-    password: str
+    model_config = ConfigDict(hide_input_in_errors=True)
 
-    @field_validator("password")
+    @field_validator("password", "current_password", "new_password", check_fields=False)
     @classmethod
     def validate_password_bytes(cls, value: str) -> str:
         # bcrypt 的上限按 UTF-8 字节计算，中文密码也必须在这里检查。
@@ -109,14 +110,60 @@ class PasswordInputSchema(BaseModel):
         return value
 
 
+def _single_line_password(value: str) -> str:
+    if not value.strip() or any(char in value for char in ("\n", "\r", "\x00")):
+        raise ValueError("请使用一行有效文字作为新密码")
+    return value
+
+
+# 仅限制新设置的密码，登录及验证原密码时仍按旧规则处理。
+NewPassword = Annotated[str, Field(min_length=6), AfterValidator(_single_line_password)]
+
+
+def _clean_username(value):
+    if not isinstance(value, str):
+        return value
+    if any(unicodedata.category(c) in {"Cc", "Cf", "Zl", "Zp"} for c in value):
+        raise ValueError("用户名不能包含控制符")
+    value = value.strip()
+    if any(c.isspace() for c in value):
+        raise ValueError("用户名不能包含空格")
+    return value
+
+
 class UserRegisterSchema(PasswordInputSchema):
     username: str = Field(..., min_length=3, max_length=20, description="用户名")
-    password: str = Field(..., min_length=6, description="明文密码")
+    password: NewPassword = Field(..., repr=False, description="登录密码")
+    _normalize = field_validator("username", mode="before")(_clean_username)
 
 
 class UserLoginSchema(PasswordInputSchema):
-    username: str = Field(..., description="用户名")
-    password: str = Field(..., description="明文密码")
+    username: str = Field(..., max_length=50, description="用户名")
+    password: str = Field(..., repr=False, description="登录密码")
+
+
+class GuestActionSchema(BaseModel):
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+
+
+class GuestCreateSchema(GuestActionSchema):
+    nickname: str = Field(min_length=2, max_length=20)
+    _normalize = field_validator("nickname", mode="before")(_clean_username)
+
+
+class GuestRedeemSchema(GuestActionSchema):
+    code: str = Field(pattern=r"^[0-9]{8}$", repr=False)
+
+
+class GuestUpgradeSchema(PasswordInputSchema):
+    model_config = ConfigDict(extra="forbid")
+    password: NewPassword = Field(repr=False)
+
+
+class ChangePasswordSchema(PasswordInputSchema):
+    model_config = ConfigDict(extra="forbid")
+    current_password: str = Field(min_length=1, repr=False)
+    new_password: NewPassword = Field(repr=False)
 
 
 class PostCreateSchema(BaseModel):
