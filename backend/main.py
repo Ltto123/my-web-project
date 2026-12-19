@@ -36,7 +36,9 @@ from backend.auth_limits import limit_registration, verify_attempt
 from backend import guest_routes
 from backend.herb_routes import router as herb_router
 from backend.postcard_routes import router as postcard_router
+from backend.weather_postcards import router as weather_card_router
 from backend.tree_routes import router as tree_router
+from backend.weather_routes import router as weather_router
 from backend.vocab_routes import router as vocab_router, recover_expired_vocab_jobs
 
 import backend.models as models
@@ -275,7 +277,9 @@ app = FastAPI(title="Blog System API")
 app.include_router(herb_router)
 app.include_router(vocab_router)
 app.include_router(postcard_router)
+app.include_router(weather_card_router)
 app.include_router(tree_router)
+app.include_router(weather_router)
 app.include_router(guest_routes.router)
 
 

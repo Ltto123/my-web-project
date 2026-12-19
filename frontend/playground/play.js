@@ -3,7 +3,7 @@
   'use strict';
   const $ = selector => document.querySelector(selector);
   const page = document.body.dataset.page;
-  const version = '?v=20261214';
+  const version = '?v=20261219w1';
   const resources = new Map();
   function load(path) {
     if (resources.has(path)) return resources.get(path);
@@ -24,7 +24,7 @@
     await load('games/sound/sound-core.js');
     return window.LttoSound;
   }
-  const names = { physics:'拆开网页', weather:'调天气', card:'文字特效与明信片', trail:'我的足迹',
+  const names = { physics:'拆开网页', weather:'杭州天气窗', card:'文字特效与明信片', trail:'我的足迹',
     history:'建站时间线', fog:'雾面玻璃', cat:'网页小猫', pixel:'像素小人', inspect:'开发者视图', terminal:'命令行' };
   const footprint = id => safeStorage.setItem('ltto.visit.' + id, String(Date.now()));
   if (page) footprint(page);
@@ -69,7 +69,7 @@
   };
   function menu() {
     if (busy || lookup || $('dialog[open]') || document.body.matches('.dialog-open,.vocab-focus-mode')) return;
-    const captions = ['拖动栏目，试试失重和倒放','换季节，听雨声，调光线','写一句话，做成有声卡片'];
+    const captions = ['拖动栏目，试试失重和倒放','看西湖晴雨，给整页换天气','写一句话，做成有声卡片'];
     const top = Object.keys(icons).map((id,i) => '<button data-play="'+id+'"><svg aria-hidden="true" viewBox="0 0 92 64">'+icons[id]+'</svg><span><b>'+names[id]+'</b><small>'+captions[i]+'</small></span></button>').join('');
     const more = ['fog','cat','pixel','trail','history','inspect','terminal'].map(id =>
       '<button data-play="'+id+'">'+([window.LttoExtras?.active,window.LttoCompanions?.active].includes(id) ? '关闭' : '')+names[id]+'<span aria-hidden="true">↗</span></button>').join('');
@@ -82,7 +82,7 @@
   fab.onclick = menu;
   if (page === 'home' || page === 'lab') {
     const quick = document.createElement('div'); quick.className = 'play-quick';
-    quick.innerHTML = '<button data-play="physics">拆开网页</button><button data-play="weather">调天气</button><button data-play="card">做明信片</button><button data-play="menu">更多互动 ↗</button>';
+    quick.innerHTML = '<button data-play="physics">拆开网页</button><button data-play="weather">杭州天气窗</button><button data-play="card">做明信片</button><button data-play="menu">更多互动 ↗</button>';
     quick.onclick = e => { const id = e.target.dataset.play; if (id) id === 'menu' ? menu() : open(id); };
     if (page === 'lab') $('.lab-direct-title').after(quick);
     else {
@@ -101,6 +101,10 @@
   };
   async function open(id, data = {}) {
     if (busy || lookup || !Object.hasOwn(actions,id) || document.body.classList.contains('vocab-focus-mode')) return;
+    if (id === 'weather' && window.LttoWeather?.active && !data.postcard) {
+      if (!data.resume) window.LttoWeather.open(data);
+      return;
+    }
     busy = true;
     const [file, moduleName] = actions[id];
     const trigger = document.activeElement;
@@ -116,11 +120,13 @@
       if (window.LttoExtras?.active !== id) window.LttoExtras?.close();
       if (window.LttoCompanions?.active !== id) window.LttoCompanions?.close();
       fab.setAttribute('aria-busy','true');
-      await Promise.all(['js','css'].map(ext => load('playground/'+file+'.'+ext)));
+      const files = ['js','css'].map(ext => 'playground/'+file+'.'+ext);
+      if (id === 'weather') files.push('playground/weather-effects.js','playground/weather-scenes.js');
+      await Promise.all(files.map(load));
       if (reader && !reader.isConnected) return;
       if (data.cardHash && location.hash !== data.cardHash) return;
       if (document.body.classList.contains('vocab-focus-mode') || (!reader && document.body.classList.contains('dialog-open'))) return;
-      if (id === 'weather' || id === 'physics' || id === 'fog' || id === 'inspect') fab.hidden = true;
+      if (id === 'physics' || id === 'fog' || id === 'inspect') fab.hidden = true;
       window[moduleName].open({...data,id,onClose:restore});
       syncBackground();
       footprint(id);
@@ -131,7 +137,7 @@
       if (pendingShare) { pendingShare = false; shared(); }
     }
   }
-  window.LttoPlay = Object.freeze({open,menu,sound,dialog,notify,names});
+  window.LttoPlay = Object.freeze({open,menu,sound,dialog,notify,names,syncBackground});
   addEventListener('ltto-quote',event => open('card',event.detail));
   document.addEventListener('keydown',e => {
     if (!e.altKey || e.repeat || e.ctrlKey || e.metaKey || e.target.closest('input,textarea,select,[contenteditable],dialog') || document.body.matches('.dialog-open,.vocab-focus-mode')) return;
@@ -148,25 +154,34 @@
       history.replaceState(history.state,'',location.pathname+location.search);
       menu(); return;
     }
-    if (!hash.startsWith('#card=') && !hash.startsWith('#c=')) return;
+    const weatherCard = hash.startsWith('#weather-card=');
+    if (!weatherCard && hash !== '#weather' && !hash.startsWith('#card=') && !hash.startsWith('#c=')) return;
     if (busy) { pendingShare = true; return; }
-    if ($('dialog[open]')) return;
+    if ($('dialog[open]:not(#weather-shell)')) return;
+    if ($('#weather-shell[open]') && hash !== '#weather') {
+      if (!/^#(weather-card|c)=[A-Za-z0-9_-]{12}$/.test(hash) && !hash.startsWith('#card=')) return;
+      window.LttoWeather?.close();
+    }
+    if (hash === '#weather') {
+      history.replaceState(history.state,'',location.pathname+location.search);
+      return open('weather');
+    }
     if (hash.startsWith('#card=')) {
       // 旧卡片仍在本地解码，打开旧链接不会把原文发送到服务器。
       if (hash.length >= 2500) return notify('明信片链接不完整，请重新复制。');
       return open('card',{shared:hash.slice(6),cardHash:hash});
     }
-    const code = hash.slice(3);
+    const code = hash.slice(weatherCard ? '#weather-card='.length : 3);
     if (!/^[A-Za-z0-9_-]{12}$/.test(code)) return notify('明信片链接不完整，请重新复制。');
     const controller = lookup = new AbortController();
     const showPending = setTimeout(() => notify('正在打开明信片…'),350);
     try {
-      const result = await requestJson(API_BASE+'/api/v1/postcards/'+code,{
+      const result = await requestJson(API_BASE+(weatherCard ? '/api/v1/weather/cards/' : '/api/v1/postcards/')+code,{
         signal:controller.signal, timeout:10000, cache:'no-store'
       });
       if (controller.signal.aborted || location.hash !== hash || $('dialog[open]')) return;
       lookup = null;
-      return open('card',{shortCode:code,cardHash:hash,postcard:result.data});
+      return open(weatherCard ? 'weather' : 'card',{shortCode:code,cardHash:hash,postcard:result.data});
     } catch {
       if (!controller.signal.aborted && location.hash === hash) {
         notify('没能打开明信片，请检查链接或刷新重试。');
@@ -177,7 +192,16 @@
       if (lookup === controller) lookup = null;
     }
   }
-  addEventListener('hashchange',shared); shared();
+  addEventListener('hashchange',shared);
+  function resumeWeather() {
+    if (/^#(?:play$|weather$|weather-card=|card=|c=)/.test(location.hash)) return shared();
+    // 在同一标签页翻篇时延续天气，首次来访不加载资源。
+    try {
+      if (sessionStorage.getItem('ltto.weather.active') && !window.LttoWeather?.active) open('weather',{resume:true});
+    } catch { /* 禁止网页存储时只在本页生效。 */ }
+  }
+  resumeWeather();
+  addEventListener('pageshow', e => { if (e.persisted) resumeWeather(); });
   if (page === 'vocab') {
     const study = new MutationObserver(() => {
       if (!document.body.classList.contains('vocab-focus-mode')) return;

@@ -30,7 +30,9 @@ async (page) => {
     await testPage.keyboard.press('Escape');
     await testPage.waitForFunction(() => document.activeElement.id === 'appearance-btn');
     check(await testPage.locator('#appearance-modal').count() === 0, 'Escape dismisses and restores focus');
-    await testPage.locator('#theme-btn').click();
+    await testPage.locator('#appearance-btn').click();
+    await testPage.locator('[data-tone-button]').click();
+    await testPage.locator('.appearance-done').click();
     check(await testPage.evaluate(() => document.documentElement.dataset.tone === (document.body.classList.contains('dark-theme') ? 'dark' : 'light')), 'Tone and body remain synchronized');
     await testPage.goto(`${origin}/vocab`);
     await prepare(testPage);
